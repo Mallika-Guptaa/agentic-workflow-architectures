@@ -1,0 +1,102 @@
+{
+  "kind": "real_chatgpt_authenticated_codex_local_smoke",
+  "architecture": "one_shot_feasibility_not_full_baseline",
+  "case": "climate_linear",
+  "fault": "units",
+  "candidate": {
+    "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n",
+    "connectors": []
+  },
+  "static": {
+    "ok": true,
+    "issues": [],
+    "graph": [
+      {
+        "node": "t",
+        "function": "temperatures",
+        "depends_on": []
+      },
+      {
+        "node": "k",
+        "function": "to_kelvin",
+        "depends_on": [
+          "t"
+        ]
+      },
+      {
+        "node": "result",
+        "function": "mean_temperature",
+        "depends_on": [
+          "k"
+        ]
+      }
+    ]
+  },
+  "execution": {
+    "ok": true,
+    "white_box": true,
+    "black_box": true,
+    "output": 293.15,
+    "trace": [
+      {
+        "call": "temperatures",
+        "arguments": {
+          "data": [
+            10,
+            20,
+            30
+          ]
+        },
+        "output": [
+          10,
+          20,
+          30
+        ]
+      },
+      {
+        "call": "to_kelvin",
+        "arguments": {
+          "values": [
+            10,
+            20,
+            30
+          ]
+        },
+        "output": [
+          283.15,
+          293.15,
+          303.15
+        ]
+      },
+      {
+        "call": "mean_temperature",
+        "arguments": {
+          "values": [
+            283.15,
+            293.15,
+            303.15
+          ]
+        },
+        "output": 293.15
+      }
+    ],
+    "iterations": 0,
+    "feedback": []
+  },
+  "event_types": [
+    "thread.started",
+    "turn.started",
+    "item.completed",
+    "turn.completed"
+  ],
+  "usage": [
+    {
+      "input_tokens": 17915,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 41,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "tool_items": []
+}

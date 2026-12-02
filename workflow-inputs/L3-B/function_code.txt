@@ -1,0 +1,275 @@
+VERBATIM ORIGINAL FUNCTION EXCERPTS FOR INSPECTION.
+These excerpts are not a standalone executable module. Use functions.py and upstream/ for imports.
+
+===== pypsa.Network.set_snapshots =====
+FILE: upstream/PyPSA/pypsa/network/index.py
+LINES: 48-169
+
+    def set_snapshots(
+        self,
+        snapshots: Sequence,
+        default_snapshot_weightings: float = 1.0,
+        weightings_from_timedelta: bool = False,
+    ) -> None:
+        """Set the snapshots/time steps and reindex all time-dependent data.
+
+        Snapshot weightings, typically representing the hourly length of each snapshot,
+        is filled with the `default_snapshot_weighintgs` value, or uses the timedelta
+        of the snapshots if `weightings_from_timedelta` flag is True, and snapshots are
+        of type `pd.DatetimeIndex`.
+
+        This will reindex all components time-dependent DataFrames
+        ([`pypsa.Network.dynamic`][]). NaNs are filled with the default value for
+        that quantity.
+
+        Parameters
+        ----------
+        snapshots : list, pandas.Index or pd.MultiIndex
+            All time steps.
+        default_snapshot_weightings: float
+            The default weight for each snapshot. Defaults to 1.0.
+        weightings_from_timedelta: bool
+            Wheter to use the timedelta of `snapshots` as `snapshot_weightings` if
+            `snapshots` is of type `pd.DatetimeIndex`.  Defaults to False.
+
+        Examples
+        --------
+        >>> n = pypsa.Network()
+        >>> n.set_snapshots(pd.date_range("2015-01-01", freq="h", periods=3))
+        >>> n.snapshots
+        DatetimeIndex(['2015-01-01 00:00:00', '2015-01-01 01:00:00',
+                       '2015-01-01 02:00:00'],
+                      dtype='datetime64[us]', name='snapshot', freq='h')
+
+        """
+        # Check if snapshots contain timezones
+        if isinstance(snapshots, pd.DatetimeIndex) and snapshots.tz is not None:
+            msg = (
+                "Numpy datetime64[ns] objects with timezones are not supported and are "
+                "thus not allowed in snapshots. Please pass timezone-naive timestamps "
+                "(e.g. via ds.values)."
+            )
+            raise ValueError(msg)
+
+        # Always create normal pd.Index, never pd.RangeIndex
+        if isinstance(snapshots, range):
+            snapshots = list(snapshots)
+
+        if isinstance(snapshots, pd.MultiIndex):
+            if snapshots.nlevels != 2:
+                msg = "Maximally two levels of MultiIndex supported"
+                raise ValueError(msg)
+            sns = snapshots.rename(["period", "timestep"])
+            sns.name = "snapshot"
+        else:
+            sns = pd.Index(snapshots, name="snapshot")
+
+        if len(sns) == 0:
+            msg = "Snapshots must not be empty."
+            raise ValueError(msg)
+
+        self._snapshots_data = self._snapshots_data.reindex(
+            sns, fill_value=default_snapshot_weightings
+        )
+        # reindex drops the MultiIndex name (snapshot), needs to be restored
+        self._snapshots_data.index.name = "snapshot"
+
+        if isinstance(snapshots, pd.DatetimeIndex) and weightings_from_timedelta:
+            hours_per_step = (
+                snapshots.to_series()
+                .diff(periods=1)
+                .shift(-1)
+                .ffill()  # fill last value by assuming same as the one before
+                .apply(lambda x: x.total_seconds() / 3600)
+            )
+            self._snapshots_data = pd.DataFrame(
+                dict.fromkeys(self._snapshots_data.columns, hours_per_step), index=sns
+            )
+        elif not isinstance(snapshots, pd.DatetimeIndex) and weightings_from_timedelta:
+            logger.info(
+                "Skipping `weightings_from_timedelta` as `snapshots`is not of type `pd.DatetimeIndex`."
+            )
+
+        for component in self.all_components:
+            dynamic = self.c[component].dynamic
+            attrs = self.components[component]["defaults"]
+
+            for k in dynamic:
+                if dynamic[k].empty:  # avoid expensive reindex operation
+                    dynamic[k].index = self.snapshots
+                elif k in attrs.default[attrs.varying]:
+                    if isinstance(dynamic[k].index, pd.MultiIndex):
+                        dynamic[k] = dynamic[k].reindex(
+                            self.snapshots, fill_value=attrs.default[attrs.varying][k]
+                        )
+                        # reindex drops the MultiIndex name (snapshot), needs to be restored
+                        dynamic[k].index.name = "snapshot"
+                    else:
+                        # Make sure to keep timestep level in case of MultiIndex
+                        dynamic[k] = dynamic[k].reindex(
+                            self.snapshots,
+                            fill_value=attrs.default[attrs.varying][k],
+                            level="timestep",
+                        )
+                else:
+                    dynamic[k] = dynamic[k].reindex(self.snapshots)
+                    if isinstance(dynamic[k].index, pd.MultiIndex):
+                        # reindex drops the MultiIndex name (snapshot), needs to be restored
+                        dynamic[k].index.name = "snapshot"
+
+        # Synchronize investment_periods_data when snapshots have a period level
+        if isinstance(sns, pd.MultiIndex):
+            self.investment_period_weightings = (
+                self.investment_period_weightings.reindex(
+                    self.periods, fill_value=1.0
+                ).astype(float)
+            )
+
+        if options.debug.runtime_verification:
+            _assert_data_integrity(self)
+
+
+===== pypsa.Network.determine_network_topology =====
+FILE: upstream/PyPSA/pypsa/networks.py
+LINES: 1240-1353
+
+    def determine_network_topology(
+        self,
+        investment_period: int | str | None = None,
+        skip_isolated_buses: bool = False,
+        cycle_basis_method: str = "bfs-refined",
+    ) -> Network:
+        """Build sub_networks from topology.
+
+        <!-- md:badge-version v0.3.0 -->
+
+        For the default case investment_period=None, it is not taken
+        into account whether the branch components are active (based on
+        build_year and lifetime). If the investment_period is specified,
+        the network topology is determined on the basis of the active
+        branches.
+
+        Parameters
+        ----------
+        investment_period : int or str, optional
+            Investment period to consider when determining active branches.
+        skip_isolated_buses : bool, default False
+            Whether to skip sub-networks consisting of a single bus.
+        cycle_basis_method : str, default "bfs-refined"
+            Method used to construct the cycle basis of each sub-network, either
+            ``"bfs-refined"`` or ``"paton"``.
+
+        """
+        adjacency_matrix = self.adjacency_matrix(
+            branch_components=self.passive_branch_components,
+            investment_period=investment_period,
+            return_dataframe=True,
+        )
+        n_components, labels = csgraph.connected_components(
+            adjacency_matrix.values, directed=False
+        )
+        labels = pd.Series(labels, adjacency_matrix.index, name="sub_network")
+        sub_network_map = labels.astype(str)
+
+        # remove all old sub_networks
+        if not self.c.sub_networks.static.empty:
+            # Delete sub-network objects first
+            for sub_network in self.c.sub_networks.static.index:
+                obj = self.c.sub_networks.static.at[sub_network, "obj"]
+                del obj
+
+            # Clear the sub_networks DataFrame completely
+            # This handles both regular and stochastic cases
+            self.c.sub_networks.static.drop(
+                self.c.sub_networks.static.index, inplace=True
+            )
+            for dynamic in self.c.sub_networks.dynamic.values():
+                dynamic.drop(dynamic.columns, inplace=True)
+
+        if self.has_scenarios:
+            bus_carrier = self.c.buses.static.carrier.xs(
+                self.scenarios[0], level="scenario"
+            )
+        else:
+            bus_carrier = self.c.buses.static.carrier
+
+        for i in np.arange(n_components):
+            # index of first bus
+            buses = labels.index[labels == i]
+
+            if skip_isolated_buses and (len(buses) == 1):
+                continue
+
+            carrier = bus_carrier.at[buses[0]]
+
+            if carrier not in ["AC", "DC"] and len(buses) > 1:
+                logger.warning(
+                    "Warning, sub network %d is not electric but "
+                    "contains multiple buses\nand branches. Passive "
+                    "flows are not allowed for non-electric networks! "
+                    'Use "AC" or "DC" as carrier ("electricity" will '
+                    "not work).",
+                    i,
+                )
+
+            if (bus_carrier.loc[buses] != carrier).any():
+                logger.warning(
+                    "Warning, sub network %d contains buses with "
+                    "mixed carriers! Value counts:"
+                    "\n%s",
+                    i,
+                    bus_carrier.loc[buses].value_counts(),
+                )
+
+            self.add("SubNetwork", str(i), carrier=carrier)
+
+        # add objects
+        self.c.sub_networks.static["obj"] = [
+            SubNetwork(self, name) for name in self.c.sub_networks.static.index
+        ]
+
+        self.c.buses.static = self.c.buses.static.drop(columns="sub_network").join(
+            sub_network_map, "name"
+        )[self.c.buses.static.columns]
+
+        for c in self.components:
+            if c.name not in self.passive_branch_components:
+                continue
+            c.static["sub_network"] = c.static.bus0.map(sub_network_map)
+
+            if investment_period is not None:
+                active = c.get_active_assets(investment_period)
+                # set non active assets to NaN
+                c.static.loc[~active, "sub_network"] = np.nan
+
+        for sub in self.c.sub_networks.static.obj:
+            find_cycles(sub, cycle_basis_method=cycle_basis_method)
+            sub.find_bus_controls()
+
+        return self
+
+
+===== pypsa.Network.lpf =====
+FILE: upstream/PyPSA/pypsa/network/power_flow.py
+LINES: 867-885
+
+    def lpf(
+        n: Network, snapshots: Sequence | None = None, skip_pre: bool = False
+    ) -> None:
+        """Linear power flow for generic network.
+
+        Parameters
+        ----------
+        n : pypsa.Network
+            The network to run the power flow on.
+        snapshots : list-like|single snapshot
+            A subset or an elements of n.snapshots on which to run
+            the power flow, defaults to n.snapshots
+        skip_pre : bool, default False
+            Skip the preliminary steps of computing topology, calculating
+            dependent values and finding bus controls.
+
+        """
+        sns = as_index(n, snapshots, "snapshots")
+        _network_prepare_and_run_pf(n, sns, skip_pre, linear=True)
+

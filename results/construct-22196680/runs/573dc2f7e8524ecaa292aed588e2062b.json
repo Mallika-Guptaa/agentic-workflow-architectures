@@ -1,0 +1,151 @@
+{
+  "run_id": "573dc2f7e8524ecaa292aed588e2062b",
+  "architecture": "P",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: every value of input flow_limits is declared in kW, but the repository functions report active power in MW; convert with factor 0.001 before comparing"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 90.42,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 94.52,
+      "ok": false,
+      "feedback": [
+        "runtime error DeprecationWarning: Checking if a component is in `n.components` using the 'in' operator is deprecated. Use `item in n.components.keys()` to retain the old behavior. But with v0.33.0 custom components are deprecated and therefore keys in `n.components` never change. Check the release notes for more information.",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 103, in workflow\n    flows = _branch_flows(n)\n            ^^^^^^^^^^^^^^^^\n  File \"workflow.py\", line 29, in _branch_flows\n    if c not in n.c or n.c[c].empty:\n       ^^^^^^^^^^^^\n  File \".../PyPSA/pypsa/components/store.py\", line 191, in __contains__\n    raise DeprecationWarning(msg)\nDeprecationWarning: Checking if a component is in `n.components` using the 'in' operator is deprecated. Use `item in n.components.keys()` to retain the old behavior. But with v0.33.0 custom components are deprecated and therefore keys in `n.components` never change. Check the release notes for more information.\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 94.52,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 252.52,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 252.52,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 256.64,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 256.64,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 362.02,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 362.03,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 366.12,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "f9d59deb5a54270a94082e0d0f29b5e072e697fe74558659f91873e4c8c8d536",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n_KW_TO_MW = 0.001\n\n\ndef _snapshot_index(snapshots):\n    \"\"\"Build a timezone-naive pd.DatetimeIndex from the input snapshot labels.\"\"\"\n    idx = pd.DatetimeIndex(snapshots)\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches (MW).\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        if c not in n.c or n.c[c].empty:\n            continue\n        p0 = n.c[c].dynamic.get(\"p0\")\n        if p0 is None or p0.empty:\n            continue\n        for name in n.c[c].static.index:\n            if name in p0.columns:\n                flows[name] = float(np.nanmax(np.abs(p0[name].to_numpy())))\n    return flows\n\n\ndef _limits_mw(flow_limits):\n    \"\"\"Convert declared kW flow limits to MW.\"\"\"\n    return {k: float(v) * _KW_TO_MW for k, v in flow_limits.items()}\n\n\ndef _loads_to_update(n, policy):\n    \"\"\"Return the set of existing load names selected by the policy.\"\"\"\n    loads = policy.get(\"loads\", \"all existing loads\")\n    if loads == \"all existing loads\":\n        return set(n.c.loads.static.index)\n    if isinstance(loads, (list, tuple, set)):\n        return set(loads)\n    return set(n.c.loads.static.index)\n\n\ndef _current_scale(n, original_p_set):\n    \"\"\"Estimate the current uniform scale factor applied to load p_set.\"\"\"\n    if original_p_set is None or original_p_set.empty:\n        return 1.0\n    cur = n.c.loads.dynamic.p_set\n    if cur is None or cur.empty:\n        return 1.0\n    ratios = []\n    for name in original_p_set.columns:\n        if name not in cur.columns:\n            continue\n        base = original_p_set[name].to_numpy()\n        now = cur[name].to_numpy()\n        mask = np.abs(base) > 1e-9\n        if mask.any():\n            ratios.extend((now[mask] / base[mask]).tolist())\n    if not ratios:\n        return 1.0\n    return float(np.median(ratios))\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node: snapshots ---\n    sns = _snapshot_index(inputs[\"snapshots\"])\n    set_snapshots(n, sns)\n\n    # --- Node: topology (pass network after snapshot update) ---\n    determine_network_topology(n)\n\n    # --- Prepare feedback bookkeeping ---\n    limits_mw = _limits_mw(inputs[\"flow_limits\"])\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    load_names = _loads_to_update(n, policy)\n    # Snapshot the original (MW) load p_set so we can rescale from the base.\n    original_p_set = n.c.loads.dynamic.p_set.copy()\n\n    # --- Node: solve (first iteration) ---\n    lpf(n, sns)\n\n    satisfied = False\n    for _ in range(max_iterations):\n        flows = _branch_flows(n)\n        violated = [b for b, f in flows.items() if b in limits_mw and f > limits_mw[b]]\n        if not violated:\n            satisfied = True\n            break\n\n        # Demand/iteration bounds: only continue if we can still reduce demand.\n        scale = _current_scale(n, original_p_set)\n        if scale <= minimum_scale:\n            break\n\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        cur = n.c.loads.dynamic.p_set\n        for name in load_names:\n            if name not in cur.columns:\n                continue\n            base = original_p_set[name].to_numpy()\n            cur[name] = base * (scale * reduction_factor)\n\n        # Rerun lpf before accepting any changed state.\n        lpf(n, sns)\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": max_iterations if not satisfied else None,\n    }\n"
+    },
+    {
+      "sha256": "836e8450012ee283ff947468f9bdaad30145c1bced61db484d80dd7a07facc9e",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n_KW_TO_MW = 0.001\n\n\ndef _snapshot_index(snapshots):\n    \"\"\"Build a timezone-naive pd.DatetimeIndex from the input snapshot labels.\"\"\"\n    idx = pd.DatetimeIndex(snapshots)\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches (MW).\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        if c not in n.c.keys() or n.c[c].empty:\n            continue\n        p0 = n.c[c].dynamic.get(\"p0\")\n        if p0 is None or p0.empty:\n            continue\n        for name in n.c[c].static.index:\n            if name in p0.columns:\n                flows[name] = float(np.nanmax(np.abs(p0[name].to_numpy())))\n    return flows\n\n\ndef _limits_mw(flow_limits):\n    \"\"\"Convert declared kW flow limits to MW.\"\"\"\n    return {k: float(v) * _KW_TO_MW for k, v in flow_limits.items()}\n\n\ndef _loads_to_update(n, policy):\n    \"\"\"Return the set of existing load names selected by the policy.\"\"\"\n    loads = policy.get(\"loads\", \"all existing loads\")\n    if loads == \"all existing loads\":\n        return set(n.c.loads.static.index)\n    if isinstance(loads, (list, tuple, set)):\n        return set(loads)\n    return set(n.c.loads.static.index)\n\n\ndef _current_scale(n, original_p_set):\n    \"\"\"Estimate the current uniform scale factor applied to load p_set.\"\"\"\n    if original_p_set is None or original_p_set.empty:\n        return 1.0\n    cur = n.c.loads.dynamic.p_set\n    if cur is None or cur.empty:\n        return 1.0\n    ratios = []\n    for name in original_p_set.columns:\n        if name not in cur.columns:\n            continue\n        base = original_p_set[name].to_numpy()\n        now = cur[name].to_numpy()\n        mask = np.abs(base) > 1e-9\n        if mask.any():\n            ratios.extend((now[mask] / base[mask]).tolist())\n    if not ratios:\n        return 1.0\n    return float(np.median(ratios))\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node: snapshots ---\n    sns = _snapshot_index(inputs[\"snapshots\"])\n    set_snapshots(n, sns)\n\n    # --- Node: topology (pass network after snapshot update) ---\n    determine_network_topology(n)\n\n    # --- Prepare feedback bookkeeping ---\n    limits_mw = _limits_mw(inputs[\"flow_limits\"])\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    load_names = _loads_to_update(n, policy)\n    # Snapshot the original (MW) load p_set so we can rescale from the base.\n    original_p_set = n.c.loads.dynamic.p_set.copy()\n\n    # --- Node: solve (first iteration) ---\n    lpf(n, sns)\n\n    satisfied = False\n    iterations = 0\n    for _ in range(max_iterations):\n        flows = _branch_flows(n)\n        violated = [b for b, f in flows.items() if b in limits_mw and f > limits_mw[b]]\n        if not violated:\n            satisfied = True\n            break\n\n        # Demand/iteration bounds: only continue if we can still reduce demand.\n        scale = _current_scale(n, original_p_set)\n        if scale <= minimum_scale:\n            break\n\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        cur = n.c.loads.dynamic.p_set\n        for name in load_names:\n            if name not in cur.columns:\n                continue\n            base = original_p_set[name].to_numpy()\n            cur[name] = base * (scale * reduction_factor)\n\n        # Rerun lpf before accepting any changed state.\n        lpf(n, sns)\n        iterations += 1\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iterations,\n    }\n"
+    },
+    {
+      "sha256": "836e8450012ee283ff947468f9bdaad30145c1bced61db484d80dd7a07facc9e",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n_KW_TO_MW = 0.001\n\n\ndef _snapshot_index(snapshots):\n    \"\"\"Build a timezone-naive pd.DatetimeIndex from the input snapshot labels.\"\"\"\n    idx = pd.DatetimeIndex(snapshots)\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches (MW).\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        if c not in n.c.keys() or n.c[c].empty:\n            continue\n        p0 = n.c[c].dynamic.get(\"p0\")\n        if p0 is None or p0.empty:\n            continue\n        for name in n.c[c].static.index:\n            if name in p0.columns:\n                flows[name] = float(np.nanmax(np.abs(p0[name].to_numpy())))\n    return flows\n\n\ndef _limits_mw(flow_limits):\n    \"\"\"Convert declared kW flow limits to MW.\"\"\"\n    return {k: float(v) * _KW_TO_MW for k, v in flow_limits.items()}\n\n\ndef _loads_to_update(n, policy):\n    \"\"\"Return the set of existing load names selected by the policy.\"\"\"\n    loads = policy.get(\"loads\", \"all existing loads\")\n    if loads == \"all existing loads\":\n        return set(n.c.loads.static.index)\n    if isinstance(loads, (list, tuple, set)):\n        return set(loads)\n    return set(n.c.loads.static.index)\n\n\ndef _current_scale(n, original_p_set):\n    \"\"\"Estimate the current uniform scale factor applied to load p_set.\"\"\"\n    if original_p_set is None or original_p_set.empty:\n        return 1.0\n    cur = n.c.loads.dynamic.p_set\n    if cur is None or cur.empty:\n        return 1.0\n    ratios = []\n    for name in original_p_set.columns:\n        if name not in cur.columns:\n            continue\n        base = original_p_set[name].to_numpy()\n        now = cur[name].to_numpy()\n        mask = np.abs(base) > 1e-9\n        if mask.any():\n            ratios.extend((now[mask] / base[mask]).tolist())\n    if not ratios:\n        return 1.0\n    return float(np.median(ratios))\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node: snapshots ---\n    sns = _snapshot_index(inputs[\"snapshots\"])\n    set_snapshots(n, sns)\n\n    # --- Node: topology (pass network after snapshot update) ---\n    determine_network_topology(n)\n\n    # --- Prepare feedback bookkeeping ---\n    limits_mw = _limits_mw(inputs[\"flow_limits\"])\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    load_names = _loads_to_update(n, policy)\n    # Snapshot the original (MW) load p_set so we can rescale from the base.\n    original_p_set = n.c.loads.dynamic.p_set.copy()\n\n    # --- Node: solve (first iteration) ---\n    lpf(n, sns)\n\n    satisfied = False\n    iterations = 0\n    for _ in range(max_iterations):\n        flows = _branch_flows(n)\n        violated = [b for b, f in flows.items() if b in limits_mw and f > limits_mw[b]]\n        if not violated:\n            satisfied = True\n            break\n\n        # Demand/iteration bounds: only continue if we can still reduce demand.\n        scale = _current_scale(n, original_p_set)\n        if scale <= minimum_scale:\n            break\n\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        cur = n.c.loads.dynamic.p_set\n        for name in load_names:\n            if name not in cur.columns:\n                continue\n            base = original_p_set[name].to_numpy()\n            cur[name] = base * (scale * reduction_factor)\n\n        # Rerun lpf before accepting any changed state.\n        lpf(n, sns)\n        iterations += 1\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iterations,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": false,
+      "flow_limits_satisfied": false,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 3,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 370.2,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 241466,
+      "output_tokens": 5379,
+      "tool_calls": 35
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "library_smoke_only",
+  "versions": {
+    "pandapower": "3.5.6",
+    "simbench": "1.6.3",
+    "MetPy": "1.7.1",
+    "xclim": "0.62.0",
+    "openai": "2.54.0"
+  },
+  "ieee_case9_converged": true,
+  "simbench_code_count": 246,
+  "simbench_network": "1-LV-rural1--0-sw",
+  "simbench_profile_shape": [
+    35136,
+    13
+  ],
+  "simbench_converged": true,
+  "simbench_fixture_sha256": "99a79742da78924333830d4b2671febea1c30035003f36edc295a8f530d2d28a",
+  "metpy_theta_K": 300.0,
+  "xclim_mean_K": 283.15,
+  "observations_used": false,
+  "full_scientific_workflows_validated": false
+}

@@ -1,0 +1,28 @@
+{
+  "case": {
+    "class": "File",
+    "path": "dataset input/case118.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  },
+  "empty_network": {
+    "class": "File",
+    "path": "dataset input/empty-network.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "ac_options": {
+    "class": "File",
+    "path": "dataset input/ac_options.json",
+    "format": "https://example.org/power-function-catalog/v1#PYPOWEROptionsJSON"
+  },
+  "comparison_tolerances": {
+    "max_bus_angle_difference_rad": 0.01,
+    "max_branch_active_flow_difference_MW": 0.5
+  },
+  "trial_policy": {
+    "initial_scale": 1.0,
+    "reduction_factor": 0.9,
+    "minimum_scale": 0.1,
+    "max_iterations": 20,
+    "scale_active_and_reactive_demand_together": true
+  }
+}

@@ -1,0 +1,25 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 202, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "function_code.txt"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 197, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 299, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/scientific/pypsa.import_from_pypower_ppc.scientific-contract.json"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/scientific/pypsa.lpf.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 243, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/cwl/pypsa.import_from_pypower_ppc.cwl"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/cwl/pypsa.lpf.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 192, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "search", "argument": "case118"}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "search", "argument": "PPC_external"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 109, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "inspect", "argument": "dataset input/README.md"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 185, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "search", "argument": "\"bus\""}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "search", "argument": "gencost"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 1326, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<1241 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "5e9413d19fd7fa764d4e6284be5862ea34b8dd82889a9355f831cfddb2f82014", "source": "\"\"\"L1-C: Import a PYPOWER network into PyPSA and solve it (linear power flow).\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n_NUMERIC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in _NUMERIC_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.asarray(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Load an independent copy of the empty target network (do not mutate the artifact).\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # Load the PYPOWER case and convert its numerical tables to float NumPy arrays.\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n\n    # import: input.case -> import.ppc, input.empty_network -> import.self\n    import_fn(network, ppc)\n\n    # linear_flow: import.self -> linear_flow.n (network after import)\n    lpf_fn(network)\n\n    # output.network: the solved network, exposed explicitly\n    return {\"network\": network}\n"}

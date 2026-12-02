@@ -1,0 +1,72 @@
+{
+  "run_id": "dd83401e0b8a482bb32865c02b65deed",
+  "architecture": "B4",
+  "task": "L2-A__case30__clean",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 119.6,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "52b8f8950bc251a9e262f0050e9aa01de18dc16ad93e949ae33c92b56a50632c",
+      "source": "\"\"\"Glue code for workflow L2-A: assemble and solve an explicit DC power flow.\n\nComposes the selected PYPOWER functions:\n    ext2int -> makeBdc / makeSbus / bustypes -> dcpf\n\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from schemas/pypower-columns.json)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\nNUMERICAL_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_case(path):\n    \"\"\"Load a PYPOWER case JSON file and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in NUMERICAL_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    # --- input: case file -> ppc dict with float numpy tables ---\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_case(case_path)\n\n    # --- node: index (ext2int) ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (makeBdc) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (makeSbus) ---\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (bustypes) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- glue: Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA ---\n    Pbus = np.real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n\n    # --- glue: Va0 = bus[:, VA] converted from degrees to radians ---\n    Va0 = np.deg2rad(bus[:, VA])\n\n    # --- node: solve (dcpf) ---\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": Va}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "7b1085af22ad531ca7d86e6d7914d733c9b32990b1d2d5e3a21538a87b8a544a"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_dc_angles": true,
+      "independent_dc_solution": true,
+      "angle_vector_identity": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 120.47,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 7,
+      "input_tokens": 78842,
+      "output_tokens": 1247,
+      "tool_calls": 9
+    }
+  }
+}

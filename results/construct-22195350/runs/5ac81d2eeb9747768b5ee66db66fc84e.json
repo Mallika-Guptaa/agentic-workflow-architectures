@@ -1,0 +1,75 @@
+{
+  "run_id": "5ac81d2eeb9747768b5ee66db66fc84e",
+  "architecture": "B2",
+  "task": "L1-B__case118__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 31.04,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 34, in workflow\n    set_snapshots_fn(network, snapshots_index)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "1dcd6950c49c05886d5f49e5d6a945767868f652058c70de30dbf18a1b5d79bb",
+      "source": "import pypsa\nimport pandas as pd\nimport numpy as np\nimport copy\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the input file\n    network_path = inputs[\"network\"][\"path\"]\n    network = pypsa.Network(network_path)\n\n    # Get the functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    add_fn = get_function(\"pypsa.add\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: Set snapshots\n    # The input snapshots is a list of strings like [\"2019-01-01T00:00:00Z\"]\n    # We need to convert to a proper pandas Index. Since these are datetime strings,\n    # we should convert them to a DatetimeIndex for proper handling.\n    snapshots_input = inputs[\"snapshots\"]\n    \n    # Convert string timestamps to pandas DatetimeIndex\n    # The set_snapshots function expects a Sequence, and handles pd.DatetimeIndex specially\n    # Let's convert the ISO format strings to pandas datetime\n    try:\n        snapshots_index = pd.DatetimeIndex(snapshots_input)\n    except Exception:\n        snapshots_index = pd.Index(snapshots_input, name=\"snapshot\")\n    \n    # Call set_snapshots on the network\n    # The function is unbound, so we pass network as self\n    set_snapshots_fn(network, snapshots_index)\n\n    # Step 2: Add a load\n    load_name = inputs[\"load_name\"]\n    load_attributes = inputs[\"load_attributes\"]\n    \n    # Extract attributes, excluding the \"component\" tag\n    # The connection logic says: \"class_name=Load; unpack the typed attributes except its component tag.\"\n    class_name = \"Load\"\n    kwargs = {k: v for k, v in load_attributes.items() if k != \"component\"}\n    \n    # Call add on the network\n    # The function is unbound, so we pass network as self\n    add_fn(network, class_name, load_name, **kwargs)\n\n    # Step 3: Run linear power flow\n    # The lpf function takes n as the first argument\n    lpf_fn(network)\n\n    # Return the network as output\n    return {\n        \"network\": network\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "e9b7248510b983a0ecf5e68a4744601bc69f8c146bc7330821d37f234b72c89f"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_power_flow": false,
+      "nodal_power_balance": false,
+      "restored_load_magnitude": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 35.04,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6675,
+      "output_tokens": 513,
+      "tool_calls": 0
+    }
+  }
+}

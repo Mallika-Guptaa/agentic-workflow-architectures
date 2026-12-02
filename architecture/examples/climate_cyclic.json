@@ -1,0 +1,28 @@
+{
+  "id": "climate_cyclic",
+  "domain": "climate",
+  "structure": "cyclic",
+  "input": {
+    "type": "number",
+    "shape": [
+      3
+    ],
+    "unit": "degC",
+    "semantic": "temperature"
+  },
+  "output": {
+    "type": "number",
+    "shape": [],
+    "unit": "K",
+    "semantic": "temperature"
+  },
+  "required_calls": [
+    "below",
+    "cool",
+    "mean_temperature",
+    "temperatures",
+    "to_kelvin"
+  ],
+  "max_iterations": 8,
+  "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K."
+}

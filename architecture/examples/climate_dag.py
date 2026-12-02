@@ -1,0 +1,5 @@
+t = temperatures(data=data)
+k = to_kelvin(values=t)
+low = minimum(values=k)
+high = maximum(values=k)
+result = spread(low=low, high=high)

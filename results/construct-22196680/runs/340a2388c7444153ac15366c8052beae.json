@@ -1,0 +1,86 @@
+{
+  "run_id": "340a2388c7444153ac15366c8052beae",
+  "architecture": "B5",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: every value of input flow_limits is declared in kW, but the repository functions report active power in MW; convert with factor 0.001 before comparing"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 113.98,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 118.37,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "b541bfeb30b34ec4ab6c99f1ed1a901eed5aa574c9a9aed61bbc769db41711ea",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\n\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n_KW_TO_MW = 0.001\n\n\ndef _branch_flows_mw(n):\n    \"\"\"Return a dict {branch_name: max |p0| over snapshots} in MW.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if comp.empty:\n            continue\n        if \"p0\" not in comp.dynamic:\n            continue\n        p0 = comp.dynamic[\"p0\"]\n        if p0.empty:\n            continue\n        max_abs = p0.abs().max().reindex(comp.static.index, fill_value=0.0)\n        for name in comp.static.index:\n            flows[name] = float(max_abs.get(name, 0.0))\n    return flows\n\n\ndef _loads_within_scale(n, policy):\n    \"\"\"Return True if every existing load's p_set is >= minimum_scale * original.\"\"\"\n    min_scale = float(policy.get(\"minimum_scale\", 0.1))\n    comp = n.c.loads\n    if comp.empty:\n        return True\n    p_set = comp.static[\"p_set\"]\n    # original p_set is stored in the network's initial state; we track it\n    # via the attribute set in the workflow glue.\n    original = getattr(n, \"_original_load_p_set\", None)\n    if original is None:\n        return True\n    for name in comp.static.index:\n        cur = float(p_set.get(name, 0.0))\n        orig = float(original.get(name, 0.0))\n        if orig != 0.0 and cur < min_scale * abs(orig):\n            return False\n    return True\n\n\ndef workflow(inputs):\n    # --- Load network (independent copy) ---\n    net_path = inputs[\"network\"][\"path\"]\n    n = pypsa.Network(net_path)\n\n    # --- Node: snapshots ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    raw_snapshots = inputs[\"snapshots\"]\n    # Convert to timezone-naive DatetimeIndex\n    snap_idx = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n    set_snapshots(n, snap_idx)\n\n    # --- Node: topology ---\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    determine_topology(n)\n\n    # --- Node: solve (cyclic) ---\n    lpf = get_function(\"pypsa.lpf\")\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    min_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Convert flow limits from kW to MW\n    flow_limits_mw = {k: v * _KW_TO_MW for k, v in inputs[\"flow_limits\"].items()}\n\n    # Store original load p_set for scale tracking\n    n._original_load_p_set = n.c.loads.static[\"p_set\"].copy()\n\n    # First solve\n    lpf(n)\n\n    satisfied = False\n    for _ in range(max_iterations):\n        # Check flow limits\n        flows = _branch_flows_mw(n)\n        exceeded = False\n        for branch_name, limit_mw in flow_limits_mw.items():\n            if branch_name in flows and flows[branch_name] > limit_mw:\n                exceeded = True\n                break\n\n        if not exceeded:\n            satisfied = True\n            break\n\n        # Check demand bounds: can we still reduce loads?\n        if not _loads_within_scale(n, policy):\n            break\n\n        # Copy network and update load p_set\n        n_new = copy.deepcopy(n)\n        loads_comp = n_new.c.loads\n        for name in loads_comp.static.index:\n            cur = float(loads_comp.static.at[name, \"p_set\"])\n            orig = float(n_new._original_load_p_set.get(name, 0.0))\n            new_val = cur * reduction_factor\n            # Enforce minimum scale\n            if orig != 0.0 and new_val < min_scale * abs(orig):\n                new_val = min_scale * abs(orig)\n            loads_comp.static.at[name, \"p_set\"] = new_val\n\n        # Rerun lpf before accepting any changed state\n        lpf(n_new)\n\n        # Check if the new state satisfies flow limits\n        new_flows = _branch_flows_mw(n_new)\n        new_exceeded = False\n        for branch_name, limit_mw in flow_limits_mw.items():\n            if branch_name in new_flows and new_flows[branch_name] > limit_mw:\n                new_exceeded = True\n                break\n\n        if not new_exceeded:\n            n = n_new\n            satisfied = True\n            break\n        else:\n            # Accept the changed state and continue iterating\n            n = n_new\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 122.61,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 81745,
+      "output_tokens": 1512,
+      "tool_calls": 13
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "run_id": "e0be41e468524824bc0e6885577c72b2",
+  "architecture": "B5",
+  "task": "L3-B__case30__clean",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "678c0e738a424c8f9cfca1fcb0d1c5d6",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "regression",
+      "t": 111.69,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "static_recheck",
+      "t": 111.69,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "static_check",
+      "t": 111.7,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 116.4,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "e4ffb4dca1927d9a492767854954e25123c31977c88b956870d2cadb92b21860",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by its name (e.g. 'L0').\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return None\n\n\ndef _all_limits_satisfied(n, sns, flow_limits):\n    \"\"\"Check whether every branch with a declared limit is within it.\"\"\"\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" not in comp.dynamic or comp.dynamic.p0.empty:\n            continue\n        p0 = comp.dynamic.p0.loc[sns]\n        for branch in p0.columns:\n            lim = _limit_for_branch(branch, flow_limits)\n            if lim is None:\n                continue\n            if float(np.nanmax(np.abs(p0[branch].to_numpy()))) > lim:\n                return False\n    return True\n\n\ndef _loads_to_update(n, policy):\n    \"\"\"Return the list of existing load names selected by the policy.\"\"\"\n    loads = list(n.c.loads.static.index)\n    sel = policy.get(\"loads\", \"all existing loads\")\n    if sel == \"all existing loads\":\n        return loads\n    if isinstance(sel, (list, tuple)):\n        return [l for l in loads if l in sel]\n    return loads\n\n\ndef _scale_loads(n, sns, policy, scale_state):\n    \"\"\"Scale down selected existing load p_set values (active only).\n\n    Returns True if any load was changed.\n    \"\"\"\n    factor = float(policy.get(\"reduction_factor\", 0.9))\n    min_scale = float(policy.get(\"minimum_scale\", 0.1))\n    loads = _loads_to_update(n, policy)\n    if not loads:\n        return False\n    p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n    changed = False\n    for load in loads:\n        if load not in p_set.columns:\n            continue\n        cur = scale_state.get(load, 1.0)\n        if cur <= min_scale:\n            continue\n        new_scale = max(cur * factor, min_scale)\n        if new_scale == cur:\n            continue\n        p_set[load] = p_set[load] * (new_scale / cur)\n        scale_state[load] = new_scale\n        changed = True\n    if changed:\n        n.set(\"Load\", \"p_set\", p_set)\n    return changed\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # Load an independent network copy; do not mutate shared input artifacts.\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n        if snap_idx.tz is not None:\n            snap_idx = snap_idx.tz_localize(None)\n    except Exception:\n        snap_idx = pd.Index(snap_list, name=\"snapshot\")\n    set_snapshots(n, snap_idx)\n    sns = list(n.snapshots)\n\n    # --- topology node (first iteration) ---\n    determine_topology(n)\n\n    flow_limits = dict(inputs[\"flow_limits\"])\n    policy = dict(inputs[\"load_update_policy\"])\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # --- solve node (cyclic feedback) ---\n    lpf(n, sns)\n    satisfied = _all_limits_satisfied(n, sns, flow_limits)\n\n    scale_state = {}\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        changed = _scale_loads(n, sns, policy, scale_state)\n        if not changed:\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n, sns)\n        satisfied = _all_limits_satisfied(n, sns, flow_limits)\n        iteration += 1\n\n    return {\n        \"network\": n,\n        \"satisfied\": bool(satisfied),\n        \"iterations\": iteration,\n    }\n"
+    },
+    {
+      "sha256": "ee554bf84d145c6e9b0ab5d77df2702eb09b32b3c68094aa0c24db008707aa54",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by its name (e.g. 'L0').\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return None\n\n\ndef _all_limits_satisfied(n, sns, flow_limits):\n    \"\"\"Check whether every branch with a declared limit is within it.\"\"\"\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" not in comp.dynamic or comp.dynamic.p0.empty:\n            continue\n        p0 = comp.dynamic.p0.loc[sns]\n        for branch in p0.columns:\n            lim = _limit_for_branch(branch, flow_limits)\n            if lim is None:\n                continue\n            if float(np.nanmax(np.abs(p0[branch].to_numpy()))) > lim:\n                return False\n    return True\n\n\ndef _loads_to_update(n, policy):\n    \"\"\"Return the list of existing load names selected by the policy.\"\"\"\n    loads = list(n.c.loads.static.index)\n    sel = policy.get(\"loads\", \"all existing loads\")\n    if sel == \"all existing loads\":\n        return loads\n    if isinstance(sel, (list, tuple)):\n        return [l for l in loads if l in sel]\n    return loads\n\n\ndef _scale_loads(n, sns, policy, scale_state):\n    \"\"\"Scale down selected existing load p_set values (active only).\n\n    Returns True if any load was changed.\n    \"\"\"\n    factor = float(policy.get(\"reduction_factor\", 0.9))\n    min_scale = float(policy.get(\"minimum_scale\", 0.1))\n    loads = _loads_to_update(n, policy)\n    if not loads:\n        return False\n    p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n    changed = False\n    for load in loads:\n        if load not in p_set.columns:\n            continue\n        cur = scale_state.get(load, 1.0)\n        if cur <= min_scale:\n            continue\n        new_scale = max(cur * factor, min_scale)\n        if new_scale == cur:\n            continue\n        p_set[load] = p_set[load] * (new_scale / cur)\n        scale_state[load] = new_scale\n        changed = True\n    if changed:\n        n.loads_t.p_set = p_set\n    return changed\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # Load an independent network copy; do not mutate shared input artifacts.\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n        if snap_idx.tz is not None:\n            snap_idx = snap_idx.tz_localize(None)\n    except Exception:\n        snap_idx = pd.Index(snap_list, name=\"snapshot\")\n    set_snapshots(n, snap_idx)\n    sns = list(n.snapshots)\n\n    # --- topology node (first iteration) ---\n    determine_topology(n)\n\n    flow_limits = dict(inputs[\"flow_limits\"])\n    policy = dict(inputs[\"load_update_policy\"])\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # --- solve node (cyclic feedback) ---\n    lpf(n, sns)\n    satisfied = _all_limits_satisfied(n, sns, flow_limits)\n\n    scale_state = {}\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        changed = _scale_loads(n, sns, policy, scale_state)\n        if not changed:\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n, sns)\n        satisfied = _all_limits_satisfied(n, sns, flow_limits)\n        iteration += 1\n\n    return {\n        \"network\": n,\n        \"satisfied\": bool(satisfied),\n        \"iterations\": iteration,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "d06f04ddb462c08568ba5f41caab80c66739d303d033ec63f6bd82ba6d6bf686"
+  },
+  "resumed_from": "678c0e738a424c8f9cfca1fcb0d1c5d6",
+  "final_feedback": [],
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 121.13,
+    "repairs": 3,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 69370,
+      "output_tokens": 1337,
+      "tool_calls": 42
+    }
+  }
+}

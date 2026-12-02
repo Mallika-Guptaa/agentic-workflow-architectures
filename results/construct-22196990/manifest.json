@@ -1,0 +1,207 @@
+{
+  "cohort": "construct-power-v5-r6c",
+  "run_kind": "live_llm",
+  "task_kind": "construction",
+  "domain": "power",
+  "settings": {
+    "agent_rounds": 8,
+    "repairs": 6,
+    "tool_call_limit": 100,
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "decoding": "greedy",
+    "memory": "cold: new empty store per P trial",
+    "repeats": 1
+  },
+  "model": {
+    "provider": "local-transformers",
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+    "device": "auto",
+    "dtype": "bfloat16",
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "do_sample": false,
+    "enable_thinking": false
+  },
+  "tasks": [
+    "L1-A:case118:unit_kw",
+    "L1-A:case30:unit_kw",
+    "L2-A:case118:clean",
+    "L2-A:case118:unit_kw",
+    "L2-A:case30:clean",
+    "L2-A:case30:unit_kw"
+  ],
+  "runs": [
+    {
+      "report": "runs/90b17061297144cca66795a27ab4819e.json",
+      "task": "L1-A__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/44762f1f65a444c19e13abc54a489cab.json",
+      "task": "L1-A__case118__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/b110e45f68a84b458cefcef15256c623.json",
+      "task": "L1-A__case118__unit_kw",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/90ea6be6a2be4d20aaf23c7e94f18635.json",
+      "task": "L2-A__case30__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/8f83d389e38c4f95aad581ebcdc2f225.json",
+      "task": "L2-A__case30__clean",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/2b26826bbe604ece867f3d16761046f6.json",
+      "task": "L2-A__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/dbb4a3b2c781464dac64b96f6c564931.json",
+      "task": "L2-A__case118__unit_kw",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/715b0cdc12714b2bbf289fdcf9208fc6.json",
+      "task": "L2-A__case30__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/fee16a9a04d246e2aacfa3d4ffa997e6.json",
+      "task": "L2-A__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/2d5b13d471b64cf1845816aaf6824cff.json",
+      "task": "L2-A__case118__clean",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/f1b7b51ff9a746fab00916fce6bb3dfe.json",
+      "task": "L2-A__case118__unit_kw",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/3fea258f7ab6417ca55a775d12d412f2.json",
+      "task": "L2-A__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/2565f0f0971e40a4a69d895cd6e18848.json",
+      "task": "L2-A__case118__clean",
+      "architecture": "B4",
+      "repeat": 2
+    }
+  ],
+  "complete": true,
+  "expected_runs": 13,
+  "continuation": {
+    "sources": [
+      "/nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22195724",
+      "/nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22195352"
+    ],
+    "old_repairs": 2,
+    "new_repairs": 6,
+    "resumed": [
+      {
+        "from_run": "a17a194e3857481bb8e0b58d3395fbc1",
+        "task": "L1-A__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 0
+      },
+      {
+        "from_run": "0abb0241b54b4f67899da05749fd098c",
+        "task": "L1-A__case118__unit_kw",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "a7052dc667524536963e464d707aa682",
+        "task": "L1-A__case118__unit_kw",
+        "architecture": "B4",
+        "repeat": 2
+      },
+      {
+        "from_run": "e24a17f4f3ad46db8a996c9f6c863934",
+        "task": "L2-A__case30__clean",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "89fcac8d44a9426786f5564d91291561",
+        "task": "L2-A__case30__clean",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "2879d93d12ce4421a8dcc9f579df1424",
+        "task": "L2-A__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "95b9f5dd1a074e47845e58d2e3d0643b",
+        "task": "L2-A__case118__unit_kw",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "ca56a7dfdb244069b3494db494b06157",
+        "task": "L2-A__case30__clean",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "d4637c4309d74ba1b0f3ca552065e2ee",
+        "task": "L2-A__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "3935bd2af8a844558b0128f738556650",
+        "task": "L2-A__case118__clean",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "f3d4cd33d32542d18ea6256b4628ad44",
+        "task": "L2-A__case118__unit_kw",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "87773623ec4b499aba04e835c5d94657",
+        "task": "L2-A__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 2
+      },
+      {
+        "from_run": "c79048dea29e42e5a994bf491e84eda4",
+        "task": "L2-A__case118__clean",
+        "architecture": "B4",
+        "repeat": 2
+      }
+    ]
+  },
+  "elapsed_seconds": 4652.4
+}

@@ -1,0 +1,124 @@
+{
+  "units_and_base": {
+    "/inputs/Ybus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/inputs/Sbus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/inputs/V0": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/V": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/Ybus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/Sbus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/V0": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/ref": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/pv": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/pq": {
+      "ordering": "internal_zero_based"
+    },
+    "/outputs/V": {
+      "ordering": "internal_zero_based"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/Ybus": {
+      "meaning": "nodal_admittance"
+    },
+    "/inputs/Sbus": {
+      "meaning": "net_complex_bus_injection",
+      "sign": "generation minus load; real MW and reactive Mvar divided by baseMVA"
+    },
+    "/inputs/V0": {
+      "meaning": "initial_complex_voltage"
+    },
+    "/inputs/ref": {
+      "meaning": "ref_bus_indices"
+    },
+    "/inputs/pv": {
+      "meaning": "pv_bus_indices"
+    },
+    "/inputs/pq": {
+      "meaning": "pq_bus_indices"
+    },
+    "/inputs/ppopt": {
+      "meaning": "PYPOWEROptionsJSON"
+    },
+    "/outputs/V": {
+      "meaning": "solved_complex_voltage"
+    }
+  },
+  "dimensions": {
+    "/inputs/Ybus": [
+      "nb",
+      "nb"
+    ],
+    "/inputs/Sbus": [
+      "nb"
+    ],
+    "/inputs/V0": [
+      "nb"
+    ],
+    "/inputs/ref": [
+      "ref_count"
+    ],
+    "/inputs/pv": [
+      "pv_count"
+    ],
+    "/inputs/pq": [
+      "pq_count"
+    ],
+    "/outputs/V": [
+      "nb"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/ref": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/inputs/pv": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/inputs/pq": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/outputs/iterations": {
+        "minimum": 0
+      }
+    },
+    "before": [
+      "bus sets compatible with Ybus/Sbus/V0; positive tolerances and bounded iterations"
+    ],
+    "after": [
+      "converged alone insufficient; finite voltage and independent real/reactive residual checks required"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

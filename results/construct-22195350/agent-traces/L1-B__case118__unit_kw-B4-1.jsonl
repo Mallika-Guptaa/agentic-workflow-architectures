@@ -1,0 +1,18 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 198, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "get_function"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "snapshot_kind"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 220, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "schemas/cwl/pypsa.set_snapshots.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 429, "tools": ["inspect", "inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/scientific/pypsa.set_snapshots.scientific-contract.json"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/scientific/pypsa.add.scientific-contract.json"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/scientific/pypsa.lpf.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 1693, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "edit", "argument": "<1608 chars>"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 4, "tools": [], "text": "DONE"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "DONE"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "97c8c5b2ab4665af106f1b4342f8b8330a21261b937027facf21d9342382f906", "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    # Adapter selector: ISO-8601 datetime strings -> pd.DatetimeIndex (timezone-naive)\n    snapshot_labels = list(inputs[\"snapshots\"])\n    snapshots = pd.DatetimeIndex(\n        pd.to_datetime(snapshot_labels, utc=True).tz_convert(None)\n    )\n    set_snapshots(network, snapshots)\n\n    # --- Node \"load\": pypsa.Network.add ---\n    add = get_function(\"pypsa.add\")\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    # Unpack the typed attributes except the component tag\n    load_attributes.pop(\"component\", None)\n    # Unit conversion: delivered kW/kvar -> MW/Mvar expected by the add interface\n    input_units = inputs.get(\"input_units\", {})\n    for key, value in list(load_attributes.items()):\n        unit = input_units.get(\"load_attributes.\" + key)\n        if unit == \"kW\":\n            load_attributes[key] = value / 1000.0\n        elif unit == \"kvar\":\n            load_attributes[key] = value / 1000.0\n    add(network, \"Load\", load_name, **load_attributes)\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"}

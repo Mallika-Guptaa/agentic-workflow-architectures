@@ -1,0 +1,16 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 270, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "pypsa.set_snapshots"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "pypsa.lpf"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 233, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.set_snapshots.cwl"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.lpf.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 1322, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "edit", "argument": "<1237 chars>"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 1274, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "edit", "argument": "<1189 chars>"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 4, "tools": [], "text": "DONE"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "DONE"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "7e7672c39702911068eb0ec4f1a62a6879b45eb8b58053152ae6103462070d68", "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node: snapshots (pypsa.Network.set_snapshots) ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n\n    raw_snapshots = list(inputs[\"snapshots\"])\n    # The input labels are ISO-8601 datetime strings; use datetime mode so the\n    # network snapshot index is a pd.DatetimeIndex (timezone-naive).\n    snapshot_index = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n    set_snapshots(network, snapshot_index)\n\n    # --- Node: load (pypsa.Network.add) ---\n    add = get_function(\"pypsa.add\")\n\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    # Unpack the typed attributes except the component tag.\n    class_name = load_attributes.pop(\"component\", \"Load\")\n    add(network, class_name, load_name, **load_attributes)\n\n    # --- Node: linear_flow (pypsa.Network.lpf) ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"}

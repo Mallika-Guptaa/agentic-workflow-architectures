@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "errors": [],
+  "python": "3.12.13",
+  "system": "Linux",
+  "machine": "x86_64",
+  "slurm_job_id": "22195357",
+  "versions": {
+    "transformers": "5.23.0",
+    "torch": "2.15.0",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.4.0",
+    "safetensors": "0.8.0",
+    "jinja2": "3.1.6",
+    "matplotlib": "3.11.2"
+  },
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA H100 80GB HBM3",
+      "memory_gib": 79.22
+    }
+  ],
+  "model_cache": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "total_bytes": 55586040151,
+    "missing_files": [],
+    "download_bytes": 0,
+    "required_free_bytes": 0,
+    "available_bytes": 1570669957120,
+    "sufficient_disk": true,
+    "cache": "/nfs/hpc/share/guptamal/hpc-workflow-experiment/runtime/models/37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "scope": "existing analytical pilot; nine workflow bundles supplied separately, not executed"
+}

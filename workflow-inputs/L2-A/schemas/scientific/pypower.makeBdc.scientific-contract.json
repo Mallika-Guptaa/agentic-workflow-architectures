@@ -1,0 +1,118 @@
+{
+  "units_and_base": {
+    "/inputs/baseMVA": {
+      "unit": "MVA"
+    },
+    "/inputs/bus": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/inputs/branch": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/outputs/Bbus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/Bf": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/Pbusinj": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/Pfinj": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/bus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/branch": {
+      "ordering": "endpoints internal_zero_based"
+    },
+    "/outputs/Bbus": {
+      "ordering": "bus x bus"
+    },
+    "/outputs/Bf": {
+      "ordering": "branch x bus"
+    },
+    "/outputs/Pbusinj": {
+      "ordering": "bus"
+    },
+    "/outputs/Pfinj": {
+      "ordering": "branch"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/baseMVA": {
+      "meaning": "system_power_base"
+    },
+    "/inputs/bus": {
+      "meaning": "pypower_bus_table"
+    },
+    "/inputs/branch": {
+      "meaning": "pypower_branch_table"
+    },
+    "/outputs/Bbus": {
+      "meaning": "dc_nodal_susceptance"
+    },
+    "/outputs/Bf": {
+      "meaning": "dc_branch_susceptance"
+    },
+    "/outputs/Pbusinj": {
+      "meaning": "phase_shift_bus_injection",
+      "sign": "P = Bbus * Va + Pbusinj; not the complete net injection vector"
+    },
+    "/outputs/Pfinj": {
+      "meaning": "phase_shift_branch_injection",
+      "sign": "Pf = Bf * Va + Pfinj; branch from-end orientation"
+    }
+  },
+  "dimensions": {
+    "/inputs/bus": [
+      "nb",
+      ">=13"
+    ],
+    "/inputs/branch": [
+      "nl",
+      ">=13"
+    ],
+    "/outputs/Bbus": [
+      "nb",
+      "nb"
+    ],
+    "/outputs/Bf": [
+      "nl",
+      "nb"
+    ],
+    "/outputs/Pbusinj": [
+      "nb"
+    ],
+    "/outputs/Pfinj": [
+      "nl"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/baseMVA": {
+        "minimum_exclusive": 0
+      }
+    },
+    "before": [
+      "internal bus numbers equal row indices; branch endpoints valid; finite nonzero required impedances"
+    ],
+    "after": [
+      "all matrix/vector axes align with supplied bus/branch order"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

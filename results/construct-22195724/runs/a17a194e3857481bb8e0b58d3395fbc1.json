@@ -1,0 +1,124 @@
+{
+  "run_id": "a17a194e3857481bb8e0b58d3395fbc1",
+  "architecture": "B4",
+  "task": "L1-A__case30__unit_kw",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 120.66,
+      "ok": false,
+      "feedback": [
+        "black-box: 2 of 3 independent output checks failed: reference_admittance, independent_bus_admittance (reference values are private)"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 120.66,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 251.45,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 252.25,
+      "ok": false,
+      "feedback": [
+        "black-box: 2 of 3 independent output checks failed: reference_admittance, independent_bus_admittance (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 252.25,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 379.57,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 380.34,
+      "ok": false,
+      "feedback": [
+        "black-box: 2 of 3 independent output checks failed: reference_admittance, independent_bus_admittance (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "f579df78655452f26b41486150db8a1a16808959f5c6ca4e14e71fa96db03fd2",
+      "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int -> pypower.makeYbus -> output.admittance_matrices\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus table column indices (idx_bus)\n_BUS_GS = 4\n_BUS_BS = 5\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _apply_input_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER native units (MW / Mvar).\n\n    input_units entries look like \"case.bus.GS\": \"kW_at_1pu\".  Only the\n    bus.GS / bus.BS columns are affected; all other power quantities are\n    already in MW / Mvar.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for spec, unit in input_units.items():\n        parts = spec.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc:\n            continue\n        arr = ppc[table]\n        if column == \"GS\":\n            idx = _BUS_GS\n        elif column == \"BS\":\n            idx = _BUS_BS\n        else:\n            continue\n        if \"kW\" in unit:\n            arr = arr.copy()\n            arr[:, idx] = arr[:, idx] / 1000.0  # kW -> MW\n            ppc[table] = arr\n    return ppc\n\n\ndef workflow(inputs):\n    # --- input.case -> index.ppc -------------------------------------------\n    case = inputs[\"case\"]\n    ppc = _load_ppc(case[\"path\"])\n    ppc = _apply_input_units(ppc, inputs.get(\"input_units\"))\n\n    # --- index: pypower.ext2int --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- admittance: pypower.makeYbus --------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(ppc_int[\"baseMVA\"], ppc_int[\"bus\"], ppc_int[\"branch\"])\n\n    # --- output.admittance_matrices ----------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": Ybus,\n            \"Yf\": Yf,\n            \"Yt\": Yt,\n        }\n    }\n"
+    },
+    {
+      "sha256": "0a8c9be4af1ca2417588262a602ab92a3567040ed38af3d2264565acbd76bd62",
+      "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int -> pypower.makeYbus -> output.admittance_matrices\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus table column indices (idx_bus)\n_BUS_GS = 4\n_BUS_BS = 5\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _apply_input_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER native units (MW / Mvar).\n\n    input_units entries look like \"case.bus.GS\": \"kW_at_1pu\".  Only the\n    bus.GS / bus.BS columns are affected; all other power quantities are\n    already in MW / Mvar.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for spec, unit in input_units.items():\n        parts = spec.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc:\n            continue\n        arr = ppc[table]\n        if column == \"GS\":\n            idx = _BUS_GS\n        elif column == \"BS\":\n            idx = _BUS_BS\n        else:\n            continue\n        if \"kW\" in unit:\n            arr = arr.copy()\n            arr[:, idx] = arr[:, idx] / 1000.0  # kW -> MW\n            ppc[table] = arr\n    return ppc\n\n\ndef _to_dense(m):\n    \"\"\"Convert a (possibly sparse) matrix to a dense 2-D complex ndarray.\"\"\"\n    if hasattr(m, \"toarray\"):\n        m = m.toarray()\n    return np.asarray(m, dtype=complex)\n\n\ndef workflow(inputs):\n    # --- input.case -> index.ppc -------------------------------------------\n    case = inputs[\"case\"]\n    ppc = _load_ppc(case[\"path\"])\n    ppc = _apply_input_units(ppc, inputs.get(\"input_units\"))\n\n    # --- index: pypower.ext2int --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- admittance: pypower.makeYbus --------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(ppc_int[\"baseMVA\"], ppc_int[\"bus\"], ppc_int[\"branch\"])\n\n    # --- output.admittance_matrices ----------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense(Ybus),\n            \"Yf\": _to_dense(Yf),\n            \"Yt\": _to_dense(Yt),\n        }\n    }\n"
+    },
+    {
+      "sha256": "0a8c9be4af1ca2417588262a602ab92a3567040ed38af3d2264565acbd76bd62",
+      "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int -> pypower.makeYbus -> output.admittance_matrices\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus table column indices (idx_bus)\n_BUS_GS = 4\n_BUS_BS = 5\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _apply_input_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER native units (MW / Mvar).\n\n    input_units entries look like \"case.bus.GS\": \"kW_at_1pu\".  Only the\n    bus.GS / bus.BS columns are affected; all other power quantities are\n    already in MW / Mvar.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for spec, unit in input_units.items():\n        parts = spec.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc:\n            continue\n        arr = ppc[table]\n        if column == \"GS\":\n            idx = _BUS_GS\n        elif column == \"BS\":\n            idx = _BUS_BS\n        else:\n            continue\n        if \"kW\" in unit:\n            arr = arr.copy()\n            arr[:, idx] = arr[:, idx] / 1000.0  # kW -> MW\n            ppc[table] = arr\n    return ppc\n\n\ndef _to_dense(m):\n    \"\"\"Convert a (possibly sparse) matrix to a dense 2-D complex ndarray.\"\"\"\n    if hasattr(m, \"toarray\"):\n        m = m.toarray()\n    return np.asarray(m, dtype=complex)\n\n\ndef workflow(inputs):\n    # --- input.case -> index.ppc -------------------------------------------\n    case = inputs[\"case\"]\n    ppc = _load_ppc(case[\"path\"])\n    ppc = _apply_input_units(ppc, inputs.get(\"input_units\"))\n\n    # --- index: pypower.ext2int --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- admittance: pypower.makeYbus --------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(ppc_int[\"baseMVA\"], ppc_int[\"bus\"], ppc_int[\"branch\"])\n\n    # --- output.admittance_matrices ----------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense(Ybus),\n            \"Yf\": _to_dense(Yf),\n            \"Yt\": _to_dense(Yt),\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "abbcbbdb73b1ebe8dd7521942ada5e5ca66ed371cb7fc79ed9c4ce6f87cb883c"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": false,
+      "independent_bus_admittance": false,
+      "independent_branch_admittance": true
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 381.08,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 293410,
+      "output_tokens": 3694,
+      "tool_calls": 47
+    }
+  }
+}

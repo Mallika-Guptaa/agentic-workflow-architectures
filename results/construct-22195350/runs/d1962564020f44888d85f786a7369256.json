@@ -1,0 +1,72 @@
+{
+  "run_id": "d1962564020f44888d85f786a7369256",
+  "architecture": "B4",
+  "task": "L1-B__case118__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 63.63,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "ebb21356e173de718002e2816b0df755dc0b4a0721626ef8f6b52919f225ed3b",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (node \"snapshots\")\n  2. pypsa.Network.add            (node \"load\")\n  3. pypsa.Network.lpf            (node \"linear_flow\")\n\"\"\"\n\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots ---\n    # Adapter selector: the supplied snapshot labels are ISO-8601 datetime\n    # strings, so convert them to a timezone-naive pd.DatetimeIndex\n    # (snapshot_kind == \"datetime\").\n    snapshot_labels = list(inputs[\"snapshots\"])\n    snapshots_index = pd.DatetimeIndex(\n        pd.to_datetime(snapshot_labels, utc=True).tz_convert(None)\n    )\n\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    set_snapshots(\n        network,\n        snapshots_index,\n        default_snapshot_weightings=1.0,\n        weightings_from_timedelta=False,\n    )\n\n    # --- Node \"load\": pypsa.Network.add ---\n    # class_name = Load; unpack the typed attributes except the component tag.\n    # Convert p_set / q_set from the delivered units (kW / kvar) to the\n    # function interface units (MW / Mvar).\n    load_attributes = dict(inputs[\"load_attributes\"])\n    load_attributes.pop(\"component\", None)\n    if \"p_set\" in load_attributes:\n        load_attributes[\"p_set\"] = float(load_attributes[\"p_set\"]) / 1000.0\n    if \"q_set\" in load_attributes:\n        load_attributes[\"q_set\"] = float(load_attributes[\"q_set\"]) / 1000.0\n\n    add = get_function(\"pypsa.add\")\n    add(\n        network,\n        \"Load\",\n        inputs[\"load_name\"],\n        suffix=\"\",\n        overwrite=False,\n        return_names=None,\n        **load_attributes,\n    )\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network, snapshots=None, skip_pre=False)\n\n    # --- Output: the network after lpf modifies it ---\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f4fc6c3bf91f746db82fe022f35a3626787d83c45fd359f2034d113dd2333f7b"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 67.81,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 6,
+      "input_tokens": 55917,
+      "output_tokens": 820,
+      "tool_calls": 8
+    }
+  }
+}

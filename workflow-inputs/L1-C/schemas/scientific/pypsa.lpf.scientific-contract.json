@@ -1,0 +1,40 @@
+{
+  "units_and_base": {},
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/network": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/inputs/snapshots": {
+      "meaning": "Selected existing labels; null means all."
+    },
+    "/inputs/skip_pre": {
+      "meaning": "Force upstream preprocessing."
+    },
+    "/outputs/network_out": {
+      "meaning": "PyPSANetworkNetCDF"
+    }
+  },
+  "dimensions": {},
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/skip_pre": {
+        "fixed": false
+      }
+    },
+    "before": [
+      "supported active passive branches have nonzero reactance; each subnetwork has suitable slack"
+    ],
+    "after": [
+      "required bus angles and branch active powers finite; nodal balance within external tolerance"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Catalog-pinned PyPSA network artifact; component references and snapshot axes internally consistent.",
+      "Valid reference controls per connected component; original preprocessing enabled."
+    ],
+    "handling": "Load an independent network copy; expose the resulting network explicitly. Do not mutate shared input artifacts.",
+    "changes": "Bus-angle, dispatch and branch active-power results."
+  }
+}

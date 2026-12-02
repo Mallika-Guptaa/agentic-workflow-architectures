@@ -1,0 +1,97 @@
+{
+  "run_id": "70e6a13c44da4c839ed6b8eee8433ef7",
+  "architecture": "B4",
+  "task": "L1-B__case30__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 87.59,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 17, in workflow\n    set_snapshots(network, snapshots)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 87.59,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 308.45,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "execution",
+      "t": 312.63,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "340a71b823693416371dd2f0d27d70d0b384fcf70b341cbe2912cd5363291cbf",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Node \"snapshots\": pypsa.Network.set_snapshots\n    # The input snapshots are ISO-8601 datetime strings, so use datetime mode.\n    snapshots = pd.DatetimeIndex(inputs[\"snapshots\"])\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    set_snapshots(network, snapshots)\n\n    # Node \"load\": pypsa.Network.add\n    # class_name = Load; unpack typed attributes except the component tag.\n    load_attributes = {\n        k: v\n        for k, v in inputs[\"load_attributes\"].items()\n        if k != \"component\"\n    }\n    add = get_function(\"pypsa.add\")\n    add(network, \"Load\", inputs[\"load_name\"], **load_attributes)\n\n    # Node \"linear_flow\": pypsa.Network.lpf\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    },
+    {
+      "sha256": "4bed2f32f73a78816bc928f7313406f067b5bbf7963669a6b8c937006b463920",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Node \"snapshots\": pypsa.Network.set_snapshots\n    # The input snapshots are ISO-8601 datetime strings (with 'Z' timezone\n    # suffix). set_snapshots rejects timezone-aware DatetimeIndex, so parse\n    # them and convert to timezone-naive timestamps.\n    snapshots = pd.DatetimeIndex(inputs[\"snapshots\"]).tz_localize(None)\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    set_snapshots(network, snapshots)\n\n    # Node \"load\": pypsa.Network.add\n    # class_name = Load; unpack typed attributes except the component tag.\n    load_attributes = {\n        k: v\n        for k, v in inputs[\"load_attributes\"].items()\n        if k != \"component\"\n    }\n    add = get_function(\"pypsa.add\")\n    add(network, \"Load\", inputs[\"load_name\"], **load_attributes)\n\n    # Node \"linear_flow\": pypsa.Network.lpf\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "dec75dbd8c62beb9f3e4cc2e644b3a6a44498b2dd0a6cc6b388b4b6661decbc3"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 316.83,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 15,
+      "input_tokens": 141924,
+      "output_tokens": 3156,
+      "tool_calls": 16
+    }
+  }
+}

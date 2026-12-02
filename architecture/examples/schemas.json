@@ -1,0 +1,298 @@
+{
+  "temperatures": [
+    {
+      "data": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        3
+      ],
+      "unit": "degC",
+      "semantic": "temperature"
+    }
+  ],
+  "loads": [
+    {
+      "data": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "kW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        2
+      ],
+      "unit": "kW",
+      "semantic": "active_load"
+    }
+  ],
+  "to_kelvin": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        3
+      ],
+      "unit": "K",
+      "semantic": "temperature"
+    }
+  ],
+  "kw_to_mw": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "kW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        2
+      ],
+      "unit": "MW",
+      "semantic": "active_load"
+    }
+  ],
+  "mean_temperature": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "K",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [],
+      "unit": "K",
+      "semantic": "temperature"
+    }
+  ],
+  "minimum": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "K",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [],
+      "unit": "K",
+      "semantic": "temperature_min"
+    }
+  ],
+  "maximum": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "K",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [],
+      "unit": "K",
+      "semantic": "temperature_max"
+    }
+  ],
+  "spread": [
+    {
+      "low": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature_min"
+      },
+      "high": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature_max"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [],
+      "unit": "delta_K",
+      "semantic": "temperature_range"
+    }
+  ],
+  "cool": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "K",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        3
+      ],
+      "unit": "K",
+      "semantic": "temperature"
+    }
+  ],
+  "below": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "K",
+        "semantic": "temperature"
+      }
+    },
+    {
+      "type": "bool",
+      "shape": [],
+      "unit": "1",
+      "semantic": "predicate"
+    }
+  ],
+  "total": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "MW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [],
+      "unit": "MW",
+      "semantic": "total_load"
+    }
+  ],
+  "dc_flow": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "MW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        2
+      ],
+      "unit": "rad",
+      "semantic": "bus_angle"
+    }
+  ],
+  "power_summary": [
+    {
+      "demand": {
+        "type": "number",
+        "shape": [],
+        "unit": "MW",
+        "semantic": "total_load"
+      },
+      "angles": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "rad",
+        "semantic": "bus_angle"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        3
+      ],
+      "unit": "mixed",
+      "semantic": "power_summary"
+    }
+  ],
+  "shed": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "MW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "number",
+      "shape": [
+        2
+      ],
+      "unit": "MW",
+      "semantic": "active_load"
+    }
+  ],
+  "adequate": [
+    {
+      "values": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "MW",
+        "semantic": "active_load"
+      }
+    },
+    {
+      "type": "bool",
+      "shape": [],
+      "unit": "1",
+      "semantic": "predicate"
+    }
+  ]
+}

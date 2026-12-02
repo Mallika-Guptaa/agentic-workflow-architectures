@@ -1,0 +1,91 @@
+{
+  "run_id": "ede496bef26e4e0dbba041c0c3853ffe",
+  "architecture": "P",
+  "task": "L2-C__case118__clean",
+  "workflow": "L2-C",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "27c60b5bdb9f4bfcaa0fa4a7bd839984",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "agent_failure",
+      "t": 44.57,
+      "reason": "agent round budget exhausted"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "fadf07f784f719a7f40573097da3b5d18fbd3902b4be0c1db53eadadf7c4b65b",
+      "source": "\"\"\"Glue code for workflow L2-C: compare linear power flow across PYPOWER and PyPSA.\"\"\"\nimport json\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_PF = 3\nBR_PT = 4\n\n\ndef _load_case(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numeric tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        case = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in case and case[key] is not None:\n            case[key] = np.array(case[key], dtype=float)\n    return case\n\n\ndef _load_ppopt(path):\n    \"\"\"Load the whitelisted PYPOWER options JSON.\"\"\"\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _pypower_branch_flows(results):\n    \"\"\"Return (bus_id -> PF, bus_id -> PT) from a solved PYPOWER case.\"\"\"\n    branch = np.asarray(results[\"branch\"], dtype=float)\n    pf = {}\n    pt = {}\n    for i in range(branch.shape[0]):\n        f = int(branch[i, BR_F])\n        t = int(branch[i, BR_T])\n        pf[(f, t)] = float(branch[i, BR_PF])\n        pt[(f, t)] = float(branch[i, BR_PT])\n    return pf, pt\n\n\ndef _pypsa_branch_flows(n, snapshot):\n    \"\"\"Return (bus0 -> p0, bus1 -> p1) for passive branches of a PyPSA network.\"\"\"\n    p0 = {}\n    p1 = {}\n    for c in n.passive_branch_components:\n        static = n.c[c].static\n        dyn_p0 = n.c[c].dynamic.p0.loc[snapshot]\n        dyn_p1 = n.c[c].dynamic.p1.loc[snapshot]\n        for name in static.index:\n            b0 = int(static.loc[name, \"bus0\"])\n            b1 = int(static.loc[name, \"bus1\"])\n            p0[(b0, b1)] = float(dyn_p0[name])\n            p1[(b0, b1)] = float(dyn_p1[name])\n    return p0, p1\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # ---- node: pypower_dc ----\n    case_pp = _load_case(inputs[\"case\"][\"path\"])\n    ppopt = _load_ppopt(inputs[\"dc_options\"][\"path\"])\n    ppopt = dict(ppopt)\n    ppopt[\"PF_DC\"] = True\n    ppopt[\"VERBOSE\"] = 0\n    ppopt[\"OUT_ALL\"] = 0\n    # The transport options file is a whitelisted subset; runpf reads a few\n    # additional keys directly, so supply the standard PYPOWER defaults for\n    # any that are absent (without overriding values the file provides).\n    ppopt.setdefault(\"ENFORCE_Q_LIMS\", 0)\n    ppopt.setdefault(\"PF_ALG\", 1)\n    ppopt.setdefault(\"PF_TOL\", 1e-8)\n    ppopt.setdefault(\"PF_MAX_IT\", 10)\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n    if not success:\n        raise RuntimeError(\"PYPOWER DC power flow did not converge\")\n\n    # ---- node: import ----\n    case_imp = _load_case(inputs[\"case\"][\"path\"])\n    n = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n    import_ppc(n, case_imp)\n\n    # ---- node: pypsa_dc ----\n    lpf(n)\n\n    # ---- output: comparison ----\n    # Bus angles: PYPOWER in degrees -> radians; align by bus identity;\n    # remove the common reference offset (slack angle) before comparing.\n    pp_bus = np.asarray(results[\"bus\"], dtype=float)\n    pp_bus_id = pp_bus[:, BUS_I].astype(int)\n    pp_va_rad = pp_bus[:, VA] * (np.pi / 180.0)\n\n    snapshot = n.snapshots[0]\n    pypsa_buses = n.c.buses.static\n    pypsa_bus_id = pypsa_buses.index.astype(int)\n    pypsa_va = n.c.buses.dynamic.v_ang.loc[snapshot].to_numpy(dtype=float)\n\n    # align by bus identity\n    pp_order = {int(b): i for i, b in enumerate(pp_bus_id)}\n    angle_diffs = []\n    for i, b in enumerate(pypsa_bus_id):\n        if b in pp_order:\n            angle_diffs.append(pp_va_rad[pp_order[b]] - pypsa_va[i])\n    angle_diffs = np.array(angle_diffs, dtype=float)\n    if angle_diffs.size:\n        # remove common reference offset (slack angle)\n        angle_diffs = angle_diffs - angle_diffs.mean()\n        max_bus_angle_difference_rad = float(np.max(np.abs(angle_diffs)))\n    else:\n        max_bus_angle_difference_rad = 0.0\n\n    # Branch active flows: align by (from, to) identity; flip orientation when\n    # the PyPSA branch is stored in the opposite direction.\n    pp_pf, pp_pt = _pypower_branch_flows(results)\n    pypsa_p0, pypsa_p1 = _pypsa_branch_flows(n, snapshot)\n\n    flow_diffs = []\n    for key, p0 in pypsa_p0.items():\n        f, t = key\n        if (f, t) in pp_pf:\n            # same orientation: PYPOWER PF at f, PyPSA p0 at f\n            flow_diffs.append(pp_pf[(f, t)] - p0)\n        elif (t, f) in pp_pf:\n            # opposite orientation: PYPOWER flow from t to f is -PF(t,f)\n            flow_diffs.append(-pp_pf[(t, f)] - p0)\n    flow_diffs = np.array(flow_diffs, dtype=float)\n    if flow_diffs.size:\n        max_branch_active_flow_difference_MW = float(np.max(np.abs(flow_diffs)))\n    else:\n        max_branch_active_flow_difference_MW = 0.0\n\n    tol = inputs.get(\"comparison_tolerances\", {})\n    max_angle_tol = float(tol.get(\"max_bus_angle_difference_rad\", 1e-6))\n    max_flow_tol = float(tol.get(\"max_branch_active_flow_difference_MW\", 1e-4))\n    within_tolerance = bool(\n        max_bus_angle_difference_rad <= max_angle_tol\n        and max_branch_active_flow_difference_MW <= max_flow_tol\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": max_bus_angle_difference_rad,\n            \"max_branch_active_flow_difference_MW\": max_branch_active_flow_difference_MW,\n            \"within_tolerance\": within_tolerance,\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "836bfe18871dbc13b8d8c97ce5ddcb9495f77ffc8da68a6a47693624caf373fc"
+  },
+  "resumed_from": "27c60b5bdb9f4bfcaa0fa4a7bd839984",
+  "agent_failure_reason": "agent round budget exhausted",
+  "final_feedback": [
+    "regression: 0 of 2 private alternate-input cases passed",
+    "black-box: 2 of 3 independent output checks failed: flow_difference_value, tolerance_decision (reference values are private)"
+  ],
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "angle_difference_value": true,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 50.32,
+    "repairs": 3,
+    "executions": 0,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 117779,
+      "output_tokens": 421,
+      "tool_calls": 58
+    }
+  }
+}

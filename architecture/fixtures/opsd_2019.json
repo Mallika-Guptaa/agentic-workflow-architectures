@@ -1,0 +1,157 @@
+{
+  "provenance": {
+    "kind": "reported_aggregated_power_system_data",
+    "source": "https://data.open-power-system-data.org/time_series/2020-10-06/",
+    "year": 2019,
+    "source_sha256": "a3975060ea3b25938cce218b4c5bee95d005cf73c13f6c419e8b5f1a3000db41",
+    "retrieved_or_frozen_utc": "2026-11-18T08:51:52.473802+00:00",
+    "extraction_version": "1",
+    "row_count": 24
+  },
+  "rows": [
+    {
+      "timestamp": "2019-01-01T00:00:00Z",
+      "value": 41562.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T01:00:00Z",
+      "value": 40100.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T02:00:00Z",
+      "value": 38883.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T03:00:00Z",
+      "value": 38806.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T04:00:00Z",
+      "value": 38593.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T05:00:00Z",
+      "value": 38140.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T06:00:00Z",
+      "value": 38742.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T07:00:00Z",
+      "value": 39256.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T08:00:00Z",
+      "value": 42018.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T09:00:00Z",
+      "value": 44533.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T10:00:00Z",
+      "value": 47489.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T11:00:00Z",
+      "value": 49261.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T12:00:00Z",
+      "value": 48832.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T13:00:00Z",
+      "value": 48595.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T14:00:00Z",
+      "value": 48826.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T15:00:00Z",
+      "value": 50626.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T16:00:00Z",
+      "value": 53793.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T17:00:00Z",
+      "value": 54371.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T18:00:00Z",
+      "value": 53815.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T19:00:00Z",
+      "value": 51609.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T20:00:00Z",
+      "value": 49698.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T21:00:00Z",
+      "value": 48859.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T22:00:00Z",
+      "value": 46093.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    },
+    {
+      "timestamp": "2019-01-01T23:00:00Z",
+      "value": 44318.0,
+      "units": "MW",
+      "series": "DE_load_actual_entsoe_transparency"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 346, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "/nfs/hpc/share/guptamal/hpc-workflow-experiment/workflow-inputs/L2-A/dataset input/case30.json"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "def get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 226, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "schemas/payloads/pypower-case.schema.json"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 114, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/pypower-columns.json"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 118, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/dcpf.py"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 124, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/pplinsolve.py"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 96, "tools": ["search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "pplinsolve"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 121, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/makeBdc.py"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 1960, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<1875 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "2920c039625c2e8e345fadfdf5af6f291a599dfa21cff951af15cae63e67414c", "source": "import json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_ppc(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    ppc = dict(data)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef workflow(inputs):\n    # --- load the external PYPOWER case (PPC_external JSON) ---\n    case_entry = inputs[\"case\"]\n    ppc = _load_ppc(case_entry[\"path\"])\n\n    # --- node: index (pypower.ext2int) ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (pypower.makeBdc) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (pypower.makeSbus) ---\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (pypower.bustypes) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- node: solve (pypower.dcpf) ---\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = np.real(Sbus) - np.asarray(Pbusinj).ravel() - bus[:, GS] / baseMVA\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: convert bus[:, VA] from degrees to radians\n    Va0 = np.asarray(bus[:, VA], dtype=float) * (math.pi / 180.0)\n\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).ravel()}\n"}

@@ -1,0 +1,75 @@
+{
+  "run_id": "3ac8b0aa539a46d1bf757f179e74d05e",
+  "architecture": "B2",
+  "task": "L2-B__case30__clean",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 171.0,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 93, in workflow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, solver_options)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "3acafa08d4250809e183f5ed7f668d74496562cfa12014bf620c704f1fe55298",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(x):\n    \"\"\"Convert a JSON table (list of lists / list of numbers) to a float ndarray.\"\"\"\n    if x is None:\n        return np.array([])\n    arr = np.array(x, dtype=float)\n    return arr\n\n\ndef _build_v0(bus, gen):\n    \"\"\"\n    Build complex V0 from VM and degree-to-radian VA; apply in-service\n    generator voltage setpoints.\n    \"\"\"\n    # PYPOWER bus column indices (standard):\n    # BUS_I=0, BUS_TYPE=1, PD=2, QD=3, GS=4, BS=5, BUS_AREA=6,\n    # VM=7, VA=8, BASE_KV=9, ZONE=10, VMAX=11, VMIN=12\n    VM = bus[:, 7]\n    VA_deg = bus[:, 8]\n    VA_rad = np.deg2rad(VA_deg)\n    V0 = VM * np.exp(1j * VA_rad)\n\n    # Apply in-service generator voltage setpoints\n    # PYPOWER gen column indices:\n    # GEN_BUS=0, PG=1, QG=2, QMAX=3, QMIN=4, VG=5, MBASE=6, GEN_STATUS=7, ...\n    for i in range(gen.shape[0]):\n        if gen[i, 7] > 0:  # in-service\n            bus_idx = int(gen[i, 0])\n            vg = gen[i, 5]\n            if vg > 0:\n                V0[bus_idx] = vg * np.exp(1j * np.angle(V0[bus_idx]))\n    return V0\n\n\ndef workflow(inputs):\n    # Load case file\n    case_path = inputs[\"case\"][\"path\"]\n    case = _load_json(case_path)\n\n    # Load solver options\n    solver_options_path = inputs[\"solver_options\"][\"path\"]\n    solver_options = _load_json(solver_options_path)\n\n    # Convert numerical tables to float NumPy arrays\n    ppc = {}\n    ppc[\"baseMVA\"] = float(case.get(\"baseMVA\", 100.0))\n    ppc[\"bus\"] = _to_float_array(case.get(\"bus\", []))\n    ppc[\"gen\"] = _to_float_array(case.get(\"gen\", []))\n    ppc[\"branch\"] = _to_float_array(case.get(\"branch\", []))\n    if \"gencost\" in case:\n        ppc[\"gencost\"] = _to_float_array(case[\"gencost\"])\n    if \"areas\" in case:\n        ppc[\"areas\"] = _to_float_array(case[\"areas\"])\n\n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    newtonpf = get_function(\"pypower.newtonpf\")\n\n    # Step 1: ext2int\n    ppc_int = ext2int(ppc)\n\n    baseMVA = ppc_int[\"baseMVA\"]\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # Step 2: makeYbus\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # Step 3: makeSbus\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # Step 4: bustypes\n    ref, pv, pq = bustypes(bus, gen)\n\n    # Step 5: Build V0\n    V0 = _build_v0(bus, gen)\n\n    # Step 6: newtonpf\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, solver_options)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations)\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f49d051407e815c601a7bdef9116f5dc4e04305cfc7ae53ad01d4e3d9088382c"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 174.49,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 7861,
+      "output_tokens": 958,
+      "tool_calls": 0
+    }
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "cohort": "construct-power-v5-r6c",
+  "run_kind": "live_llm",
+  "task_kind": "construction",
+  "domain": "power",
+  "settings": {
+    "agent_rounds": 8,
+    "repairs": 6,
+    "tool_call_limit": 100,
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "decoding": "greedy",
+    "memory": "cold: new empty store per P trial",
+    "repeats": 1
+  },
+  "model": {
+    "provider": "local-transformers",
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+    "device": "auto",
+    "dtype": "bfloat16",
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "do_sample": false,
+    "enable_thinking": false
+  },
+  "tasks": [
+    "L3-C:case30:clean",
+    "L3-C:case30:unit_kw"
+  ],
+  "runs": [
+    {
+      "report": "runs/88fc2de9ae8347339c7145798f134fb6.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/eb627634e87a4bfc8c6afca26d54a540.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/7950959e28ec456c82ba5494a4017a84.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c51d3f5730654914af6b83668f2feb25.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/5f97068ce34f4508aa6e728c1dc7eeb0.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/2e9be6543d824197a3814f49a21b8823.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/a0e744b2f3454d3086cf858a98646d33.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/815e8280a7ed4cc6ac8c263be2816f24.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/ddfb451aebab46518935b9c456853423.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/f72da5571c52453a8b80b25b8b309dae.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/8eaa0fff76104228bd3e39252169cc59.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/bee2ae43c498405fb77f2ce57a1c3610.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/40f7d0662c234d2fb4dd394669a1d388.json",
+      "task": "L3-C__case30__clean",
+      "architecture": "P",
+      "repeat": 2
+    },
+    {
+      "report": "runs/f0f9d9aa751a413395204c304690aef8.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/eed6d110ef5a4314bbe1cf4545e5f25f.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/aa975a802040426b93734788ad933179.json",
+      "task": "L3-C__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 2
+    }
+  ],
+  "complete": true,
+  "expected_runs": 16,
+  "continuation": {
+    "sources": [
+      "/nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22195357"
+    ],
+    "old_repairs": 2,
+    "new_repairs": 6,
+    "resumed": [
+      {
+        "from_run": "c21a9104f64a4456915a2e1b9615175d",
+        "task": "L3-C__case30__clean",
+        "architecture": "B4",
+        "repeat": 0
+      },
+      {
+        "from_run": "4479c4a39efc4e0cbca50ce485978fce",
+        "task": "L3-C__case30__clean",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "23f9e25df8964ab689524c44449399a5",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 0
+      },
+      {
+        "from_run": "06233c9ce2bd475ba823ffedeba3d7d9",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "8ebd54062f6449478685cad2c42d8f0c",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "1eb7eba27f4c45b5b6c6c424b0675a91",
+        "task": "L3-C__case30__clean",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "29b49b7445a24ccf9ce2e558a4596da3",
+        "task": "L3-C__case30__clean",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "5fada997e30a40738191767c3b784ac6",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "33797fdd076e4b488fcd8c71ba04f189",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 1
+      },
+      {
+        "from_run": "575ac9a5e78e4ab1bd6056f5008f4f8a",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "56bc474a962546e282dbd71da9693358",
+        "task": "L3-C__case30__clean",
+        "architecture": "B3",
+        "repeat": 2
+      },
+      {
+        "from_run": "21b46af780f248ea86cdb206d050c12d",
+        "task": "L3-C__case30__clean",
+        "architecture": "B4",
+        "repeat": 2
+      },
+      {
+        "from_run": "108d0a37dcd949d0a27e3e8bf11b1e45",
+        "task": "L3-C__case30__clean",
+        "architecture": "P",
+        "repeat": 2
+      },
+      {
+        "from_run": "78c4ec3978b3401995b46e8286eae107",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 2
+      },
+      {
+        "from_run": "0fda55ad7cf44ff7b6b65ef6f982aeab",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 2
+      },
+      {
+        "from_run": "bb134bb0f2204fe581e802b0e7ccc90e",
+        "task": "L3-C__case30__unit_kw",
+        "architecture": "P",
+        "repeat": 2
+      }
+    ]
+  },
+  "elapsed_seconds": 8639.4
+}

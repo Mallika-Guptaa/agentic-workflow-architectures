@@ -1,0 +1,124 @@
+{
+  "run_id": "fdc048934c564af9ae1a5aaff4c62fd3",
+  "architecture": "B5",
+  "task": "L3-A__case30__unit_kw",
+  "workflow": "L3-A",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.PD is declared in kW but PYPOWER bus[:, PD] must be in MW; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.QD is declared in kvar but PYPOWER bus[:, QD] must be in Mvar; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 107.22,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 108.19,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 30 is different from 1230)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 105, in workflow\n    flows = (_to_dense(Bf) @ Va + _to_dense(Pfinj)) * baseMVA\n             ~~~~~~~~~~~~~~^~~~\nValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 30 is different from 1230)\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 108.19,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 265.85,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "static_recheck",
+      "t": 265.86,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "static_check",
+      "t": 265.86,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 266.73,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "96d81f31125a8a92d23731a1da8340434de844d584608c2ac80bae9864c68edb",
+      "source": "\"\"\"L3-A glue: reduce demand until specified DC branch-flow limits are met.\"\"\"\n\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n# PYPOWER gen column indices\nGEN_BUS = 0\nPG = 1\nQG = 2\nGEN_STATUS = 7\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        raw = json.load(fh)\n    ppc = dict(raw)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            arr = np.asarray(ppc[key], dtype=float)\n            if arr.size == 0:\n                arr = arr.reshape(0, 0)\n            ppc[key] = arr\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Return a 1-D float numpy array from a possibly sparse/matrix value.\"\"\"\n    if hasattr(x, \"todense\"):\n        x = x.todense()\n    return np.asarray(x, dtype=float).ravel()\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Pbus = np.real(Sbus) - _to_dense(Pbusinj) - bus[:, GS] / baseMVA\n    Va0 = bus[:, VA] * (math.pi / 180.0)\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n    return np.asarray(Va, dtype=float).ravel(), Sbus\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    flow_limits = inputs[\"flow_limits\"]\n    policy = inputs[\"load_update_policy\"]\n\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # --- load case and convert units (kW -> MW, kvar -> Mvar) ---\n    ppc = _load_ppc(case_path)\n    ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] * 0.001\n    ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] * 0.001\n\n    # --- index: external -> internal numbering ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = ppc[\"bus\"].copy()\n    gen = ppc[\"gen\"].copy()\n    branch = ppc[\"branch\"]\n\n    # --- dc_matrices: B matrices (topology fixed for the whole loop) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- bus_types: reference/PV/PQ sets (generator bus types stay fixed) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- branch flow limits (MW), aligned to internal branch order ---\n    n_branch = branch.shape[0]\n    limits = np.zeros(n_branch, dtype=float)\n    for k in range(n_branch):\n        val = flow_limits.get(str(k), flow_limits.get(k, 0.0))\n        limits[k] = float(val)\n\n    # --- cyclic demand reduction ---\n    Va = None\n    Sbus = None\n    satisfied = False\n    scale = 1.0\n    pd0 = bus[:, PD].copy()\n\n    for iteration in range(max_iterations):\n        Va, Sbus = _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj,\n                               ref, pv, pq)\n        flows = (_to_dense(Bf) @ Va + _to_dense(Pfinj)) * baseMVA\n        if np.all(np.abs(flows) <= limits):\n            satisfied = True\n            break\n        # reduce selected PD (all existing loads) using the policy\n        if scale * reduction_factor < minimum_scale:\n            break\n        scale *= reduction_factor\n        bus[:, PD] = pd0 * scale\n\n    result = {\n        \"angles\": np.asarray(Va, dtype=float).ravel() if Va is not None else np.array([]),\n        \"success\": bool(satisfied),\n        \"iterations\": iteration + 1,\n        \"load_scale\": float(scale),\n        \"branch_flows_MW\": np.asarray(flows, dtype=float).ravel(),\n        \"flow_limits_MW\": limits,\n    }\n    return result\n"
+    },
+    {
+      "sha256": "ac523e84fbb8f978c2cff881a2e6dfaae1626548003d7ba2c9639ac523cc658f",
+      "source": "\"\"\"L3-A glue: reduce demand until specified DC branch-flow limits are met.\"\"\"\n\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n# PYPOWER gen column indices\nGEN_BUS = 0\nPG = 1\nQG = 2\nGEN_STATUS = 7\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        raw = json.load(fh)\n    ppc = dict(raw)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            arr = np.asarray(ppc[key], dtype=float)\n            if arr.size == 0:\n                arr = arr.reshape(0, 0)\n            ppc[key] = arr\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Return a 1-D float numpy array from a possibly sparse/matrix value.\"\"\"\n    if hasattr(x, \"todense\"):\n        x = x.todense()\n    return np.asarray(x, dtype=float).ravel()\n\n\ndef _to_matrix(x):\n    \"\"\"Return a 2-D float numpy array from a possibly sparse/matrix value.\"\"\"\n    if hasattr(x, \"todense\"):\n        x = x.todense()\n    return np.atleast_2d(np.asarray(x, dtype=float))\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Pbus = np.real(Sbus) - _to_dense(Pbusinj) - bus[:, GS] / baseMVA\n    Va0 = bus[:, VA] * (math.pi / 180.0)\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n    return np.asarray(Va, dtype=float).ravel(), Sbus\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    flow_limits = inputs[\"flow_limits\"]\n    policy = inputs[\"load_update_policy\"]\n\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # --- load case and convert units (kW -> MW, kvar -> Mvar) ---\n    ppc = _load_ppc(case_path)\n    ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] * 0.001\n    ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] * 0.001\n\n    # --- index: external -> internal numbering ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = ppc[\"bus\"].copy()\n    gen = ppc[\"gen\"].copy()\n    branch = ppc[\"branch\"]\n\n    # --- dc_matrices: B matrices (topology fixed for the whole loop) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- bus_types: reference/PV/PQ sets (generator bus types stay fixed) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- branch flow limits (MW), aligned to internal branch order ---\n    n_branch = branch.shape[0]\n    limits = np.zeros(n_branch, dtype=float)\n    for k in range(n_branch):\n        val = flow_limits.get(str(k), flow_limits.get(k, 0.0))\n        limits[k] = float(val)\n\n    # --- cyclic demand reduction ---\n    Va = None\n    Sbus = None\n    flows = None\n    satisfied = False\n    scale = 1.0\n    pd0 = bus[:, PD].copy()\n    iteration = 0\n\n    for iteration in range(max_iterations):\n        Va, Sbus = _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj,\n                               ref, pv, pq)\n        flows = (_to_matrix(Bf) @ Va + _to_dense(Pfinj)) * baseMVA\n        if np.all(np.abs(flows) <= limits):\n            satisfied = True\n            break\n        # reduce selected PD (all existing loads) using the policy\n        if scale * reduction_factor < minimum_scale:\n            break\n        scale *= reduction_factor\n        bus[:, PD] = pd0 * scale\n\n    result = {\n        \"angles\": np.asarray(Va, dtype=float).ravel() if Va is not None else np.array([]),\n        \"success\": bool(satisfied),\n        \"iterations\": iteration + 1,\n        \"load_scale\": float(scale),\n        \"branch_flows_MW\": np.asarray(flows, dtype=float).ravel() if flows is not None else np.array([]),\n        \"flow_limits_MW\": limits,\n    }\n    return result\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "187c3c41102caa900606c55ce31ae84f18d4ea31de2a6ad9cdb9e2c752395071"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_angles": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 267.58,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 16,
+      "input_tokens": 198175,
+      "output_tokens": 3367,
+      "tool_calls": 25
+    }
+  }
+}

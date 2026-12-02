@@ -1,0 +1,53 @@
+{
+  "run_id": "dad742e2fc33421a8e653e8f8798191e",
+  "architecture": "B1",
+  "task": "L1-A__case118__unit_kw",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": null,
+  "events": [
+    {
+      "stage": "compose",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 3.51,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "a290ec935ce263bd55930834d95790d7aeeb1450b401283ba18753a18fedcf0c",
+      "source": "from functions import get_function\nimport json\nimport numpy as np\nimport pypsa\n\n\ndef _load(entry):\n    if isinstance(entry, dict) and entry.get(\"class\") == \"File\":\n        if entry.get(\"format\", \"\").endswith(\"NetCDF\"):\n            return pypsa.Network(entry[\"path\"])\n        with open(entry[\"path\"]) as f:\n            raw = json.load(f)\n        return {k: (np.array(v, dtype=float) if isinstance(v, list) else v) for k, v in raw.items()}\n    return entry\n\n\ndef _field(value, name, order):\n    if isinstance(value, dict):\n        return value[name]\n    if isinstance(value, tuple):\n        return value[order.index(name)]\n    return getattr(value, name)\n\n\ndef workflow(inputs):\n    v = {}\n    loaded = {}\n    v[\"index.return\"] = get_function(\"pypower.ext2int\")(loaded.setdefault(\"case\", _load(inputs[\"case\"])))\n    v[\"index.self\"] = loaded.setdefault(\"case\", _load(inputs[\"case\"]))\n    v[\"admittance.return\"] = get_function(\"pypower.makeYbus\")(baseMVA=_field(v[\"index.return\"], \"baseMVA\", [\"ppc_out\"]), bus=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), branch=_field(v[\"index.return\"], \"branch\", [\"ppc_out\"]))\n    return {\"admittance_matrices\": v[\"admittance.return\"]}\n"
+    }
+  ],
+  "provenance": {
+    "agent": null,
+    "max_repairs": 2,
+    "public_context_sha256": "eac73e451745cbd82b3588b61256e274cb774fa361a625fa7c7318a16dd6e89b"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": false,
+      "independent_bus_admittance": false,
+      "independent_branch_admittance": true
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 7.16,
+    "repairs": 0,
+    "executions": 1,
+    "usage": null
+  }
+}

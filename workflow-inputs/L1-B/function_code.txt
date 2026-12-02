@@ -1,0 +1,490 @@
+VERBATIM ORIGINAL FUNCTION EXCERPTS FOR INSPECTION.
+These excerpts are not a standalone executable module. Use functions.py and upstream/ for imports.
+
+===== pypsa.Network.set_snapshots =====
+FILE: upstream/PyPSA/pypsa/network/index.py
+LINES: 48-169
+
+    def set_snapshots(
+        self,
+        snapshots: Sequence,
+        default_snapshot_weightings: float = 1.0,
+        weightings_from_timedelta: bool = False,
+    ) -> None:
+        """Set the snapshots/time steps and reindex all time-dependent data.
+
+        Snapshot weightings, typically representing the hourly length of each snapshot,
+        is filled with the `default_snapshot_weighintgs` value, or uses the timedelta
+        of the snapshots if `weightings_from_timedelta` flag is True, and snapshots are
+        of type `pd.DatetimeIndex`.
+
+        This will reindex all components time-dependent DataFrames
+        ([`pypsa.Network.dynamic`][]). NaNs are filled with the default value for
+        that quantity.
+
+        Parameters
+        ----------
+        snapshots : list, pandas.Index or pd.MultiIndex
+            All time steps.
+        default_snapshot_weightings: float
+            The default weight for each snapshot. Defaults to 1.0.
+        weightings_from_timedelta: bool
+            Wheter to use the timedelta of `snapshots` as `snapshot_weightings` if
+            `snapshots` is of type `pd.DatetimeIndex`.  Defaults to False.
+
+        Examples
+        --------
+        >>> n = pypsa.Network()
+        >>> n.set_snapshots(pd.date_range("2015-01-01", freq="h", periods=3))
+        >>> n.snapshots
+        DatetimeIndex(['2015-01-01 00:00:00', '2015-01-01 01:00:00',
+                       '2015-01-01 02:00:00'],
+                      dtype='datetime64[us]', name='snapshot', freq='h')
+
+        """
+        # Check if snapshots contain timezones
+        if isinstance(snapshots, pd.DatetimeIndex) and snapshots.tz is not None:
+            msg = (
+                "Numpy datetime64[ns] objects with timezones are not supported and are "
+                "thus not allowed in snapshots. Please pass timezone-naive timestamps "
+                "(e.g. via ds.values)."
+            )
+            raise ValueError(msg)
+
+        # Always create normal pd.Index, never pd.RangeIndex
+        if isinstance(snapshots, range):
+            snapshots = list(snapshots)
+
+        if isinstance(snapshots, pd.MultiIndex):
+            if snapshots.nlevels != 2:
+                msg = "Maximally two levels of MultiIndex supported"
+                raise ValueError(msg)
+            sns = snapshots.rename(["period", "timestep"])
+            sns.name = "snapshot"
+        else:
+            sns = pd.Index(snapshots, name="snapshot")
+
+        if len(sns) == 0:
+            msg = "Snapshots must not be empty."
+            raise ValueError(msg)
+
+        self._snapshots_data = self._snapshots_data.reindex(
+            sns, fill_value=default_snapshot_weightings
+        )
+        # reindex drops the MultiIndex name (snapshot), needs to be restored
+        self._snapshots_data.index.name = "snapshot"
+
+        if isinstance(snapshots, pd.DatetimeIndex) and weightings_from_timedelta:
+            hours_per_step = (
+                snapshots.to_series()
+                .diff(periods=1)
+                .shift(-1)
+                .ffill()  # fill last value by assuming same as the one before
+                .apply(lambda x: x.total_seconds() / 3600)
+            )
+            self._snapshots_data = pd.DataFrame(
+                dict.fromkeys(self._snapshots_data.columns, hours_per_step), index=sns
+            )
+        elif not isinstance(snapshots, pd.DatetimeIndex) and weightings_from_timedelta:
+            logger.info(
+                "Skipping `weightings_from_timedelta` as `snapshots`is not of type `pd.DatetimeIndex`."
+            )
+
+        for component in self.all_components:
+            dynamic = self.c[component].dynamic
+            attrs = self.components[component]["defaults"]
+
+            for k in dynamic:
+                if dynamic[k].empty:  # avoid expensive reindex operation
+                    dynamic[k].index = self.snapshots
+                elif k in attrs.default[attrs.varying]:
+                    if isinstance(dynamic[k].index, pd.MultiIndex):
+                        dynamic[k] = dynamic[k].reindex(
+                            self.snapshots, fill_value=attrs.default[attrs.varying][k]
+                        )
+                        # reindex drops the MultiIndex name (snapshot), needs to be restored
+                        dynamic[k].index.name = "snapshot"
+                    else:
+                        # Make sure to keep timestep level in case of MultiIndex
+                        dynamic[k] = dynamic[k].reindex(
+                            self.snapshots,
+                            fill_value=attrs.default[attrs.varying][k],
+                            level="timestep",
+                        )
+                else:
+                    dynamic[k] = dynamic[k].reindex(self.snapshots)
+                    if isinstance(dynamic[k].index, pd.MultiIndex):
+                        # reindex drops the MultiIndex name (snapshot), needs to be restored
+                        dynamic[k].index.name = "snapshot"
+
+        # Synchronize investment_periods_data when snapshots have a period level
+        if isinstance(sns, pd.MultiIndex):
+            self.investment_period_weightings = (
+                self.investment_period_weightings.reindex(
+                    self.periods, fill_value=1.0
+                ).astype(float)
+            )
+
+        if options.debug.runtime_verification:
+            _assert_data_integrity(self)
+
+
+===== pypsa.Network.add =====
+FILE: upstream/PyPSA/pypsa/network/transform.py
+LINES: 116-444
+
+    def add(
+        self,
+        class_name: str,
+        name: str | int | Sequence[int | str],
+        suffix: str | Sequence[str] = "",
+        overwrite: bool = False,
+        return_names: bool | None = None,
+        **kwargs: Any,
+    ) -> pd.Index | None:
+        """Add components to the network.
+
+        Handles addition of single and multiple components along with their attributes.
+        Pass a list of names to add multiple components at once or pass a single name
+        to add a single component.
+
+        When a single component is added, all non-scalar attributes are assumed to be
+        time-varying and indexed by snapshots.
+        When multiple components are added, all non-scalar attributes are assumed to be
+        static and indexed by names. A single value sequence is treated as scalar and
+        broadcasted to all components. It is recommended to explicitly pass a scalar
+        instead.
+        If you want to add time-varying attributes to multiple components, you can pass
+        a 2D array/ DataFrame where the first dimension is snapshots and the second
+        dimension is names.
+
+        Any attributes which are not specified will be given the default
+        value from <!-- md:guide components.md -->.
+
+        Parameters
+        ----------
+        class_name : str
+            Component class name in ("Bus", "Generator", "Load", "StorageUnit",
+            "Store", "ShuntImpedance", "Line", "Transformer", "Link", "Process").
+        name : str or int or list of str or list of int
+            Component name(s)
+        suffix : str or list of str, default ""
+            Suffix added to each name. Pass a list together with a single `name`
+            to add one component per suffix.
+        overwrite : bool, default False
+            If True, existing components with the same names as in `name` will be
+            overwritten. Otherwise only new components will be added and others will be
+            ignored.
+        return_names : bool | None, default=None
+            Whether to return the names of the components added. Defaults to module wide
+            option (default: False). See `https://go.pypsa.org/options-params` for more
+            information.
+        kwargs : Any
+            Component attributes, e.g. x=[0.1, 0.2], can be list, pandas.Series
+            or pandas.DataFrame for time-varying
+
+        Returns
+        -------
+        new_names : pandas.index or None
+            Names of new components (including suffix) if return_names is True,
+            otherwise None
+
+        Examples
+        --------
+        Add a single component:
+
+        >>> n = pypsa.Network()
+        >>> n.add("Bus", "my_bus_0")
+        >>> n.add("Bus", "my_bus_1", v_nom=380)
+        >>> n.add("Line", "my_line_name", bus0="my_bus_0", bus1="my_bus_1", length=34, r=2, x=4)
+
+        Add multiple components with static attributes:
+
+        >>> n.add("Load", ["load 1", "load 2"],
+        ...       bus=["1", "2"],
+        ...       p_set=np.random.rand(len(n.snapshots), 2))
+
+        Add multiple components with time-varying attributes:
+
+        >>> import pandas as pd, numpy as np
+        >>> buses = range(13)
+        >>> snapshots = range(7)
+        >>> n = pypsa.Network()
+        >>> n.set_snapshots(snapshots)
+        >>> n.add("Bus", buses)
+        >>> # add load as numpy array
+        >>> n.add("Load",
+        ...       n.buses.index + " load",
+        ...       bus=buses,
+        ...       p_set=np.random.rand(len(snapshots), len(buses)))
+        >>> # add wind availability as pandas DataFrame
+        >>> wind = pd.DataFrame(np.random.rand(len(snapshots), len(buses)),
+        ...        index=n.snapshots,
+        ...        columns=buses)
+        >>> # use a suffix to avoid boilerplate to rename everything
+        >>> n.add("Generator",
+        ...       buses,
+        ...       suffix=' wind',
+        ...       bus=buses,
+        ...       p_nom_extendable=True,
+        ...       capital_cost=1e5,
+        ...       p_max_pu=wind)
+
+
+        """
+        # Handle default parameters from options
+        if return_names is None:
+            return_names = options.params.add.return_names
+
+        c = as_components(self, class_name)
+        # Process name/names to pandas.Index of strings and add suffix
+        single_component = np.isscalar(name) and isinstance(suffix, str)
+
+        # Check if multi-index names are passed
+        if isinstance(name, pd.MultiIndex):
+            msg = "Component names must be one-dimensional."
+            if self.has_scenarios:
+                msg += " For stochastic networks, pass simple names. They will be automatically broadcast to all scenarios."
+            raise TypeError(msg)
+
+        names = _build_suffixed_names(name, suffix)
+
+        names_str = "name" if single_component else "names"
+        # Read kwargs into static, time-varying, and piecewise attributes
+        series = {}
+        static = {}
+        piecewise = {}  # {attr: DataFrame with columns [x_attr, attr], index = breakpoints}
+
+        # Check if names are unique
+        if not names.is_unique:
+            msg = f"Names for {c.name} must be unique."
+            raise ValueError(msg)
+
+        # Check custom attributes
+        standard_attrs = set(c.defaults.index)
+        custom_attrs = set(kwargs.keys()) - standard_attrs
+        if custom_attrs:
+            # Raise warning if user adds a custom attribute which is a standard attribute
+            # for other components
+            unintended_attr_names = custom_attrs & all_standard_attrs_set
+            for unintended_attr_name in unintended_attr_names:
+                logger.warning(
+                    "The attribute '%s' is a standard attribute for other components but not for %s. "
+                    "This could cause confusion and it should be renamed. "
+                    "See also: https://go.pypsa.org/warning-attr-misleading.",
+                    unintended_attr_name,
+                    c.list_name,
+                )
+        # Check if levenshtein distance to standard attributes is small (<= 1) which
+        # indicates a typo in the attribute name
+        if options.warnings.attribute_typos:
+            potential_typos = _get_potential_typos(custom_attrs, standard_attrs)
+            for custom_attr, standard_attr in potential_typos:
+                logger.warning(
+                    "The attribute '%s' is not a standard attribute for %s. "
+                    "Did you mean '%s'? "
+                    "See also: https://go.pypsa.org/warning-attr-typo.",
+                    custom_attr,
+                    c.list_name,
+                    standard_attr,
+                )
+
+        def add_suffix(s: Any) -> str:
+            s = str(s)
+            if s.endswith(suffix):
+                return s
+            return s + suffix
+
+        for k, v in kwargs.items():
+            # Intercept piecewise breakpoint data: a DataFrame whose columns are the curve
+            # attributes (e.g. ["p_pu", "efficiency"]), not component names.
+            # These are identified by the attribute name being in piecewise_attrs and
+            # the value being a DataFrame whose columns include the x-axis attribute.
+            if not (pw_attr := c._piecewise_schema(k)).empty:
+                # Intercept piecewise shorthand: dict {x_value: y_value}
+                x_attr = pw_attr.x
+                if isinstance(v, dict):
+                    v = pd.DataFrame({x_attr: list(v.keys()), k: list(v.values())})
+                if isinstance(v, pd.DataFrame):
+                    pw_msg = "Piecewise {k} Dataframe has {lvl} column level which does not align with the passed {lvl}s: {diff}."
+                    if isinstance(v.columns, pd.MultiIndex):
+                        v = v.rename(columns=add_suffix, level=0)
+                        lvls = v.columns.levels
+                        if not (diff := lvls[0].difference(names)).empty:
+                            raise ValueError(pw_msg.format(k=k, lvl="name", diff=diff))
+                        if not (
+                            diff := lvls[1].symmetric_difference([x_attr, k])
+                        ).empty:
+                            raise ValueError(
+                                pw_msg.format(k=k, lvl="attribute", diff=diff)
+                            )
+                        piecewise[k] = v.reindex(columns=[x_attr, k], level=1)
+                        continue
+                    elif set(v.columns) == {x_attr, k}:
+                        # Build a MultiIndex-columned DataFrame: broadcast the curve to all names
+                        v = pd.concat(
+                            [v[[x_attr, k]]] * len(names),
+                            keys=pd.Index(names, name="name"),
+                            axis=1,
+                        )
+                        v.columns.names = ["name", "attribute"]
+                        v.index.name = "breakpoint"
+                        piecewise[k] = v
+                        continue
+            elif isinstance(v, dict):
+                msg = (
+                    "Dictionaries are not supported as dynamic attribute values. "
+                    "Please use pandas.Series or pandas.DataFrame instead."
+                )
+                raise TypeError(msg)
+
+            # If index/ columns are passed (pd.DataFrame or pd.Series)
+            # - cast names index to string and add suffix
+            # - check if passed index/ columns align
+            msg = "{} has an index which does not align with the passed {}."
+            if isinstance(v, pd.Series) and single_component:
+                if not v.index.equals(self.snapshots):
+                    raise ValueError(msg.format(f"Series {k}", "network snapshots"))
+            elif isinstance(v, pd.Series):
+                # Cast names index to string + suffix
+                if isinstance(suffix, str):
+                    v = v.rename(index=add_suffix)
+                if not v.index.equals(names):
+                    raise ValueError(msg.format(f"Series {k}", names_str))
+            if isinstance(v, pd.DataFrame):
+                # Cast names columns to string + suffix
+                if isinstance(suffix, str):
+                    v = v.rename(columns=add_suffix)
+                if not v.index.equals(self.snapshots):
+                    raise ValueError(msg.format(f"DataFrame {k}", "network snapshots"))
+                if not v.columns.equals(names):
+                    col_msg = "DataFrame {} has columns which do not align with the passed {}."
+                    raise ValueError(col_msg.format(k, names_str))
+
+            # Convert list-like and 1-dim array to pandas.Series
+            if is_1d_list_like(v):
+                try:
+                    if single_component:
+                        v = pd.Series(v, index=self.snapshots)
+                    else:
+                        v = pd.Series(v)
+                        if len(v) == 1:
+                            v = v.iloc[0]
+                            logger.debug(
+                                "Single value sequence for %s is treated as a scalar "
+                                "and broadcasted to all components. It is recommended "
+                                "to explicitly pass a scalar instead.",
+                                k,
+                            )
+                        else:
+                            v.index = names
+                except ValueError as e:
+                    expec_str = (
+                        f"{len(self.snapshots)} for each snapshot."
+                        if single_component
+                        else f"{len(names)} for each component name."
+                    )
+                    msg = f"Data for {k} has length {len(v)} but expected {expec_str}"
+                    raise ValueError(msg) from e
+            # Convert 2-dim array to pandas.DataFrame
+            if isinstance(v, np.ndarray):
+                if v.shape == (len(self.snapshots), len(names)):
+                    v = pd.DataFrame(v, index=self.snapshots, columns=names)
+                else:
+                    msg = (
+                        f"Array {k} has shape {v.shape} but expected "
+                        f"({len(self.snapshots)}, {len(names)})."
+                    )
+                    raise ValueError(msg)
+
+            # Handle addition of single component
+            if single_component:
+                # Read 1-dim data as time-varying attribute
+                if isinstance(v, pd.Series):
+                    series[k] = pd.DataFrame(
+                        v.values, index=self.snapshots, columns=names
+                    )
+                # Read 0-dim data as static attribute
+                else:
+                    static[k] = v
+
+            # Handle addition of multiple components
+            # Read 2-dim data as time-varying attribute
+            elif isinstance(v, pd.DataFrame):
+                series[k] = v
+            # Read 1-dim data as static attribute
+            elif isinstance(v, pd.Series):
+                static[k] = v.values
+            # Read scalar data as static attribute
+            else:
+                static[k] = v
+
+        # Load static attributes as components
+        if static:
+            static_df = pd.DataFrame(static, index=names)
+        else:
+            static_df = pd.DataFrame(index=names)
+
+        # Broadcast to scenarios if network has scenario structure
+        # Skip SubNetwork components, they are handled internally in determine_topology
+        if self.has_scenarios and c.name != "SubNetwork":
+            if piecewise:
+                msg = (
+                    "Piecewise attribute data is not yet supported for stochastic "
+                    "networks (scenarios)."
+                )
+                raise NotImplementedError(msg)
+            static_df = pd.concat(
+                dict.fromkeys(self.scenarios, static_df), names=["scenario"]
+            )
+            series = {
+                k: pd.concat(
+                    dict.fromkeys(self.scenarios, v), names=["scenario"], axis=1
+                )
+                for k, v in series.items()
+            }
+
+        self._import_components_from_df(static_df, c.name, overwrite=overwrite)
+
+        # Load piecewise breakpoint data (after the static import, so that
+        # overwriting an existing component does not drop the new breakpoints)
+        nom_attr = nominal_attrs.get(class_name)
+        is_extendable = static_df.get(f"{nom_attr}_extendable")
+        for k, v in piecewise.items():
+            self._import_piecewise_from_df(
+                v, c.name, k, is_extendable=is_extendable, overwrite=overwrite
+            )
+
+        # Load time-varying attributes as components
+        for k, v in series.items():
+            self._import_series_from_df(v, c.name, k, overwrite=overwrite)
+
+        if return_names:
+            return names
+        return None
+
+
+===== pypsa.Network.lpf =====
+FILE: upstream/PyPSA/pypsa/network/power_flow.py
+LINES: 867-885
+
+    def lpf(
+        n: Network, snapshots: Sequence | None = None, skip_pre: bool = False
+    ) -> None:
+        """Linear power flow for generic network.
+
+        Parameters
+        ----------
+        n : pypsa.Network
+            The network to run the power flow on.
+        snapshots : list-like|single snapshot
+            A subset or an elements of n.snapshots on which to run
+            the power flow, defaults to n.snapshots
+        skip_pre : bool, default False
+            Skip the preliminary steps of computing topology, calculating
+            dependent values and finding bus controls.
+
+        """
+        sns = as_index(n, snapshots, "snapshots")
+        _network_prepare_and_run_pf(n, sns, skip_pre, linear=True)
+

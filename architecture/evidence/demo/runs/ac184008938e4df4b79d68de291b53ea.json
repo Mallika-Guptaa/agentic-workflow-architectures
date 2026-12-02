@@ -1,0 +1,305 @@
+{
+  "run_id": "ac184008938e4df4b79d68de291b53ea",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "de0fa6d8c3e76fd1f5f71455c841337b3b0f225dedebb8627b04a1da8d9a9324",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "0742139755850597fc207fb726801461b9fa57269d41331a706f29ecc48330cc",
+      "agent.py": "2202a1ae4988a7b5b8be6ead64a241be6ddb6810a209c6b61fb5a7d24302c43a",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "3c12771ce225b3ddc30f1bdcd8c318c63b64184a3f7d319d7a403d1ba291c5d0",
+      "evaluator.py": "313733f9c1519cda2ea15e0b5d64fba1c7210707e17f17818dab67b72f46ca1f",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "a3418ded99eae5b91a57289551eadde0dabc39adc6ba70092dbc0d7fc6e2afc8",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f"
+    },
+    "spec": {
+      "id": "climate_cyclic",
+      "domain": "climate",
+      "structure": "cyclic",
+      "input": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      },
+      "output": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature"
+      },
+      "required_calls": [
+        "below",
+        "cool",
+        "mean_temperature",
+        "temperatures",
+        "to_kelvin"
+      ],
+      "max_iterations": 8,
+      "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K."
+    },
+    "fixture_hash": "7784d2c72a24031b6f93509c2163a212b3d7388f1ac7513692bd69e742e8b976",
+    "python": "3.13.7"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "state",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "state"
+          ]
+        },
+        {
+          "node": "state",
+          "function": "cool",
+          "depends_on": [
+            "state"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": false,
+      "white_box": false,
+      "black_box": false,
+      "trace": [],
+      "feedback": [
+        "execution or contract failure: Rejected"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "ok": true,
+      "cases": 3
+    },
+    {
+      "stage": "static_recheck",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "state",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "state"
+          ]
+        },
+        {
+          "node": "state",
+          "function": "cool",
+          "depends_on": [
+            "state"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": 275.65,
+      "trace": [
+        {
+          "call": "temperatures",
+          "arguments": {
+            "data": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "call": "to_kelvin",
+          "arguments": {
+            "values": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            283.15,
+            293.15,
+            303.15
+          ]
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              283.15,
+              293.15,
+              303.15
+            ]
+          },
+          "output": [
+            278.15,
+            283.15,
+            288.15
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              278.15,
+              283.15,
+              288.15
+            ]
+          },
+          "output": false
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              278.15,
+              283.15,
+              288.15
+            ]
+          },
+          "output": [
+            275.65,
+            278.15,
+            280.65
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              275.65,
+              278.15,
+              280.65
+            ]
+          },
+          "output": false
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              275.65,
+              278.15,
+              280.65
+            ]
+          },
+          "output": [
+            274.4,
+            275.65,
+            276.9
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              274.4,
+              275.65,
+              276.9
+            ]
+          },
+          "output": true
+        },
+        {
+          "call": "mean_temperature",
+          "arguments": {
+            "values": [
+              274.4,
+              275.65,
+              276.9
+            ]
+          },
+          "output": 275.65
+        }
+      ],
+      "iterations": 3,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "624a7df5a859216ef4daea4e1ee358799de7e6a626257cf8ef0016fd5aad188f",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(1):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "624a7df5a859216ef4daea4e1ee358799de7e6a626257cf8ef0016fd5aad188f",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(1):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "826e78d0354c18a5d78c4e47c9af4050e896336bcdb2fa7f09900e45a1ef6afc",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(8):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 1,
+    "executions": 2,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 0.0030000420010765083,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

@@ -1,0 +1,1 @@
+{"type": "object", "properties": {"source": {"type": "string"}, "connectors": {"type": "array", "items": {"type": "object", "properties": {}, "additionalProperties": false}}}, "required": ["source", "connectors"], "additionalProperties": false}

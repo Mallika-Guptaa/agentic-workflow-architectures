@@ -1,0 +1,67 @@
+{
+  "format_version": 2,
+  "sources": {
+    "PYPOWER": {
+      "url": "https://github.com/rwl/PYPOWER",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "tag": null,
+      "upstream_changes": 0
+    }
+  },
+  "functions": [
+    {
+      "id": "pypower.ext2int",
+      "repository": "PYPOWER",
+      "module": "pypower.ext2int",
+      "attribute": "ext2int",
+      "signature": "(ppc, val_or_field=None, ordering=None, dim=0)",
+      "source_path": "pypower/ext2int.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 30,
+      "end_line": 215,
+      "source_sha256": "9bf1927e2c1ea9c6f498db9b5b7e777635b325668331d27ad6d56e0f247ce5fc",
+      "function_sha256": "44b33033c8465e92ccefafd49040898c7e00e34e3bc6747efa990c06135426dc",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/ext2int.py#L30",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "dictionary_only",
+        "scope": "Only ext2int(ppc); value/field overloads excluded.",
+        "argument_mapping": {},
+        "python_return": "Returns converted case and order metadata; dictionary overload copies input.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.ext2int.cwl",
+      "scientific_contract": "schemas/scientific/pypower.ext2int.scientific-contract.json"
+    },
+    {
+      "id": "pypower.makeYbus",
+      "repository": "PYPOWER",
+      "module": "pypower.makeYbus",
+      "attribute": "makeYbus",
+      "signature": "(baseMVA, bus, branch)",
+      "source_path": "pypower/makeYbus.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 17,
+      "end_line": 86,
+      "source_sha256": "671797eff455512abc91d9df3a8b54de1a452b51dcd119d1bb288088bfc17341",
+      "function_sha256": "ca4a25d251f6d2bd8b615ca5093c376c598096e061c5024a1905819a628c765c",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/makeYbus.py#L17",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "internal_matrices",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {},
+        "python_return": "Returns Ybus, Yf, Yt sparse matrices.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.makeYbus.cwl",
+      "scientific_contract": "schemas/scientific/pypower.makeYbus.scientific-contract.json"
+    }
+  ]
+}

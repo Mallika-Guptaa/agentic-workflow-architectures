@@ -1,0 +1,72 @@
+{
+  "run_id": "e26695244b2846f2ba42bf08aa9915b1",
+  "architecture": "B4",
+  "task": "L1-B__case30__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 105.05,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "419e81c28a689f0ebcf4b1b7d84b44baaa3c9c266710654e1be0308f97a522e8",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (id \"pypsa.set_snapshots\")\n  2. pypsa.Network.add            (id \"pypsa.add\")\n  3. pypsa.Network.lpf            (id \"pypsa.lpf\")\n\nStructure: linear.  The same in-memory network object is threaded through the\nthree steps (each upstream function mutates the network in place and returns\nNone / an index), so the final network carries the new snapshots, the added\nload and the linear power-flow results.\n\"\"\"\n\nimport copy\n\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n\ndef _to_mw(value, unit):\n    \"\"\"Convert a power quantity to the PyPSA base unit (MW / Mvar).\"\"\"\n    if unit in (None, \"\", \"MW\", \"Mvar\"):\n        return value\n    if unit in (\"kW\", \"kvar\"):\n        return value / 1000.0\n    if unit in (\"W\", \"var\"):\n        return value / 1_000_000.0\n    if unit in (\"GW\", \"Gvar\"):\n        return value * 1000.0\n    return value\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node 1: set_snapshots -------------------------------------------\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n\n    raw_snapshots = list(inputs[\"snapshots\"])\n    # The snapshot labels are ISO-8601 datetime strings -> datetime mode.\n    # PyPSA rejects timezone-aware snapshots, so make them timezone-naive.\n    parsed = pd.to_datetime(raw_snapshots)\n    if getattr(parsed, \"tz\", None) is not None:\n        parsed = parsed.tz_localize(None)\n    snapshots = pd.DatetimeIndex(parsed)\n\n    set_snapshots(network, snapshots)\n\n    # --- Node 2: add the Load component ----------------------------------\n    add = get_function(\"pypsa.add\")\n\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    input_units = inputs.get(\"input_units\", {}) or {}\n\n    # class_name comes from the component tag; drop the tag from the kwargs.\n    class_name = load_attributes.pop(\"component\", \"Load\")\n\n    # Convert power quantities to the PyPSA base units (MW / Mvar).\n    for key in (\"p_set\", \"q_set\"):\n        if key in load_attributes:\n            unit = input_units.get(\"load_attributes.\" + key)\n            load_attributes[key] = _to_mw(load_attributes[key], unit)\n\n    add(network, class_name, load_name, **load_attributes)\n\n    # --- Node 3: linear power flow ---------------------------------------\n    lpf = get_function(\"pypsa.lpf\")\n\n    lpf(network)\n\n    # --- Output: the resulting network -----------------------------------\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "0262b8fdc86161d9fb0de7396658353ace08175b9c0f07bb18fbe5fbb5463b90"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 109.37,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 91275,
+      "output_tokens": 1196,
+      "tool_calls": 16
+    }
+  }
+}

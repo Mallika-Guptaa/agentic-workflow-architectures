@@ -1,0 +1,51 @@
+Missing or modified packaged files:
+hpc/site.env
+Restore the archive. For intentional site.env edits use verify_package.py --site-config-edited.
+Verified 2133 packaged files.
+{
+  "ok": true,
+  "errors": [],
+  "python": "3.12.13",
+  "system": "Linux",
+  "machine": "x86_64",
+  "slurm_job_id": "22196992",
+  "versions": {
+    "transformers": "5.23.0",
+    "torch": "2.15.0",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.4.0",
+    "safetensors": "0.8.0",
+    "jinja2": "3.1.6",
+    "matplotlib": "3.11.2"
+  },
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA H100 80GB HBM3",
+      "memory_gib": 79.22
+    }
+  ],
+  "model_cache": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "total_bytes": 55586040151,
+    "missing_files": [],
+    "download_bytes": 0,
+    "required_free_bytes": 0,
+    "available_bytes": 1570658951168,
+    "sufficient_disk": true,
+    "cache": "/nfs/hpc/share/guptamal/hpc-workflow-experiment/runtime/models/37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "scope": "existing analytical pilot; nine workflow bundles supplied separately, not executed"
+}
+references ready in 6s
+{"task": "L3-A__case30__clean", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 697.89, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 599.23, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 573.98, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 509.33, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 426.65, "requests": 32}
+{"task": "L3-A__case30__unit_kw", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 468.67, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 438.21, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 516.94, "requests": 32}
+{"task": "L3-A__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 373.25, "requests": 32}
+Completed 9 runs in 4611s; results: /nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22196992

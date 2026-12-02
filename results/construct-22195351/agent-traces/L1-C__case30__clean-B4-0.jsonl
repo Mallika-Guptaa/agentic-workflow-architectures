@@ -1,0 +1,25 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 202, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "function_code.txt"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 197, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 243, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.import_from_pypower_ppc.cwl"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.lpf.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 191, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "case30"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "PPC_external"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 269, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "dataset input/README.md"}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "schemas/scientific/pypsa.import_from_pypower_ppc.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 185, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "\"bus\""}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "baseMVA"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 127, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "inspect", "argument": "schemas/payloads/pypower-case.schema.json"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 1705, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<1620 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "09941454d5bb4ec618aac3a8e3cc8a0574facf64b2f7eb45d3bb5755eaf87d1e", "source": "\"\"\"L1-C: Import a PYPOWER network into PyPSA and solve it (linear power flow).\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# Numerical tables of a PYPOWER v2 case that must be float NumPy arrays\n# before the importer is called (per the input contract).\n_NUMERIC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PYPOWER case JSON and convert its numerical tables to\n    float NumPy arrays, preserving all other fields (version, baseMVA,\n    order, ...) as-is.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in _NUMERIC_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.asarray(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    # --- input.case -> import.ppc -------------------------------------\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n\n    # --- input.empty_network -> import.self ---------------------------\n    # Load an independent copy of the empty target network so the shared\n    # input artifact is never mutated.\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # --- import node: pypsa.Network.import_from_pypower_ppc -----------\n    import_from_pypower_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_from_pypower_ppc(network, ppc)\n\n    # --- linear_flow node: pypsa.Network.lpf --------------------------\n    # Pass the network after import modifies it.\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    # --- output.network ------------------------------------------------\n    return {\"network\": network}\n"}

@@ -1,0 +1,12 @@
+{
+  "case": {
+    "class": "File",
+    "path": "dataset input/case118.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  },
+  "solver_options": {
+    "class": "File",
+    "path": "dataset input/solver_options.json",
+    "format": "https://example.org/power-function-catalog/v1#PYPOWEROptionsJSON"
+  }
+}

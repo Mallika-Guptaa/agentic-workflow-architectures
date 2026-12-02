@@ -1,0 +1,285 @@
+VERBATIM ORIGINAL FUNCTION EXCERPTS FOR INSPECTION.
+These excerpts are not a standalone executable module. Use functions.py and upstream/ for imports.
+
+===== pypsa.Network.import_from_pypower_ppc =====
+FILE: upstream/PyPSA/pypsa/network/io.py
+LINES: 2371-2622
+
+    def import_from_pypower_ppc(
+        self, ppc: dict, overwrite_zero_s_nom: float | None = None
+    ) -> None:
+        """Import network from PYPOWER PPC dictionary format version 2.
+
+        Converts all baseMVA to base power of 1 MVA.
+
+        For the meaning of the pypower indices, see also pypower/idx_*.
+
+        Parameters
+        ----------
+        ppc : PYPOWER PPC dict
+            PYPOWER PPC dictionary to import from.
+        overwrite_zero_s_nom : Float or None, default None
+            If a float, all branches with s_nom of 0 will be set to this value.
+
+        Examples
+        --------
+        >>> from pypower.api import case30 # doctest: +SKIP
+        >>> ppc = case30() # doctest: +SKIP
+        >>> n.import_from_pypower_ppc(ppc) # doctest: +SKIP
+
+        """
+        version = ppc["version"]
+        if int(version) != 2:
+            logger.warning(
+                "Warning, importing from PYPOWER may not work if PPC version is not 2!"
+            )
+
+        logger.warning(
+            "Warning: Note that when importing from PYPOWER, some PYPOWER features not supported: areas, gencosts, component status"
+        )
+
+        baseMVA = ppc["baseMVA"]
+
+        # add buses
+
+        # integer numbering will be bus names
+        index = np.array(ppc["bus"][:, 0], dtype=int)
+
+        columns = [
+            "type",
+            "Pd",
+            "Qd",
+            "Gs",
+            "Bs",
+            "area",
+            "v_mag_pu_set",
+            "v_ang_set",
+            "v_nom",
+            "zone",
+            "v_mag_pu_max",
+            "v_mag_pu_min",
+        ]
+
+        pdf = {
+            "buses": pd.DataFrame(
+                index=index,
+                columns=columns,
+                data=ppc["bus"][:, 1 : len(columns) + 1],
+            )
+        }
+        if (pdf["buses"]["v_nom"] == 0.0).any():
+            logger.warning(
+                "Warning, some buses have nominal voltage of 0., setting the nominal voltage of these to 1."
+            )
+            pdf["buses"].loc[pdf["buses"]["v_nom"] == 0.0, "v_nom"] = 1.0
+
+        # rename controls
+        controls = ["", "PQ", "PV", "Slack"]
+        pdf["buses"]["control"] = (
+            pdf["buses"].pop("type").map(lambda i: controls[int(i)])
+        )
+
+        # add loads for any buses with Pd or Qd
+        pdf["loads"] = pdf["buses"].loc[
+            pdf["buses"][["Pd", "Qd"]].any(axis=1), ["Pd", "Qd"]
+        ]
+        pdf["loads"]["bus"] = pdf["loads"].index
+        pdf["loads"].rename(columns={"Qd": "q_set", "Pd": "p_set"}, inplace=True)
+        pdf["loads"].index = [f"L{str(i)}" for i in range(len(pdf["loads"]))]
+
+        # add shunt impedances for any buses with Gs or Bs
+
+        shunt = pdf["buses"].loc[
+            pdf["buses"][["Gs", "Bs"]].any(axis=1), ["v_nom", "Gs", "Bs"]
+        ]
+
+        # base power for shunt is 1 MVA, so no need to rebase here
+        shunt["g"] = shunt["Gs"] / shunt["v_nom"] ** 2
+        shunt["b"] = shunt["Bs"] / shunt["v_nom"] ** 2
+        pdf["shunt_impedances"] = shunt.reindex(columns=["g", "b"])
+        pdf["shunt_impedances"]["bus"] = pdf["shunt_impedances"].index
+        pdf["shunt_impedances"].index = [
+            f"S{str(i)}" for i in range(len(pdf["shunt_impedances"]))
+        ]
+
+        # add gens
+
+        # it is assumed that the pypower p_max is the p_nom
+
+        # could also do gen.p_min_pu = p_min/p_nom
+
+        columns = [
+            "bus",
+            "p_set",
+            "q_set",
+            "q_max",
+            "q_min",
+            "v_set_pu",
+            "mva_base",
+            "status",
+            "p_nom",
+            "p_min",
+            "Pc1",
+            "Pc2",
+            "Qc1min",
+            "Qc1max",
+            "Qc2min",
+            "Qc2max",
+            "ramp_agc",
+            "ramp_10",
+            "ramp_30",
+            "ramp_q",
+            "apf",
+        ]
+
+        index_list = [f"G{str(i)}" for i in range(len(ppc["gen"]))]
+
+        pdf["generators"] = pd.DataFrame(
+            index=index_list, columns=columns, data=ppc["gen"][:, : len(columns)]
+        )
+
+        # make sure bus name is an integer
+        pdf["generators"]["bus"] = np.array(ppc["gen"][:, 0], dtype=int)
+
+        # add branchs
+        ## branch data
+        # fbus, tbus, r, x, b, rateA, rateB, rateC, ratio, angle, status, angmin, angmax
+
+        columns = [
+            "bus0",
+            "bus1",
+            "r",
+            "x",
+            "b",
+            "s_nom",
+            "rateB",
+            "rateC",
+            "tap_ratio",
+            "phase_shift",
+            "status",
+            "v_ang_min",
+            "v_ang_max",
+        ]
+
+        pdf["branches"] = pd.DataFrame(
+            columns=columns, data=ppc["branch"][:, : len(columns)]
+        )
+
+        pdf["branches"]["original_index"] = pdf["branches"].index
+
+        pdf["branches"]["bus0"] = pdf["branches"]["bus0"].astype(int)
+        pdf["branches"]["bus1"] = pdf["branches"]["bus1"].astype(int)
+
+        # s_nom = 0 indicates an unconstrained line
+        zero_s_nom = pdf["branches"]["s_nom"] == 0.0
+        if zero_s_nom.any():
+            if overwrite_zero_s_nom is not None:
+                pdf["branches"].loc[zero_s_nom, "s_nom"] = overwrite_zero_s_nom
+            else:
+                logger.warning(
+                    "Warning: there are %d branches with s_nom equal to zero, they will probably lead to infeasibilities and should be replaced with a high value using the `overwrite_zero_s_nom` argument.",
+                    zero_s_nom.sum(),
+                )
+
+        # determine bus voltages of branches to detect transformers
+        v_nom = pdf["branches"].bus0.map(pdf["buses"].v_nom)
+        v_nom_1 = pdf["branches"].bus1.map(pdf["buses"].v_nom)
+
+        # split branches into transformers and lines
+        transformers = (
+            (v_nom != v_nom_1)
+            | (
+                (pdf["branches"].tap_ratio != 0.0) & (pdf["branches"].tap_ratio != 1.0)
+            )  # NB: PYPOWER has strange default of 0. for tap ratio
+            | (pdf["branches"].phase_shift != 0)
+        )
+        pdf["transformers"] = pd.DataFrame(pdf["branches"][transformers])
+        pdf["lines"] = pdf["branches"][~transformers].drop(
+            ["tap_ratio", "phase_shift"], axis=1
+        )
+
+        # convert transformers from base baseMVA to base s_nom
+        pdf["transformers"]["r"] = (
+            pdf["transformers"]["r"] * pdf["transformers"]["s_nom"] / baseMVA
+        )
+        pdf["transformers"]["x"] = (
+            pdf["transformers"]["x"] * pdf["transformers"]["s_nom"] / baseMVA
+        )
+        pdf["transformers"]["b"] = (
+            pdf["transformers"]["b"] * baseMVA / pdf["transformers"]["s_nom"]
+        )
+
+        # correct per unit impedances
+        pdf["lines"]["r"] = v_nom**2 * pdf["lines"]["r"] / baseMVA
+        pdf["lines"]["x"] = v_nom**2 * pdf["lines"]["x"] / baseMVA
+        pdf["lines"]["b"] = pdf["lines"]["b"] * baseMVA / v_nom**2
+
+        if (pdf["transformers"]["tap_ratio"] == 0.0).any():
+            logger.warning(
+                "Warning, some transformers have a tap ratio of 0., setting the tap ratio of these to 1."
+            )
+            pdf["transformers"].loc[
+                pdf["transformers"]["tap_ratio"] == 0.0, "tap_ratio"
+            ] = 1.0
+
+        # name them nicely
+        pdf["transformers"].index = [
+            f"T{str(i)}" for i in range(len(pdf["transformers"]))
+        ]
+        pdf["lines"].index = [f"L{str(i)}" for i in range(len(pdf["lines"]))]
+
+        # TODO
+
+        ##-----  OPF Data  -----##
+        ## generator cost data
+        # 1 startup shutdown n x1 y1 ... xn yn
+        # 2 startup shutdown n c(n-1) ... c0
+
+        for component in [
+            "Bus",
+            "Load",
+            "Generator",
+            "Line",
+            "Transformer",
+            "ShuntImpedance",
+        ]:
+            self.add(
+                component,
+                pdf[self.components[component]["list_name"]].index,
+                **pdf[self.components[component]["list_name"]],
+            )
+
+        self.c.generators.static["control"] = self.c.generators.static.bus.map(
+            self.c.buses.static["control"]
+        )
+
+        # for consistency with pypower, take the v_mag set point from the generators
+        self.c.buses.static.loc[self.c.generators.static.bus, "v_mag_pu_set"] = (
+            np.asarray(self.c.generators.static["v_set_pu"])
+        )
+
+
+===== pypsa.Network.lpf =====
+FILE: upstream/PyPSA/pypsa/network/power_flow.py
+LINES: 867-885
+
+    def lpf(
+        n: Network, snapshots: Sequence | None = None, skip_pre: bool = False
+    ) -> None:
+        """Linear power flow for generic network.
+
+        Parameters
+        ----------
+        n : pypsa.Network
+            The network to run the power flow on.
+        snapshots : list-like|single snapshot
+            A subset or an elements of n.snapshots on which to run
+            the power flow, defaults to n.snapshots
+        skip_pre : bool, default False
+            Skip the preliminary steps of computing topology, calculating
+            dependent values and finding bus controls.
+
+        """
+        sns = as_index(n, snapshots, "snapshots")
+        _network_prepare_and_run_pf(n, sns, skip_pre, linear=True)
+

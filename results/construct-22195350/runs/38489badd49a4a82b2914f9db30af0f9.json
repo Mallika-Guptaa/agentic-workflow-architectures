@@ -1,0 +1,75 @@
+{
+  "run_id": "38489badd49a4a82b2914f9db30af0f9",
+  "architecture": "B2",
+  "task": "L1-B__case118__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 33.61,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 32, in workflow\n    set_snapshots_fn(network, snapshots_idx)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "bcb1313b1a7e8be6680904ec794284f9e6ab8b488a08139a9c6dec49fe6c7fa7",
+      "source": "import pypsa\nimport pandas as pd\nimport numpy as np\nimport copy\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the file path\n    network_path = inputs[\"network\"][\"path\"]\n    network = pypsa.Network(network_path)\n\n    # Get the functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    add_fn = get_function(\"pypsa.add\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: Set snapshots\n    # The input snapshots are a list of ISO 8601 strings\n    snapshots_input = inputs[\"snapshots\"]\n    \n    # Convert to pandas DatetimeIndex if they look like datetimes\n    # The function signature accepts Sequence, but the contract mentions pd.DatetimeIndex\n    # Let's try to parse them as datetimes to be safe, as PyPSA often expects DatetimeIndex for time-based snapshots\n    try:\n        snapshots_idx = pd.DatetimeIndex(snapshots_input)\n    except Exception:\n        snapshots_idx = pd.Index(snapshots_input)\n\n    # Call set_snapshots\n    # The function is unbound, so we pass network as the first argument\n    set_snapshots_fn(network, snapshots_idx)\n\n    # Step 2: Add a load\n    load_name = inputs[\"load_name\"]\n    load_attributes = inputs[\"load_attributes\"]\n    \n    # Extract attributes, excluding the 'component' key\n    # The contract says: \"unpack the typed attributes except its component tag\"\n    kwargs = {k: v for k, v in load_attributes.items() if k != \"component\"}\n    \n    # Check units: input_units says p_set and q_set are in kW and kvar\n    # PyPSA expects MW and Mvar\n    # So we need to convert kW -> MW (divide by 1000) and kvar -> Mvar (divide by 1000)\n    if \"p_set\" in kwargs:\n        kwargs[\"p_set\"] = kwargs[\"p_set\"] / 1000.0\n    if \"q_set\" in kwargs:\n        kwargs[\"q_set\"] = kwargs[\"q_set\"] / 1000.0\n\n    # Call add\n    # class_name is \"Load\"\n    add_fn(network, \"Load\", load_name, **kwargs)\n\n    # Step 3: Calculate linear power flow\n    # Call lpf\n    lpf_fn(network)\n\n    # The output is the network\n    return {\n        \"network\": network\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f4fc6c3bf91f746db82fe022f35a3626787d83c45fd359f2034d113dd2333f7b"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_power_flow": false,
+      "nodal_power_balance": false,
+      "restored_load_magnitude": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 37.64,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6719,
+      "output_tokens": 569,
+      "tool_calls": 0
+    }
+  }
+}

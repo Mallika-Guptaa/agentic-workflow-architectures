@@ -1,0 +1,73 @@
+run_id,task,workflow,structure,network,variant,architecture,repeat,executed,validated,errors,checks,repairs,agent_failure,elapsed_seconds,requests,input_tokens,output_tokens,tool_calls,cohort,run_kind
+5d4b54d33e2140f9b558517dbf7b1c81,L2-B__case30__clean,L2-B,dag,case30,clean,B1,0,0,0,3,3,0,,7.13,0,0,0,0,construct-power-v5-grid,live_llm
+3ac8b0aa539a46d1bf757f179e74d05e,L2-B__case30__clean,L2-B,dag,case30,clean,B2,0,0,0,3,3,0,,174.49,1,7861,958,0,construct-power-v5-grid,live_llm
+c113fe2c59144ec2bd1c4b798b3021d9,L2-B__case30__clean,L2-B,dag,case30,clean,B3,0,1,0,3,3,1,,248.86,2,16729,2983,0,construct-power-v5-grid,live_llm
+da7f8067f3a1417cb0e328d6aa71e1f7,L2-B__case30__clean,L2-B,dag,case30,clean,B4,0,1,0,3,3,2,agent round budget exhausted,349.38,24,330312,3338,46,construct-power-v5-grid,live_llm
+5b2ef4de78e44e7f8cd786b1a64adb91,L2-B__case30__clean,L2-B,dag,case30,clean,B5,0,1,0,3,3,2,,428.84,24,331626,4210,43,construct-power-v5-grid,live_llm
+199d264e873a4b4aa7f6363e51d8ee31,L2-B__case30__clean,L2-B,dag,case30,clean,P,0,1,0,3,3,2,agent round budget exhausted,409.71,24,328150,5836,44,construct-power-v5-grid,live_llm
+e7db4e8331374d7fb6c7fd92d08878e4,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B1,0,0,0,3,3,0,,7.12,0,0,0,0,construct-power-v5-grid,live_llm
+60d8f912e0f6445abe6e1ac0e011a374,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B2,0,0,0,3,3,0,,53.9,1,7903,893,0,construct-power-v5-grid,live_llm
+86a4337f9ece4a758e8cf6648e857937,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B3,0,0,0,3,3,2,,377.95,3,27590,5808,0,construct-power-v5-grid,live_llm
+4a2bfde5161b427aaf2d78ad64f3dfb4,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B4,0,0,0,3,3,2,output token budget exhausted,416.43,20,239018,2920,35,construct-power-v5-grid,live_llm
+94cc46e0ff944ab1ab855ad30a1cce6c,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B5,0,1,0,3,3,2,,292.09,24,329061,3900,45,construct-power-v5-grid,live_llm
+6c5e0103ba524a3c8b283a8db19260d1,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,P,0,1,0,3,3,2,,274.12,24,331530,3960,45,construct-power-v5-grid,live_llm
+644806e529324aab84ef32e0b768b2a0,L2-B__case118__clean,L2-B,dag,case118,clean,B1,0,0,0,3,3,0,,7.14,0,0,0,0,construct-power-v5-grid,live_llm
+9ef03fffffc04cda96a84dc6832eb35b,L2-B__case118__clean,L2-B,dag,case118,clean,B2,0,0,0,3,3,0,,70.64,1,7862,1230,0,construct-power-v5-grid,live_llm
+2ac3343b41384149995ffa1b3807c787,L2-B__case118__clean,L2-B,dag,case118,clean,B3,0,1,0,3,3,1,,209.78,2,17058,3883,0,construct-power-v5-grid,live_llm
+a1a3b5556b7347f09c5481af4a0a9795,L2-B__case118__clean,L2-B,dag,case118,clean,B4,0,0,0,3,3,1,output token budget exhausted,379.91,14,175160,1763,25,construct-power-v5-grid,live_llm
+148f182921344f45a747b9d1f835ae03,L2-B__case118__clean,L2-B,dag,case118,clean,B5,0,0,0,3,3,2,,400.29,24,322340,6566,35,construct-power-v5-grid,live_llm
+54e647b81a294ce4924d0b2eb008e334,L2-B__case118__clean,L2-B,dag,case118,clean,P,0,1,0,3,3,2,,290.91,24,320980,4362,40,construct-power-v5-grid,live_llm
+4939e5b0cb614363b63d3aad00e701f1,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B1,0,0,0,3,3,0,,7.25,0,0,0,0,construct-power-v5-grid,live_llm
+c5b0288939244915bcf4c93436f95636,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B2,0,0,0,3,3,0,,54.07,1,7904,903,0,construct-power-v5-grid,live_llm
+e76c5703c7124967a5443536ac5cdad4,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B3,0,1,0,3,3,1,,138.88,2,17077,2481,0,construct-power-v5-grid,live_llm
+d4b1313325694f318323a0b236b367e1,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B4,0,1,0,3,3,2,,408.23,24,352048,6065,37,construct-power-v5-grid,live_llm
+ad52d7a2fbb54ca8b9f9f1a30e96d4b4,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B5,0,1,0,3,3,2,,286.02,24,326987,4229,46,construct-power-v5-grid,live_llm
+1148a760edac4a3b8f13f8bad21cf364,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,P,0,1,0,3,3,2,,277.03,24,314195,4154,44,construct-power-v5-grid,live_llm
+0b3724a2054844f8af15882595e6a470,L2-B__case30__clean,L2-B,dag,case30,clean,B1,1,0,0,3,3,0,,7.11,0,0,0,0,construct-power-v5-grid,live_llm
+0fb3d854de394c71b1bd9bb5a288e59f,L2-B__case30__clean,L2-B,dag,case30,clean,B2,1,0,0,3,3,0,,51.18,1,7861,847,0,construct-power-v5-grid,live_llm
+0455e1eb638540ee941b77c62149553a,L2-B__case30__clean,L2-B,dag,case30,clean,B3,1,1,0,3,3,1,,163.88,2,16856,2954,0,construct-power-v5-grid,live_llm
+52b79c1a992a4180abb87ae9265259a4,L2-B__case30__clean,L2-B,dag,case30,clean,B4,1,1,0,3,3,2,agent round budget exhausted,228.66,24,341082,3158,47,construct-power-v5-grid,live_llm
+a7ae5f28c427424c893c07eedf1026fa,L2-B__case30__clean,L2-B,dag,case30,clean,B5,1,1,0,3,3,2,,300.53,24,306471,4684,41,construct-power-v5-grid,live_llm
+cad76112dba0453da3620054f60e10b2,L2-B__case30__clean,L2-B,dag,case30,clean,P,1,1,0,3,3,2,,286.46,24,334823,4286,51,construct-power-v5-grid,live_llm
+881f51faa21c4aa4b82fa5c2b643e226,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B1,1,0,0,3,3,0,,7.26,0,0,0,0,construct-power-v5-grid,live_llm
+0c209db793e744d884bb44e13ec3572c,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B2,1,0,0,3,3,0,,57.91,1,7903,982,0,construct-power-v5-grid,live_llm
+fbed7d3358f643a48719164ca5659b83,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B3,1,0,0,3,3,1,output token budget exhausted,268.1,1,7903,990,0,construct-power-v5-grid,live_llm
+2ef66bb6da2040c2ad21d06228581191,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B4,1,1,0,3,3,2,,288.58,24,322005,4306,46,construct-power-v5-grid,live_llm
+91a4f1c600674bbe9dac720d45fc67da,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B5,1,0,0,3,3,2,,265.78,24,324954,3884,44,construct-power-v5-grid,live_llm
+f1d287f017044a31b5ba8119d3d63965,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,P,1,1,0,3,3,2,agent round budget exhausted,213.29,24,322255,2922,43,construct-power-v5-grid,live_llm
+b9c3db4a2e9c45acbfb87b94cc9914e7,L2-B__case118__clean,L2-B,dag,case118,clean,B1,1,0,0,3,3,0,,7.11,0,0,0,0,construct-power-v5-grid,live_llm
+49c2c30ca23d4487be1015712c28d6f0,L2-B__case118__clean,L2-B,dag,case118,clean,B2,1,0,0,3,3,0,,71.32,1,7862,1241,0,construct-power-v5-grid,live_llm
+8555422d8c3545b5ba1528a4ca095e3d,L2-B__case118__clean,L2-B,dag,case118,clean,B3,1,1,0,3,3,1,,220.4,2,17124,4101,0,construct-power-v5-grid,live_llm
+f89252051a9143119a960ddf75ca2968,L2-B__case118__clean,L2-B,dag,case118,clean,B4,1,1,0,3,3,2,,277.79,24,323025,4166,50,construct-power-v5-grid,live_llm
+ffd63fe944eb4cbb87a537152d0d8298,L2-B__case118__clean,L2-B,dag,case118,clean,B5,1,1,0,3,3,2,,340.13,24,302091,5517,41,construct-power-v5-grid,live_llm
+0e9860a8ec2f4928b07a0b82e40b8c59,L2-B__case118__clean,L2-B,dag,case118,clean,P,1,1,0,3,3,2,,282.58,24,319237,4262,38,construct-power-v5-grid,live_llm
+d92d8b057f12415f86838e8b101515a9,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B1,1,0,0,3,3,0,,7.11,0,0,0,0,construct-power-v5-grid,live_llm
+ccfd77b21e8b4b1d8a1265d4acbfe97c,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B2,1,0,0,3,3,0,,54.21,1,7904,903,0,construct-power-v5-grid,live_llm
+2edfb66a6fe3485685f547d2347d8b06,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B3,1,1,0,3,3,1,,128.34,2,16869,2263,0,construct-power-v5-grid,live_llm
+7a73227359174b6882b09ab949f484b2,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B4,1,1,0,3,3,2,agent round budget exhausted,229.94,24,293324,3362,44,construct-power-v5-grid,live_llm
+5a9d18d03a734e839f1f28e8a69c5d96,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B5,1,1,0,3,3,2,,267.53,24,323752,3972,44,construct-power-v5-grid,live_llm
+80314e7b66d54aa2b3ba1cfced30714c,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,P,1,1,0,3,3,2,,267.9,24,323752,3972,44,construct-power-v5-grid,live_llm
+307f1e96a0de440fb84458385f05580f,L2-B__case30__clean,L2-B,dag,case30,clean,B1,2,0,0,3,3,0,,6.98,0,0,0,0,construct-power-v5-grid,live_llm
+cd700a19c33e411b8fdc97bbadfe556c,L2-B__case30__clean,L2-B,dag,case30,clean,B2,2,0,0,3,3,0,,56.93,1,7861,958,0,construct-power-v5-grid,live_llm
+a8673a3bdf6540489af95e3247bf11ba,L2-B__case30__clean,L2-B,dag,case30,clean,B3,2,1,0,3,3,1,,163.23,2,16856,2954,0,construct-power-v5-grid,live_llm
+3722f3ea5aae492790286194552920e5,L2-B__case30__clean,L2-B,dag,case30,clean,B4,2,1,0,3,3,2,agent round budget exhausted,244.26,24,342293,3240,47,construct-power-v5-grid,live_llm
+f46c42635aaf4a89ac260d450dad7c0e,L2-B__case30__clean,L2-B,dag,case30,clean,B5,2,1,0,3,3,2,,269.71,24,306193,4078,42,construct-power-v5-grid,live_llm
+3e94d756fb23476c8d35918e0be93ba2,L2-B__case30__clean,L2-B,dag,case30,clean,P,2,0,0,3,3,2,,267.16,24,303701,4044,34,construct-power-v5-grid,live_llm
+d9a355633bba42e187cf5f22ffcd2a95,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B1,2,0,0,3,3,0,,7.13,0,0,0,0,construct-power-v5-grid,live_llm
+93a21bebb5474e6e9501623b331933d3,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B2,2,0,0,3,3,0,,53.58,1,7903,893,0,construct-power-v5-grid,live_llm
+e2d4c4b61bd84a419e7b723533ce1249,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B3,2,1,0,3,3,2,,367.53,3,27828,6928,0,construct-power-v5-grid,live_llm
+bd846a7b8210461fae4269fc15ea280e,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B4,2,1,0,3,3,2,,291.22,24,326442,4401,47,construct-power-v5-grid,live_llm
+68728dba3e714525b8b824182802e151,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,B5,2,0,0,3,3,2,,358.39,24,332732,5720,42,construct-power-v5-grid,live_llm
+c60815ed1b164ffb97190d073831558a,L2-B__case30__unit_kw,L2-B,dag,case30,unit_kw,P,2,0,0,3,3,2,,358.61,24,332732,5720,42,construct-power-v5-grid,live_llm
+551928539d8d401daa0cc718486eb3f4,L2-B__case118__clean,L2-B,dag,case118,clean,B1,2,0,0,3,3,0,,13.24,0,0,0,0,construct-power-v5-grid,live_llm
+77c950dba2814d1fad94bdcc9824b7dc,L2-B__case118__clean,L2-B,dag,case118,clean,B2,2,0,0,3,3,0,,71.16,1,7862,1241,0,construct-power-v5-grid,live_llm
+e77f24935aea4699981b8107570a92f5,L2-B__case118__clean,L2-B,dag,case118,clean,B3,2,1,0,3,3,1,,147.87,2,16944,2641,0,construct-power-v5-grid,live_llm
+4a47995da8ae44e08b46a9cd59cfa6b0,L2-B__case118__clean,L2-B,dag,case118,clean,B4,2,1,0,3,3,2,,295.55,24,344063,4406,46,construct-power-v5-grid,live_llm
+f828eae42acb452e8fd8efd708f9b3e5,L2-B__case118__clean,L2-B,dag,case118,clean,B5,2,1,0,3,3,2,,291.24,24,309078,4438,40,construct-power-v5-grid,live_llm
+4a1bd321fbb2405ab0e6450cae38deaf,L2-B__case118__clean,L2-B,dag,case118,clean,P,2,1,0,3,3,2,,290.49,24,316332,4429,41,construct-power-v5-grid,live_llm
+55f3437bc48543c49a1ac4debb4f37e1,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B1,2,0,0,3,3,0,,13.46,0,0,0,0,construct-power-v5-grid,live_llm
+26a34c592553458bb349d591a9431dad,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B2,2,0,0,3,3,0,,64.76,1,7904,1110,0,construct-power-v5-grid,live_llm
+560c1f87797f41c0bcb38fe744eb4f51,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B3,2,1,0,3,3,1,,134.21,2,16869,2366,0,construct-power-v5-grid,live_llm
+3c4e3c0584fd4a388213382d1940cf5d,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B4,2,1,0,3,3,2,,288.12,24,298451,4413,43,construct-power-v5-grid,live_llm
+c9da58af03344d31a9732a8c9688fcc1,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,B5,2,1,0,3,3,2,,252.3,24,287077,3856,38,construct-power-v5-grid,live_llm
+073b0e46cf594a43908d1d3098dd4f96,L2-B__case118__unit_kw,L2-B,dag,case118,unit_kw,P,2,1,0,3,3,2,,280.35,24,309911,4226,42,construct-power-v5-grid,live_llm

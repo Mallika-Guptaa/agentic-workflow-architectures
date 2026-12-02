@@ -1,0 +1,72 @@
+{
+  "run_id": "02ad9777199e47db9d0c0e401e0da48c",
+  "architecture": "B4",
+  "task": "L1-C__case118__unit_kw",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 90.53,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "07c4041ed5195250d8d2d29abbe4e580c79d359caa71e0d56fe9afe2eec51494",
+      "source": "\"\"\"Workflow L1-C: Import a PYPOWER network into PyPSA and solve it (linear).\"\"\"\n\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER v2 table names that must be float NumPy arrays before import.\n_PPC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PYPOWER v2 case JSON and convert its numerical tables to\n    float NumPy arrays, as required by the importer.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for table in _PPC_TABLES:\n        if table in ppc and ppc[table] is not None:\n            ppc[table] = np.asarray(ppc[table], dtype=float)\n    return ppc\n\n\ndef _convert_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER base units (MW / Mvar).\n\n    ``input_units`` maps dotted paths such as ``case.bus.PD`` to the unit the\n    data provider delivered the quantity in.  Only power quantities are\n    converted; per-unit, impedance and voltage quantities are left untouched.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = dotted.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc or ppc[table] is None:\n            continue\n        arr = ppc[table]\n        if arr.ndim != 2:\n            continue\n        # Column names follow the PYPOWER idx_* conventions.\n        if table == \"bus\":\n            col_index = {\"PD\": 2, \"QD\": 3, \"GS\": 4, \"BS\": 5}.get(column)\n        elif table == \"gen\":\n            col_index = {\n                \"PG\": 1, \"QG\": 2, \"QMAX\": 3, \"QMIN\": 4, \"PMAX\": 8,\n                \"PMIN\": 9, \"PC1\": 10, \"PC2\": 11, \"QC1MIN\": 12,\n                \"QC1MAX\": 13, \"QC2MIN\": 14, \"QC2MAX\": 15,\n            }.get(column)\n        else:\n            continue\n        if col_index is None or col_index >= arr.shape[1]:\n            continue\n        factor = {\n            \"kW\": 1e-3, \"MW\": 1.0, \"GW\": 1e3,\n            \"kvar\": 1e-3, \"Mvar\": 1.0, \"Gvar\": 1e3,\n        }.get(unit)\n        if factor is None or factor == 1.0:\n            continue\n        arr[:, col_index] = arr[:, col_index] * factor\n    return ppc\n\n\ndef workflow(inputs):\n    # --- input.case -> import.ppc -----------------------------------------\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ppc = _convert_units(ppc, inputs.get(\"input_units\") or {})\n\n    # --- input.empty_network -> import.self --------------------------------\n    # Load an independent network copy so the shared input artifact is not\n    # mutated.\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # --- import node --------------------------------------------------------\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_fn(network, ppc)\n\n    # --- linear_flow node ---------------------------------------------------\n    lpf_fn = get_function(\"pypsa.lpf\")\n    lpf_fn(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "2c1b26f2b524e8efb093611d7755c28dc9775c7a1a7929f1b52ac9a6588fceea"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 94.87,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 73119,
+      "output_tokens": 1254,
+      "tool_calls": 12
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "workflow_id": "L2-B",
+  "workflow_name": "Assemble and solve an explicit AC power-flow calculation",
+  "structure": "dag",
+  "functions": [
+    {
+      "id": "index",
+      "function": "pypower.ext2int.ext2int",
+      "file": "upstream/PYPOWER/pypower/ext2int.py",
+      "definition": "ext2int",
+      "line": 30
+    },
+    {
+      "id": "admittance",
+      "function": "pypower.makeYbus.makeYbus",
+      "file": "upstream/PYPOWER/pypower/makeYbus.py",
+      "definition": "makeYbus",
+      "line": 17
+    },
+    {
+      "id": "injections",
+      "function": "pypower.makeSbus.makeSbus",
+      "file": "upstream/PYPOWER/pypower/makeSbus.py",
+      "definition": "makeSbus",
+      "line": 15
+    },
+    {
+      "id": "bus_types",
+      "function": "pypower.bustypes.bustypes",
+      "file": "upstream/PYPOWER/pypower/bustypes.py",
+      "definition": "bustypes",
+      "line": 16
+    },
+    {
+      "id": "solve",
+      "function": "pypower.newtonpf.newtonpf",
+      "file": "upstream/PYPOWER/pypower/newtonpf.py",
+      "definition": "newtonpf",
+      "line": 19
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.case",
+      "to": "index.ppc"
+    },
+    {
+      "from": "index.return.baseMVA",
+      "to": "admittance.baseMVA"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "admittance.bus"
+    },
+    {
+      "from": "index.return.branch",
+      "to": "admittance.branch"
+    },
+    {
+      "from": "index.return.baseMVA",
+      "to": "injections.baseMVA"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "injections.bus"
+    },
+    {
+      "from": "index.return.gen",
+      "to": "injections.gen"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "bus_types.bus"
+    },
+    {
+      "from": "index.return.gen",
+      "to": "bus_types.gen"
+    },
+    {
+      "from": "admittance.return.Ybus",
+      "to": "solve.Ybus"
+    },
+    {
+      "from": "injections.return",
+      "to": "solve.Sbus"
+    },
+    {
+      "from": [
+        "index.return.bus",
+        "index.return.gen"
+      ],
+      "to": "solve.V0",
+      "connection_logic": "Build complex V0 from VM and degree-to-radian VA; apply in-service generator voltage setpoints."
+    },
+    {
+      "from": "input.solver_options",
+      "to": "solve.ppopt"
+    },
+    {
+      "from": "bus_types.return.ref",
+      "to": "solve.ref"
+    },
+    {
+      "from": "bus_types.return.pv",
+      "to": "solve.pv"
+    },
+    {
+      "from": "bus_types.return.pq",
+      "to": "solve.pq"
+    },
+    {
+      "from": "solve.return",
+      "to": "output.voltage_convergence_iterations"
+    }
+  ]
+}

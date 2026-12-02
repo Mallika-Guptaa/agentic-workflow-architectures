@@ -1,0 +1,61 @@
+{
+  "workflow_id": "L1-B",
+  "workflow_name": "Add a load and calculate linear power flow",
+  "structure": "linear",
+  "functions": [
+    {
+      "id": "snapshots",
+      "function": "pypsa.Network.set_snapshots",
+      "file": "upstream/PyPSA/pypsa/network/index.py",
+      "definition": "NetworkIndexMixin.set_snapshots",
+      "line": 48
+    },
+    {
+      "id": "load",
+      "function": "pypsa.Network.add",
+      "file": "upstream/PyPSA/pypsa/network/transform.py",
+      "definition": "NetworkTransformMixin.add",
+      "line": 116
+    },
+    {
+      "id": "linear_flow",
+      "function": "pypsa.Network.lpf",
+      "file": "upstream/PyPSA/pypsa/network/power_flow.py",
+      "definition": "NetworkPowerFlowMixin.lpf",
+      "line": 867
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.network",
+      "to": "snapshots.self"
+    },
+    {
+      "from": "input.snapshots",
+      "to": "snapshots.snapshots"
+    },
+    {
+      "from": "snapshots.self",
+      "to": "load.self",
+      "connection_logic": "Pass the same network after set_snapshots modifies it."
+    },
+    {
+      "from": "input.load_name",
+      "to": "load.name"
+    },
+    {
+      "from": "input.load_attributes",
+      "to": "load.kwargs",
+      "connection_logic": "class_name=Load; unpack the typed attributes except its component tag."
+    },
+    {
+      "from": "load.self",
+      "to": "linear_flow.n",
+      "connection_logic": "Pass the network after add modifies it."
+    },
+    {
+      "from": "linear_flow.n",
+      "to": "output.network"
+    }
+  ]
+}

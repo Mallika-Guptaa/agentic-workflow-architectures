@@ -1,0 +1,97 @@
+{
+  "run_id": "20649c742d1040a6b031eaae36382354",
+  "architecture": "B4",
+  "task": "L3-B__case30__clean",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 111.88,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'p_nom'",
+        "Traceback (most recent call last):\n  File \".../pandas/core/indexes/base.py\", line 3641, in get_loc\n    return self._engine.get_loc(casted_key)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"pandas/_libs/index.pyx\", line 168, in pandas._libs.index.IndexEngine.get_loc\n  File \"pandas/_libs/index.pyx\", line 197, in pandas._libs.index.IndexEngine.get_loc\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7668, in pandas._libs.hashtable.PyObjectHashTable.get_item\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7676, in pandas._libs.hashtable.PyObjectHashTable.get_item\nKeyError: 'p_nom'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"workflow.py\", line 146, in workflow\n    _update_loads(n, sns, policy)\n  File \"workflow.py\", line 74, in _update_loads\n    scale = float(n.c.loads.static.at[name, \"p_nom\"])\n                  ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^\n  File \".../pandas/core/indexing.py\", line 2575, in __getitem__\n    return super().__getitem__(key)\n           ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../pandas/core/indexing.py\", line 2527, in __getitem__\n    return self.obj._get_value(*key, takeable=self._takeable)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../pandas/core/frame.py\", line 4489, in _get_value\n    series = self._get_item(col)\n             ^^^^^^^^^^^^^^^^^^^\n  File \".../pandas/core/frame.py\", line 4967, in _get_item\n    loc = self.columns.get_loc(item)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../pandas/core/indexes/base.py\", line 3648, in get_loc\n    raise KeyError(key) from err\nKeyError: 'p_nom'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 111.88,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 284.47,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "execution",
+      "t": 288.68,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "a0f2b85aa595e56819f1c2bdc1e2f3be4db37b52b4e6a9c46bb6963aa724a8ee",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\nimport json\n\nimport numpy as np\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n\ndef _parse_snapshots(raw):\n    \"\"\"Convert the input snapshot list to a timezone-naive pd.DatetimeIndex.\"\"\"\n    if isinstance(raw, pd.DatetimeIndex):\n        idx = raw\n    else:\n        idx = pd.DatetimeIndex(list(raw))\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Return {branch_name: flow_series} for passive branches with a p0 column.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        dyn = n.c[c].dynamic\n        if \"p0\" in dyn and not dyn.p0.empty:\n            for name in dyn.p0.columns:\n                flows[name] = dyn.p0.loc[sns, name]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    if not flows:\n        return 0.0\n    vals = np.concatenate([np.abs(v.to_numpy(dtype=float)).ravel() for v in flows.values()])\n    if vals.size == 0:\n        return 0.0\n    return float(np.nanmax(vals))\n\n\ndef _limit_value(flow_limits, name):\n    if name in flow_limits:\n        return float(flow_limits[name])\n    # fall back to the numeric suffix (e.g. \"L3\" -> 3)\n    digits = \"\".join(ch for ch in name if ch.isdigit())\n    if digits:\n        for key in flow_limits:\n            kd = \"\".join(ch for ch in key if ch.isdigit())\n            if kd == digits:\n                return float(flow_limits[key])\n    return np.inf\n\n\ndef _update_loads(n, sns, policy):\n    \"\"\"Scale down existing load p_set values in place (active power only).\"\"\"\n    factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    loads_sel = policy.get(\"loads\", \"all existing loads\")\n\n    if n.c.loads.static.empty:\n        return\n\n    if loads_sel == \"all existing loads\":\n        load_names = list(n.c.loads.static.index)\n    else:\n        load_names = [x for x in loads_sel if x in n.c.loads.static.index]\n\n    for name in load_names:\n        # current p_set for this load across the snapshots\n        p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", sns, [name])\n        # cumulative scale factor for this load\n        scale = float(n.c.loads.static.at[name, \"p_nom\"])\n        # track cumulative scale via a helper attribute on the static frame\n        if \"_cum_scale\" not in n.c.loads.static.columns:\n            n.c.loads.static[\"_cum_scale\"] = 1.0\n        new_scale = max(float(n.c.loads.static.at[name, \"_cum_scale\"]) * factor, minimum_scale)\n        n.c.loads.static.at[name, \"_cum_scale\"] = new_scale\n        # update p_set = original * new_scale\n        # original p_set = current / old_scale\n        old_scale = float(n.c.loads.static.at[name, \"_cum_scale\"]) / factor if factor else 1.0\n        # simpler: recompute from p_nom and original p_set\n        # We store original p_set on first pass\n        if \"_orig_p_set\" not in n.c.loads.static.columns:\n            n.c.loads.static[\"_orig_p_set\"] = None\n        if n.c.loads.static.at[name, \"_orig_p_set\"] is None:\n            # capture original p_set (before any scaling)\n            orig = n.get_switchable_as_dense(\"Load\", \"p_set\", sns, [name])\n            n.c.loads.static.at[name, \"_orig_p_set\"] = orig.to_numpy().copy()\n        orig = n.c.loads.static.at[name, \"_orig_p_set\"]\n        new_p_set = pd.DataFrame(\n            np.asarray(orig, dtype=float) * new_scale,\n            index=sns,\n            columns=[name],\n        )\n        n.c.loads.dynamic.p_set.loc[sns, [name]] = new_p_set\n\n\ndef workflow(inputs):\n    network_path = inputs[\"network\"][\"path\"]\n    raw_snapshots = inputs[\"snapshots\"]\n    flow_limits = inputs[\"flow_limits\"]\n    policy = inputs[\"load_update_policy\"]\n\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Load an independent network copy\n    n = pypsa.Network(network_path)\n\n    # --- snapshots node ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    sns = _parse_snapshots(raw_snapshots)\n    set_snapshots(n, sns)\n\n    # --- topology node (first iteration) ---\n    determine_topology(n)\n\n    # --- solve node: first iteration ---\n    lpf(n, sns)\n\n    # --- cyclic feedback loop ---\n    converged = False\n    for iteration in range(max_iterations):\n        flows = _branch_flows(n, sns)\n        max_flow = _max_abs_flow(flows)\n\n        # check all flow limits\n        all_ok = True\n        for name, series in flows.items():\n            limit = _limit_value(flow_limits, name)\n            if np.nanmax(np.abs(series.to_numpy(dtype=float))) > limit:\n                all_ok = False\n                break\n\n        if all_ok:\n            converged = True\n            break\n\n        # flow limit exceeded: update loads and rerun\n        # copy network to avoid mutating shared state\n        n = copy.deepcopy(n)\n        _update_loads(n, sns, policy)\n        # rerun lpf before accepting any changed state\n        lpf(n, sns)\n\n    # clean up helper columns\n    if \"_cum_scale\" in n.c.loads.static.columns:\n        n.c.loads.static.drop(columns=[\"_cum_scale\"], inplace=True)\n    if \"_orig_p_set\" in n.c.loads.static.columns:\n        n.c.loads.static.drop(columns=[\"_orig_p_set\"], inplace=True)\n\n    return {\n        \"network\": n,\n        \"converged\": converged,\n        \"iterations\": iteration + 1,\n    }\n"
+    },
+    {
+      "sha256": "26e0b71dc452b3412fbb77b8119d6c8c245ab537e19f1a2970accb53dc3e5efa",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n\ndef _parse_snapshots(raw):\n    \"\"\"Convert the input snapshot list to a timezone-naive pd.DatetimeIndex.\"\"\"\n    if isinstance(raw, pd.DatetimeIndex):\n        idx = raw\n    else:\n        idx = pd.DatetimeIndex(list(raw))\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Return {branch_name: flow_series} for passive branches with a p0 column.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        dyn = n.c[c].dynamic\n        if \"p0\" in dyn and not dyn.p0.empty:\n            for name in dyn.p0.columns:\n                flows[name] = dyn.p0.loc[sns, name]\n    return flows\n\n\ndef _limit_value(flow_limits, name):\n    if name in flow_limits:\n        return float(flow_limits[name])\n    digits = \"\".join(ch for ch in name if ch.isdigit())\n    if digits:\n        for key in flow_limits:\n            kd = \"\".join(ch for ch in key if ch.isdigit())\n            if kd == digits:\n                return float(flow_limits[key])\n    return np.inf\n\n\ndef _load_p_set(n, name, sns):\n    \"\"\"Return the active power setpoint (MW) of a load over the snapshots.\"\"\"\n    if \"p_set\" in n.c.loads.dynamic and not n.c.loads.dynamic.p_set.empty:\n        if name in n.c.loads.dynamic.p_set.columns:\n            return n.c.loads.dynamic.p_set.loc[sns, name]\n    if \"p_set\" in n.c.loads.static.columns:\n        val = n.c.loads.static.at[name, \"p_set\"]\n        if pd.isna(val):\n            return pd.Series(0.0, index=sns)\n        return pd.Series(float(val), index=sns)\n    return pd.Series(0.0, index=sns)\n\n\ndef _set_load_p_set(n, name, sns, series):\n    \"\"\"Write the active power setpoint (MW) of a load over the snapshots.\"\"\"\n    if \"p_set\" in n.c.loads.dynamic:\n        if name not in n.c.loads.dynamic.p_set.columns:\n            n.c.loads.dynamic.p_set[name] = 0.0\n        n.c.loads.dynamic.p_set.loc[sns, name] = series\n    elif \"p_set\" in n.c.loads.static.columns:\n        n.c.loads.static.at[name, \"p_set\"] = float(series.iloc[0])\n    else:\n        n.c.loads.static[\"p_set\"] = 0.0\n        n.c.loads.static.at[name, \"p_set\"] = float(series.iloc[0])\n\n\ndef _update_loads(n, sns, policy):\n    \"\"\"Scale down existing load p_set values (active power only).\"\"\"\n    factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    loads_sel = policy.get(\"loads\", \"all existing loads\")\n\n    if n.c.loads.static.empty:\n        return\n\n    if loads_sel == \"all existing loads\":\n        load_names = list(n.c.loads.static.index)\n    else:\n        load_names = [x for x in loads_sel if x in n.c.loads.static.index]\n\n    if \"_cum_scale\" not in n.c.loads.static.columns:\n        n.c.loads.static[\"_cum_scale\"] = 1.0\n    if \"_orig_p_set\" not in n.c.loads.static.columns:\n        n.c.loads.static[\"_orig_p_set\"] = None\n\n    for name in load_names:\n        if n.c.loads.static.at[name, \"_orig_p_set\"] is None:\n            orig = _load_p_set(n, name, sns)\n            n.c.loads.static.at[name, \"_orig_p_set\"] = orig.to_numpy().copy()\n        orig = np.asarray(n.c.loads.static.at[name, \"_orig_p_set\"], dtype=float)\n        new_scale = max(float(n.c.loads.static.at[name, \"_cum_scale\"]) * factor, minimum_scale)\n        n.c.loads.static.at[name, \"_cum_scale\"] = new_scale\n        new_p_set = pd.Series(orig * new_scale, index=sns)\n        _set_load_p_set(n, name, sns, new_p_set)\n\n\ndef _cleanup(n):\n    if \"_cum_scale\" in n.c.loads.static.columns:\n        n.c.loads.static.drop(columns=[\"_cum_scale\"], inplace=True)\n    if \"_orig_p_set\" in n.c.loads.static.columns:\n        n.c.loads.static.drop(columns=[\"_orig_p_set\"], inplace=True)\n\n\ndef workflow(inputs):\n    network_path = inputs[\"network\"][\"path\"]\n    raw_snapshots = inputs[\"snapshots\"]\n    flow_limits = inputs[\"flow_limits\"]\n    policy = inputs[\"load_update_policy\"]\n\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Load an independent network copy\n    n = pypsa.Network(network_path)\n\n    # --- snapshots node ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    sns = _parse_snapshots(raw_snapshots)\n    set_snapshots(n, sns)\n\n    # --- topology node (first iteration) ---\n    determine_topology(n)\n\n    # --- solve node: first iteration ---\n    lpf(n, sns)\n\n    # --- cyclic feedback loop ---\n    converged = False\n    iterations = 1\n    for iteration in range(max_iterations):\n        flows = _branch_flows(n, sns)\n\n        all_ok = True\n        for name, series in flows.items():\n            limit = _limit_value(flow_limits, name)\n            vals = np.abs(series.to_numpy(dtype=float))\n            if vals.size and np.nanmax(vals) > limit:\n                all_ok = False\n                break\n\n        if all_ok:\n            converged = True\n            break\n\n        # flow limit exceeded: copy network, update loads, rerun lpf\n        n = copy.deepcopy(n)\n        _update_loads(n, sns, policy)\n        lpf(n, sns)\n        iterations += 1\n\n    _cleanup(n)\n\n    return {\n        \"network\": n,\n        \"converged\": converged,\n        \"iterations\": iterations,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "d06f04ddb462c08568ba5f41caab80c66739d303d033ec63f6bd82ba6d6bf686"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 292.88,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 16,
+      "input_tokens": 174655,
+      "output_tokens": 3658,
+      "tool_calls": 28
+    }
+  }
+}

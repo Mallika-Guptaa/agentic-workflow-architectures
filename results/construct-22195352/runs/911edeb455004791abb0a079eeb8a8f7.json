@@ -1,0 +1,72 @@
+{
+  "run_id": "911edeb455004791abb0a079eeb8a8f7",
+  "architecture": "B3",
+  "task": "L2-A__case30__clean",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 36.03,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "a66aa9d057f96344aba535625e9a511eaa1ae7401a6860139740a5db16b51b00",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I = 0\nBUS_TYPE = 2\nPD = 4\nQG = 1\nPG = 1\nGEN_BUS = 0\nGEN_STATUS = 2\nBR_STATUS = 0\nBR_X = 1\nF_BUS = 0\nT_BUS = 1\nTAP = 2\nSHIFT = 3\nVA = 5\n\ndef _load_ppc(path):\n    with open(path, 'r') as f:\n        data = json.load(f)\n    ppc = {}\n    for key in ['baseMVA', 'bus', 'gen', 'branch', 'gencost', 'areas']:\n        if key in data:\n            ppc[key] = np.array(data[key], dtype=float)\n    return ppc\n\ndef workflow(inputs):\n    # Load the case file\n    case_path = inputs['case']['path']\n    ppc = _load_ppc(case_path)\n    \n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeBdc = get_function(\"pypower.makeBdc\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    dcpf = get_function(\"pypower.dcpf\")\n    \n    # Step 1: Convert external to internal indexing\n    ppc_int = ext2int(ppc)\n    \n    baseMVA = ppc_int['baseMVA']\n    bus = ppc_int['bus']\n    gen = ppc_int['gen']\n    branch = ppc_int['branch']\n    \n    # Step 2: Build DC matrices\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    \n    # Step 3: Build bus injections\n    Sbus = makeSbus(baseMVA, bus, gen)\n    \n    # Step 4: Determine bus types\n    ref, pv, pq = bustypes(bus, gen)\n    \n    # Step 5: Prepare inputs for dcpf\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n    # GS is column 5 in PYPOWER bus matrix (shunt conductance)\n    GS = 5\n    Pbus = np.real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n    \n    # Va0: Convert bus[:, VA] from degrees to radians\n    Va0 = np.deg2rad(bus[:, VA])\n    \n    # Step 6: Solve DC power flow\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n    \n    return {\n        \"angles\": Va\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "7b1085af22ad531ca7d86e6d7914d733c9b32990b1d2d5e3a21538a87b8a544a"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_dc_angles": false,
+      "independent_dc_solution": false,
+      "angle_vector_identity": true
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 39.42,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6524,
+      "output_tokens": 634,
+      "tool_calls": 0
+    }
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "run_id": "8cc9fd6d5e4c413486703f41da94bbec",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "9577d63eba8ec2c6bc52e1c2565e8d9d39796145a1634ff621ef55e9c1fb5265",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "db79edbbfdf04626b31e954e4deb571ea3b923f16a3ecca053409510b0503d3c",
+      "agent.py": "f2d6e8898a4abe186d6e3c0461ee73259d9de2421946d3782c4529ea54441672",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "4af237cd4c682563076a6c3f9538bc55f9e06d2c0ded8c9514247b9dd0bdb1cb",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "dependencies": {
+      "dask": "2026.8.0",
+      "scikit-learn": "1.9.1",
+      "cloudpickle": "3.1.2",
+      "kiwisolver": "1.5.1",
+      "lxml": "6.1.3",
+      "packaging": "26.3",
+      "networkx": "3.7",
+      "joblib": "1.6.0",
+      "cf_xarray": "0.11.3",
+      "colorama": "0.4.6",
+      "geojson": "3.3.0",
+      "flexcache": "0.3",
+      "requests": "2.34.2",
+      "cftime": "1.6.6.1",
+      "certifi": "2026.10.23",
+      "locket": "1.0.0",
+      "xarray": "2026.9.0",
+      "typing-inspect": "0.9.0",
+      "filelock": "4.2.12",
+      "pydantic": "2.14.3",
+      "traitlets": "5.16.1",
+      "click": "8.5.1",
+      "openai": "2.54.0",
+      "numpy": "2.4.6",
+      "yamale": "6.1.0",
+      "Pint": "0.26.2",
+      "cachebox": "5.2.3",
+      "pyarrow": "26.0.1",
+      "httpcore": "1.0.9",
+      "toolz": "1.2.0",
+      "pydantic_core": "2.50.4",
+      "pillow": "13.0.0",
+      "contourpy": "1.4.0",
+      "typing-inspection": "0.4.5",
+      "platformdirs": "4.14.7",
+      "numba": "0.68.1",
+      "tqdm": "4.70.1",
+      "pooch": "1.9.0",
+      "urllib3": "2.8.0",
+      "simbench": "1.6.3",
+      "mypy_extensions": "1.2.0",
+      "h11": "0.16.0",
+      "sniffio": "1.3.1",
+      "PyYAML": "6.0.3",
+      "fsspec": "2026.9.0",
+      "matplotlib": "3.11.2",
+      "pandapower": "3.5.6",
+      "narwhals": "2.29.0",
+      "MetPy": "1.7.1",
+      "llvmlite": "0.50.0",
+      "partd": "1.4.2",
+      "Bottleneck": "1.6.1",
+      "typeguard": "4.6.0",
+      "xclim": "0.62.0",
+      "cycler": "0.12.1",
+      "flexparser": "0.4",
+      "annotated-types": "0.8.0",
+      "pandas": "2.3.3",
+      "fonttools": "4.68.0",
+      "tzdata": "2026.6",
+      "pyproj": "3.8.0",
+      "deepdiff": "9.1.0",
+      "distro": "1.9.0",
+      "anyio": "4.16.0",
+      "httpx": "0.28.1",
+      "typing_extensions": "4.16.0",
+      "boltons": "26.2.0",
+      "jiter": "0.19.0",
+      "python-dateutil": "4.0.0",
+      "pandera": "0.36.0",
+      "orderly-set": "5.5.0",
+      "threadpoolctl": "3.8.0",
+      "charset-normalizer": "3.5.2",
+      "pyparsing": "3.3.3",
+      "scipy": "1.18.1",
+      "idna": "3.20",
+      "pytz": "2026.6"
+    },
+    "spec": {
+      "id": "power_linear",
+      "domain": "power",
+      "structure": "linear",
+      "input": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "kW",
+        "semantic": "active_load"
+      },
+      "output": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "rad",
+        "semantic": "bus_angle"
+      },
+      "required_calls": [
+        "dc_flow",
+        "kw_to_mw",
+        "loads"
+      ],
+      "max_iterations": 8,
+      "description": "Three-bus DC power-flow benchmark; loads in kW, base=1 MW, line reactances=0.1 pu; DAG returns total MW then angles; cyclic sheds 20% until total <=2 MW.",
+      "backend": "scientific",
+      "data_provenance": {
+        "kind": "reported_aggregated_power_system_data",
+        "source": "https://data.open-power-system-data.org/time_series/2020-10-06/",
+        "year": 2019,
+        "source_sha256": "a3975060ea3b25938cce218b4c5bee95d005cf73c13f6c419e8b5f1a3000db41",
+        "retrieved_or_frozen_utc": "2026-11-18T08:51:52.473802+00:00",
+        "extraction_version": "1",
+        "row_count": 24
+      },
+      "selected_rows": [
+        {
+          "timestamp": "2019-01-01T00:00:00Z",
+          "value": 41562.0,
+          "units": "MW",
+          "series": "DE_load_actual_entsoe_transparency"
+        },
+        {
+          "timestamp": "2019-01-01T01:00:00Z",
+          "value": 40100.0,
+          "units": "MW",
+          "series": "DE_load_actual_entsoe_transparency"
+        }
+      ],
+      "transform": "source MW divided by 100000 then multiplied by 1000 to kW; abstract 3-bus benchmark only"
+    },
+    "fixture_hash": "a6e8796122aa10838ceb61764c5a2f007c5fd40eaf9ddaee1a8c7f0a898e5d3e",
+    "python": "3.12.16"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "p",
+          "function": "loads",
+          "depends_on": []
+        },
+        {
+          "node": "m",
+          "function": "kw_to_mw",
+          "depends_on": [
+            "p"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "dc_flow",
+          "depends_on": [
+            "m"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": [
+        -0.041074666666666676,
+        -0.040587333333333336
+      ],
+      "trace": [
+        {
+          "call": "loads",
+          "arguments": {
+            "data": [
+              415.62,
+              401.0
+            ]
+          },
+          "output": [
+            415.62,
+            401.0
+          ]
+        },
+        {
+          "call": "kw_to_mw",
+          "arguments": {
+            "values": [
+              415.62,
+              401.0
+            ]
+          },
+          "output": [
+            0.41562,
+            0.401
+          ]
+        },
+        {
+          "call": "dc_flow",
+          "arguments": {
+            "values": [
+              0.41562,
+              0.401
+            ]
+          },
+          "output": [
+            -0.041074666666666676,
+            -0.040587333333333336
+          ]
+        }
+      ],
+      "iterations": 0,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "5cd24ca70cf3496e473cd7f8af31a4df819f0ce92239f084c3e5cbda0148e50f",
+      "candidate": {
+        "source": "p = loads(data=data)\nm = kw_to_mw(values=p)\nresult = dc_flow(values=m)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "5cd24ca70cf3496e473cd7f8af31a4df819f0ce92239f084c3e5cbda0148e50f",
+      "candidate": {
+        "source": "p = loads(data=data)\nm = kw_to_mw(values=p)\nresult = dc_flow(values=m)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 0,
+    "executions": 1,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 0.07080337499792222,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

@@ -1,0 +1,102 @@
+{
+  "run_id": "b32f063eb0224cbcbebbc8ec9d75ee3f",
+  "architecture": "B3",
+  "agent": "scripted-test-double",
+  "success": true,
+  "execution_success": true,
+  "events": [
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": false,
+      "feedback": [
+        "runtime failure: TypeError"
+      ]
+    },
+    {
+      "stage": "agent_repair"
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "output": 20.0,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "12939cbc37dba7eccc9945a4a6cb79282425763e8594595d9f1d87ef7406c020",
+      "candidate": {
+        "source": "t = temperatures(data=[[1, 2, 3]])\nk = to_kelvin(values=t)\nlow = minimum(values=k)\nhigh = maximum(values=k)\nresult = spread(low=low, high=high)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "12939cbc37dba7eccc9945a4a6cb79282425763e8594595d9f1d87ef7406c020",
+      "candidate": {
+        "source": "t = temperatures(data=[[1, 2, 3]])\nk = to_kelvin(values=t)\nlow = minimum(values=k)\nhigh = maximum(values=k)\nresult = spread(low=low, high=high)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "0c906c7d8f5381d29022daafa84e3c0d618982ce2e83d0b1a59723251b8dda0a",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nlow = minimum(values=k)\nhigh = maximum(values=k)\nresult = spread(low=low, high=high)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "17202fd2977bb0a7b3f34575e267900ff589faed1944ffcd3c5a664c132bf6f5",
+      "agent.py": "63639f02cf0fc8eed9e42a349948f414e0acdf8053152d3f388cfcea85709258",
+      "baselines.py": "cac7b9c3c7f17595a47fcf469029259e07f213969fd3cea27ded1b5db3bbad41",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "4af237cd4c682563076a6c3f9538bc55f9e06d2c0ded8c9514247b9dd0bdb1cb",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "spec": {
+      "id": "climate_dag",
+      "domain": "climate",
+      "structure": "dag",
+      "input": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      },
+      "output": {
+        "type": "number",
+        "shape": [],
+        "unit": "delta_K",
+        "semantic": "temperature_range"
+      },
+      "required_calls": [
+        "maximum",
+        "minimum",
+        "spread",
+        "temperatures",
+        "to_kelvin"
+      ],
+      "max_iterations": 8,
+      "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K."
+    },
+    "fixture_hash": "7784d2c72a24031b6f93509c2163a212b3d7388f1ac7513692bd69e742e8b976"
+  },
+  "metrics": {
+    "elapsed_seconds": 0.0009326250001322478,
+    "repairs": 1,
+    "api_usage": {}
+  }
+}

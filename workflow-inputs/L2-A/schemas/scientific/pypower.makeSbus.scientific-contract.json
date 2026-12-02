@@ -1,0 +1,76 @@
+{
+  "units_and_base": {
+    "/inputs/baseMVA": {
+      "unit": "MVA"
+    },
+    "/inputs/bus": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/inputs/gen": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/outputs/Sbus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/bus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/gen": {
+      "ordering": "bus references internal_zero_based"
+    },
+    "/outputs/Sbus": {
+      "ordering": "internal_zero_based"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/baseMVA": {
+      "meaning": "system_power_base"
+    },
+    "/inputs/bus": {
+      "meaning": "pypower_bus_table"
+    },
+    "/inputs/gen": {
+      "meaning": "pypower_generator_table"
+    },
+    "/outputs/Sbus": {
+      "meaning": "net_complex_bus_injection",
+      "sign": "generation minus load; real MW and reactive Mvar divided by baseMVA"
+    }
+  },
+  "dimensions": {
+    "/inputs/bus": [
+      "nb",
+      ">=13"
+    ],
+    "/inputs/gen": [
+      "ng",
+      ">=21"
+    ],
+    "/outputs/Sbus": [
+      "nb"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/baseMVA": {
+        "minimum_exclusive": 0
+      }
+    },
+    "before": [
+      "generator bus references valid"
+    ],
+    "after": [
+      "net generation minus demand divided by baseMVA"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

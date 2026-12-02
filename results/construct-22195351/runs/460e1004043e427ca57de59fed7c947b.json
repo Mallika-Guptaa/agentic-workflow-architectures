@@ -1,0 +1,87 @@
+{
+  "run_id": "460e1004043e427ca57de59fed7c947b",
+  "architecture": "B5",
+  "task": "L1-C__case30__unit_kw",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.PD is declared in kW but PYPOWER bus[:, PD] must be in MW; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.QD is declared in kvar but PYPOWER bus[:, QD] must be in Mvar; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 224.02,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 228.1,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "9d9621f3f588e9bb6df58ab4951e3d2f5432dc1718dbd1db974262e118ef1dd3",
+      "source": "\"\"\"Glue code for workflow L1-C: import a PYPOWER case into PyPSA and solve it.\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON file and convert its numerical tables\n    to float NumPy arrays, as required by the importer.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for table in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if table in ppc and ppc[table] is not None:\n            ppc[table] = np.asarray(ppc[table], dtype=float)\n    return ppc\n\n\ndef _apply_unit_conversions(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER base units (MW / Mvar).\n\n    input_units maps dotted paths like \"case.bus.PD\" to a unit string.\n    Only the declared columns are converted; all other quantities are\n    assumed to already be in MW / Mvar.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = dotted.split(\".\")\n        if len(parts) < 3 or parts[0] != \"case\":\n            continue\n        table_name, column_name = parts[1], parts[2]\n        if table_name not in ppc or ppc[table_name] is None:\n            continue\n        table = np.asarray(ppc[table_name], dtype=float)\n        # Resolve the column index from the PYPOWER column schema.\n        column_index = _column_index(table_name, column_name)\n        if column_index is None:\n            continue\n        factor = _unit_to_mw_factor(unit)\n        if factor is None:\n            continue\n        table[:, column_index] = table[:, column_index] * factor\n        ppc[table_name] = table\n    return ppc\n\n\ndef _column_index(table_name, column_name):\n    \"\"\"Map a PYPOWER column name to its 0-based index in the given table.\"\"\"\n    schema = {\n        \"bus\": {\n            \"BUS_I\": 0, \"BUS_TYPE\": 1, \"PD\": 2, \"QD\": 3, \"GS\": 4, \"BS\": 5,\n            \"BUS_AREA\": 6, \"VM\": 7, \"VA\": 8, \"BASE_KV\": 9, \"ZONE\": 10,\n            \"VMAX\": 11, \"VMIN\": 12, \"LAM_P\": 13, \"LAM_Q\": 14,\n            \"MU_VMAX\": 15, \"MU_VMIN\": 16,\n        },\n        \"gen\": {\n            \"GEN_BUS\": 0, \"PG\": 1, \"QG\": 2, \"QMAX\": 3, \"QMIN\": 4, \"VG\": 5,\n            \"MBASE\": 6, \"GEN_STATUS\": 7, \"PMAX\": 8, \"PMIN\": 9, \"PC1\": 10,\n            \"PC2\": 11, \"QC1MIN\": 12, \"QC1MAX\": 13, \"QC2MIN\": 14,\n            \"QC2MAX\": 15, \"RAMP_AGC\": 16, \"RAMP_10\": 17, \"RAMP_30\": 18,\n            \"RAMP_Q\": 19, \"APF\": 20,\n        },\n        \"branch\": {\n            \"F_BUS\": 0, \"T_BUS\": 1, \"BR_R\": 2, \"BR_X\": 3, \"BR_B\": 4,\n            \"RATE_A\": 5, \"RATE_B\": 6, \"RATE_C\": 7, \"RATIO\": 8, \"ANGLE\": 9,\n            \"BR_STATUS\": 10, \"ANGMIN\": 11, \"ANGMAX\": 12,\n        },\n    }\n    columns = schema.get(table_name)\n    if columns is None:\n        return None\n    return columns.get(column_name.upper())\n\n\ndef _unit_to_mw_factor(unit):\n    \"\"\"Return the multiplicative factor that converts the given unit to MW/Mvar.\"\"\"\n    u = unit.strip().lower()\n    if u in (\"mw\", \"mvar\", \"mva\"):\n        return 1.0\n    if u in (\"kw\", \"kvar\", \"kva\"):\n        return 0.001\n    if u in (\"gw\", \"gvar\", \"gva\"):\n        return 1000.0\n    return None\n\n\ndef workflow(inputs):\n    # Load the empty target network (independent copy; do not mutate the artifact).\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    network = pypsa.Network(empty_network_path)\n\n    # Load the PYPOWER case, convert tables to float arrays, and apply unit\n    # conversions so that bus.PD is in MW and bus.QD is in Mvar.\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\"))\n\n    # Node \"import\": pypsa.Network.import_from_pypower_ppc(self, ppc)\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_fn(network, ppc)\n\n    # Node \"linear_flow\": pypsa.Network.lpf(n) on the network after import.\n    lpf_fn = get_function(\"pypsa.lpf\")\n    lpf_fn(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "1b4a4424dc9d0ec84e0a698a03fb7322688568fbe8ac74546379836bf949a2d3"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 232.17,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 74434,
+      "output_tokens": 3131,
+      "tool_calls": 13
+    }
+  }
+}

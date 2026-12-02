@@ -1,0 +1,68 @@
+[
+  {
+    "case": "climate_linear",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "2b6c38253af94c2ba7038b5f2c984d55"
+  },
+  {
+    "case": "climate_dag",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "c2b843b692c74ae184d5389c406fb7eb"
+  },
+  {
+    "case": "climate_cyclic",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "87cd8da65c37444c9a099b8cad1f3d1d"
+  },
+  {
+    "case": "power_linear",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "18334d50e4c04eb596a68ec74abf1406"
+  },
+  {
+    "case": "power_dag",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "6892c06f9c3c454a9e7028cb2cc276d9"
+  },
+  {
+    "case": "power_cyclic",
+    "fixture": "synthetic",
+    "success": true,
+    "run_id": "75e1a2195dd64a7fa00f7cd03c35333e"
+  },
+  {
+    "case": "climate_cyclic",
+    "fixture": "synthetic_loop_repair",
+    "success": true,
+    "run_id": "898590a2aeef4f32aea3fc2491f299cd"
+  },
+  {
+    "case": "power_cyclic",
+    "fixture": "synthetic_loop_repair",
+    "success": true,
+    "run_id": "4c7f79424fdd4c7382252832586b59a5"
+  },
+  {
+    "case": "climate_linear",
+    "fixture": "ghcn_2019_first3",
+    "success": true,
+    "run_id": "b9913eb345ed4886bc45f6d3361a2304"
+  },
+  {
+    "case": "climate_linear",
+    "fixture": "nasa_2019_first3",
+    "success": true,
+    "run_id": "6aff3cc6407e4311b165fcc8e592c9a3"
+  },
+  {
+    "case": "power_linear",
+    "fixture": "opsd_2019_first2_scaled_benchmark",
+    "success": true,
+    "run_id": "8cc9fd6d5e4c413486703f41da94bbec"
+  }
+]

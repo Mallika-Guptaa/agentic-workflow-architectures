@@ -1,0 +1,56 @@
+{
+  "run_id": "886a6c3d1c9d419b8ba3fb0f8e31d31a",
+  "architecture": "B1",
+  "task": "L2-C__case30__clean",
+  "workflow": "L2-C",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": null,
+  "events": [
+    {
+      "stage": "compose",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 4.16,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 28, in workflow\n    v[\"pypower_dc.return\"] = get_function(\"pypower.runpf\")(casedata=loaded.setdefault(\"case\", _load(inputs[\"case\"])), ppopt=loaded.setdefault(\"dc_options\", _load(inputs[\"dc_options\"])))\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "6fe8fcc15a0274e653e16a14fdf8b5eeedbecca48a54965266ffdcc87d89c29f",
+      "source": "from functions import get_function\nimport json\nimport numpy as np\nimport pypsa\n\n\ndef _load(entry):\n    if isinstance(entry, dict) and entry.get(\"class\") == \"File\":\n        if entry.get(\"format\", \"\").endswith(\"NetCDF\"):\n            return pypsa.Network(entry[\"path\"])\n        with open(entry[\"path\"]) as f:\n            raw = json.load(f)\n        return {k: (np.array(v, dtype=float) if isinstance(v, list) else v) for k, v in raw.items()}\n    return entry\n\n\ndef _field(value, name, order):\n    if isinstance(value, dict):\n        return value[name]\n    if isinstance(value, tuple):\n        return value[order.index(name)]\n    return getattr(value, name)\n\n\ndef workflow(inputs):\n    v = {}\n    loaded = {}\n    v[\"pypower_dc.return\"] = get_function(\"pypower.runpf\")(casedata=loaded.setdefault(\"case\", _load(inputs[\"case\"])), ppopt=loaded.setdefault(\"dc_options\", _load(inputs[\"dc_options\"])))\n    v[\"import.return\"] = get_function(\"pypsa.import_from_pypower_ppc\")(loaded.setdefault(\"empty_network\", _load(inputs[\"empty_network\"])), ppc=loaded.setdefault(\"case\", _load(inputs[\"case\"])))\n    v[\"import.self\"] = loaded.setdefault(\"empty_network\", _load(inputs[\"empty_network\"]))\n    v[\"pypsa_dc.return\"] = get_function(\"pypsa.lpf\")(v[\"import.self\"])\n    v[\"pypsa_dc.self\"] = v[\"import.self\"]\n    return {\"comparison\": _field(v[\"pypower_dc.return\"], \"results\", [\"results\", \"success\"])}\n"
+    }
+  ],
+  "provenance": {
+    "agent": null,
+    "max_repairs": 2,
+    "public_context_sha256": "ab6d7437f814f0240b50adf97621e5356a9465812be86ae45642c0bb35d113fb"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "angle_difference_value": false,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 7.58,
+    "repairs": 0,
+    "executions": 1,
+    "usage": null
+  }
+}

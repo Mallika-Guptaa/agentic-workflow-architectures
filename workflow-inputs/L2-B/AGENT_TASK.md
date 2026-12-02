@@ -1,0 +1,9 @@
+# Assemble workflow L2-B
+
+Use workflow.json, inputs.json, function_code.txt, the selected function schemas and catalog.json to assemble the specified Python workflow. Function code remains original under upstream/. Resolve selected functions through functions.py in a fresh process. Inputs use serialized files: safely load JSON case arrays and NetCDF network state; never unpickle or dynamically import a supplied case filename. Do not treat the schema Operations as executable tools.
+
+Generate your candidate into a new candidate/ directory. Conversion, field extraction, merge and feedback logic belongs in separate workflow/connector code. Never modify upstream/ or turn an input into an expected answer. Validate against each standard CWL interface and its scientific companion. Record runtime function calls/intermediate results, solver status, residuals where appropriate, versions and bounded repair history. Do not report convergence as sufficient if required results are nonfinite. No private tests or ground-truth outputs are provided to you.
+
+Respect workflow.json connections, including explicit conditions on feedback edges. Starter loop bounds must be enforced. Return bounded failure when constraints are infeasible or budget exhausted. Preserve independent branch copies and unit/base/order identity. The artifacts here are inputs for assembling a workflow, not an implemented autonomous agent or an already-tested complete workflow.
+
+Use the proposed repair sequence: schema/structure check → agent assembly → execution with call/intermediate instrumentation and independent output assertions. Only after an execution failure and subsequent repair, run regression checks, then static recheck, then rerun. Enforce a declared repair bound (starter value: two repairs) and save failure evidence when exhausted. Independent private oracle checks must be run by an external evaluator; do not claim their success when no evaluator has been supplied.

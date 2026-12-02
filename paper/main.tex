@@ -1,0 +1,980 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{float}
+\usepackage{url}
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{{\bfseries [[#1]]}}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Evaluating Agentic AI Architectures for Scientific Workflows}
+
+\author{\IEEEauthorblockN{Mallika Gupta}
+\IEEEauthorblockA{\textit{School of Electrical Engineering and Computer Science} \\
+\textit{Oregon State University}\\
+Corvallis, OR, USA \\
+guptamal@oregonstate.edu}
+\and
+\IEEEauthorblockN{Manish Motwani}
+\IEEEauthorblockA{\textit{School of Electrical Engineering and Computer Science} \\
+\textit{Oregon State University}\\
+Corvallis, OR, USA \\
+manish.motwani@oregonstate.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+AI-assisted workflow construction has the potential to reduce
+development effort by connecting reusable scientific functions
+rather than repeatedly generating their implementations.
+However, individually tested functions can still produce an
+incorrect workflow when their connections violate requirements
+such as units, data dimensions, or execution order. It remains
+important to understand how different AI architectures handle
+these integration challenges as workflow complexity increases.
+To investigate this question, we present a comparative study
+of six architectures for building validated and executable
+scientific workflows from a repository of reusable functions.
+Our proposed architecture combines schema-guided static analysis,
+an LLM with repository tools, execution-based testing, bounded
+feedback-driven repair, and memory of previously validated
+workflows. A key feature is that the original scientific functions
+remain unchanged: the LLM writes only the integration code, which
+must pass independent validation. We compare this architecture with
+three simpler baselines and two ablated variants across linear,
+branching and merging, and cyclic workflows. Our evaluation covers
+nine electric power system workflows, three at each complexity
+level, built from PyPSA and PYPOWER functions with benchmark networks
+and 2019 electricity demand data. We measure execution success,
+independently validated correctness, and repair attempts, and we
+examine how a larger repair budget changes these results. Architectures
+with repository tools and validation feedback produced the most
+correct workflows at every complexity level and were the only ones
+that reliably handled unit errors, whereas the baselines often
+produced workflows that ran but returned wrong results. Schema-first
+static analysis gave no consistent additional benefit. Raising the
+repair budget from two to six attempts corrected only one additional
+workflow.
+\end{abstract}
+
+\begin{IEEEkeywords}
+scientific workflows, large language models, LLM agents, software
+reuse, component integration, program repair, software testing,
+electric power systems
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:introduction}
+
+\subsection{Problem statement}
+Scientific workflows combine reusable functions to perform a larger
+computational task. Although each function may have been tested
+individually, the complete workflow can still contain errors in how
+the functions are connected. For example, one function may produce
+data in a different unit, shape, or order from what the next function
+expects. As workflows introduce branches, merge intermediate results,
+or repeat operations through loops, connecting these functions
+correctly becomes more demanding.
+
+This paper investigates how different AI architectures perform
+this integration task using a fixed repository of reusable functions
+and a workflow specification. The task is to write the integration
+code that connects the required functions and to produce a
+workflow that executes successfully and passes independent
+correctness checks. We compare architectures with different
+combinations of schema guidance, repository tools, and execution
+feedback across linear, branching, and cyclic workflows.
+The original scientific functions remain unchanged, allowing
+the study to focus on errors in their composition.
+
+
+\subsection{Motivation}
+Reusing individually tested functions allows researchers to build on established code and share components across the community, for example in electric power systems and weather, climate, and environmental forecasting. AI architectures that reliably connect these functions could reduce repeated implementation effort and token usage by generating only the integration code needed for each workflow.
+
+\subsection{Relation with software engineering research}
+This study relates to software reuse, component integration, and software testing, where individually tested functions must be connected and checked as a complete system.
+
+\subsection{Key Insight or Idea}
+Our key idea is to reuse individually tested scientific functions and let an AI agent generate the code that connects them, guided by function schemas and workflow specifications. We compare architectures with different combinations of schema checking, repository tools, and execution feedback to understand which combinations produce correct, executable workflows as workflow complexity increases.
+
+\subsection{Assumptions}
+We assume that a domain-specific repository of scientific functions is available, with each function individually tested and validated for its documented inputs and conditions.
+We also assume that suitable datasets, function schemas, and workflow specifications are available to guide integration and execution.
+Finally, we assume that independent reference results or correctness checks are available to validate the complete workflows.
+
+\subsection{Research questions}
+Our main research question is: \emph{given a repository of reusable functions, how do different AI architectures compare in building validated and executable workflows as workflow complexity increases?}
+We examine how often each architecture produces correct workflows and how effectively it repairs integration errors, through three specific questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Baselines):} How do architectures that combine repository tools with validation feedback (B4, B5, and P) compare with simpler baselines (B1--B3; Section~\ref{sec:baselines}) in producing executable and correct workflows as workflow complexity increases?
+    \item \textbf{RQ2 (Ablation):} How does schema-first static analysis affect execution success and correctness?
+    \item \textbf{RQ3 (Repair budget):} How does increasing the repair budget from two to six attempts change execution success and correctness?
+\end{itemize}
+
+\section{Background and Motivation}
+\label{sec:background-and-motivation}
+
+\subsection{Background}
+
+A \emph{workflow} organizes tasks and the data or control dependencies
+between them to achieve a particular goal. A \emph{scientific workflow}
+connects computational tasks to process observations, perform
+simulations, or answer a scientific question~\cite{Talia2013}.
+In this study, a \emph{function} is a reusable software component that
+performs a defined computation using supplied inputs and may return
+outputs or update a shared data object. A \emph{function repository}
+is a collection of these components and their documentation.
+A workflow can be represented as a directed graph, where nodes
+represent function calls and edges represent dependencies.
+We consider three structural categories: \emph{linear} workflows
+execute tasks in sequence; \emph{branching and merging} workflows
+form directed acyclic graphs (DAGs), with multiple paths but no
+directed cycles; and \emph{cyclic} workflows repeat tasks through
+loops with explicit stopping conditions~\cite{Talia2013}.
+Here, workflow complexity concerns the arrangement and dependencies
+of function calls, rather than the internal complexity of each
+function.
+
+A \emph{schema} describes the structure of a function's interface,
+including its input and output names and data types. We use the
+\emph{Common Workflow Language} (CWL), a standard for describing
+computational tools and workflows, to represent these
+interfaces~\cite{Crusoe2022}. Separate \emph{scientific contracts}
+describe requirements such as units, dimensions, identity and
+ordering, physical meaning, and required network state; these make
+assumptions explicit that interface types alone may not
+capture~\cite{Schintke2024}. A \emph{workflow specification} states
+the required tasks, dependencies, and expected behavior, while
+\emph{connectors} are integration code that passes or appropriately
+transforms data between functions. An \emph{LLM agent} uses a large
+language model to select actions and respond to observations,
+potentially through external tools~\cite{Yao2023}. We use
+\emph{AI architecture} to mean the arrangement of the model,
+validation checks, tools, feedback, and memory around this task.
+\emph{Static checks} examine code and interfaces before execution;
+\emph{white-box tests} inspect calls and intermediate data;
+\emph{black-box tests} compare final outputs with independent
+references; and \emph{regression tests} check that repairs preserve
+previously required behavior. A workflow is \emph{executable} when its functions can run together
+on the supplied data, complete without execution errors, and produce
+an output. It is \emph{validated} when independent checks confirm
+that its behavior and output meet the specified requirements for
+the tested inputs and conditions.
+
+\subsection{Motivation}
+
+Scientific software reuse allows researchers to build analyses from
+established implementations rather than repeatedly developing the
+same algorithms. For example, PyPSA provides reusable capabilities
+for electric power system simulation and
+optimization~\cite{Brown2018}, while xclim provides climate indicators,
+data quality checks, and related analysis utilities relevant to
+weather, climate, and environmental
+applications~\cite{Bourgault2023}. In high-energy physics, CERN's
+REANA platform supports preserving, executing, and reusing complete
+computational analyses~\cite{CERNReproducibility}. These examples
+demonstrate the practical value of sharing scientific software
+and workflows across research communities. However, the availability
+of reusable components does not establish that a particular
+combination of them produces correct results.
+
+The consequences of incorrect integration extend beyond a failed
+program. Recommendations for clinical bioinformatics explicitly
+call for unit, integration, and end-to-end testing, recognizing
+that testing individual components is insufficient to establish
+the correctness of a complete analysis
+pipeline~\cite{Lavrichenko2025}. A documented example from aerospace
+is the loss of the Mars Climate Orbiter, where NASA identified a mismatch
+between English and metric units in information exchanged between
+teams as a cause of the mission failure~\cite{NASA1999}.
+Although this was not an AI-generated workflow, it illustrates why
+compatible data representations alone do not guarantee compatible
+physical meaning.
+
+Consider an illustrative electric power workflow that reads demand
+measurements, calculates total demand, and compares the result with
+available generation. Suppose the input contains two demands of
+$1000$ and $2000$~kW, while the comparison function expects MW.
+The correct total is $3$~MW. If the workflow omits the conversion,
+it may instead compare the numerical value $3000$ against a
+generation capacity expressed in MW. Each function could behave
+correctly for its documented inputs, yet their composition would
+produce an incorrect conclusion. Successful execution would not
+expose this error by itself. A validated workflow should preserve
+the intended units and produce the independently expected result.
+
+
+This motivates comparing AI architectures on their ability to
+construct and repair complete workflows from reusable functions.
+The useful outcome is a workflow that both executes and meets its
+scientific requirements. Studying how this outcome changes with
+workflow complexity can help researchers choose appropriate
+architectures and understand when additional manual checking
+remains necessary.
+
+\section{Related Work}
+\label{sec:relatedwork}
+
+Our study draws on five lines of research: LLM-based workflow
+generation, agentic AI architectures, scientific workflow validation,
+feedback-driven repair, and memory-based agents. Each technique we use
+already exists on its own. For each line of work, we describe what it
+does and how our study is similar to or differs from it.
+
+\subsection{LLM-Based Workflow Generation}
+
+\emph{WorkflowLLM}~\cite{Fan2024} fine-tunes a model to write
+workflows that call application APIs. It shows that all models become
+less accurate as workflows gain more steps, branches, and loops. Like
+our study, it composes selected functions and analyzes complexity.
+However, the relevant APIs are given to the model, and the workflows
+are scored by code similarity and an LLM judge without being run. We
+instead run every workflow and check its scientific output with
+independent tests. \emph{AFlow}~\cite{Zhang2025AFlow} searches
+automatically for better agentic workflows, using execution scores on
+coding, math, and question-answering benchmarks. Its workflows are
+chains of LLM calls that the search is free to change. In our setting,
+the workflow connects fixed scientific functions that must not be
+changed.
+
+Three recent systems target scientific workflows directly.
+\emph{CURATE}~\cite{Cutler2026CURATE} uses several LLM agents, with a
+person approving each stage, to compose, test, catalog, and deploy
+reusable workflow modules. It is the closest work to ours in its focus
+on reuse, and its catalog stores modules for later workflows. However,
+it studies the whole lifecycle with human help in a small feasibility
+study, and modules may be adapted. We keep the scientific code fixed,
+use no human help during construction, and compare architectures under
+the same conditions. Balis et al.~\cite{Balis2026} turn a research
+question into a genomics workflow: the LLM extracts the user's intent,
+and a deterministic generator builds the workflow using expert-written
+\emph{skills}. In our tasks, the functions and their order are already
+specified, and the LLM itself must write the code that connects them.
+Thareja et al.~\cite{Thareja2026} have an agent first write a
+reviewable specification with checkable constraints and acceptance
+criteria, and then generate and run a large federated-learning
+workflow with Pegasus. They report that some errors are \emph{silent}:
+the workflow runs but does not meet its specification. Our results show
+the same effect, since many workflows executed but were wrong. Their
+study is one detailed case study with a human-reviewed specification,
+whereas we compare six architectures on nine workflows and repeat
+every run.
+
+\subsection{Agentic AI Architectures}
+
+\emph{ReAct}~\cite{Yao2023} introduced agents that alternate between
+reasoning, taking an action, and observing the result.
+\emph{CodeAct}~\cite{Wang2024CodeAct} lets agents act by writing and
+running Python code, and shows that the form of the agent's actions
+affects its success. \emph{SWE-agent}~\cite{Yang2024SWEagent} gives an
+agent tools to search, view, and edit a code repository and to run its
+tests, and shows that well-designed tools improve issue resolution. Our
+B4, B5, and P architectures follow this design: the agent can inspect
+and search the repository and edit the workflow module. Unlike these
+general agents, our agent may edit only the integration code, and it
+is evaluated on whether the scientific result is correct rather than
+on general tasks or repository tests.
+\emph{ScienceAgentBench}~\cite{Chen2025ScienceAgentBench} evaluates
+agents on 102 scientific data-analysis tasks and already compares
+agent frameworks such as direct prompting, CodeAct, and self-debugging.
+Like our study, it measures valid execution separately from task
+success. Its tasks ask the agent to write whole analysis programs. Our
+tasks hold the scientific functions fixed and test only how they are
+connected, which lets us vary workflow structure and insert controlled
+problems such as unit mismatches.
+
+\subsection{Scientific Workflow Validation}
+
+The \emph{Common Workflow Language} (CWL)~\cite{Crusoe2022} is a
+standard for describing tools and workflows so that they can be shared
+and run on different systems. We use CWL to describe the inputs,
+outputs, and types of our functions. CWL makes a workflow portable, but
+it does not check that its numerical results are scientifically
+correct, so we keep units and other scientific requirements in separate
+contracts. \emph{WINGS}~\cite{Gil2011} uses semantic descriptions of
+components and data, together with AI planning, to build valid
+workflows and run them with Pegasus. It showed early that domain
+knowledge can rule out invalid combinations of components. Its checks
+are only as complete as the knowledge written down, and it does not use
+LLMs. We study how similar checks perform when an LLM writes the
+connecting code. Schintke et al.~\cite{Schintke2024} define
+\emph{validity constraints} for data-analysis workflows, such as
+conditions on inputs and outputs that can be checked before, during, or
+after execution, and implement a subset in a Nextflow prototype. Our
+static check, white-box tests, and black-box tests are concrete
+examples of such constraints. We do not propose new constraints;
+instead, we measure how much they help an LLM agent build and repair
+workflows.
+
+\subsection{Feedback-Driven Repair}
+
+\emph{Self-Refine}~\cite{Madaan2023SelfRefine} lets the same model
+critique and improve its own output.
+\emph{Self-Debugging}~\cite{Chen2024SelfDebug} has the model explain
+its code and use execution results to fix it. \emph{LDB}~\cite{Zhong2024LDB}
+splits a program into blocks, shows the model the values of variables
+at run time, and checks a repaired program on hidden tests. Our repair
+loop is closest to LDB: our white-box test records the calls and
+intermediate values of the scientific functions, and our regression
+test uses private inputs that the agent never sees. The main
+difference is that our feedback comes from independent scientific
+checks outside the model, never from the model's own judgment, and the
+agent may change only the connecting code. Olausson et
+al.~\cite{Olausson2024} ask whether self-repair is worth its cost. They
+find that its benefit depends strongly on the quality of the feedback,
+and that extra repair rounds are not always better than simply
+generating new attempts. Our RQ3 result agrees: raising the repair
+budget from two to six corrected only one more workflow, mostly
+because the agent resubmitted the same code.
+
+\subsection{Memory-Based Agents}
+
+Agents can also keep information from earlier tasks.
+\emph{Reflexion}~\cite{Shinn2023Reflexion} stores short written
+reflections on past failures and uses them in the next attempt.
+\emph{ExpeL}~\cite{Zhao2024ExpeL} collects successful and failed
+attempts across tasks and turns them into general insights.
+\emph{Voyager}~\cite{Wang2024Voyager} stores working code as reusable
+skills in Minecraft and retrieves them for new goals. \emph{Agent
+Workflow Memory}~\cite{Wang2025AWM} extracts common routines from past
+web tasks and gives them to the agent as guidance.
+\emph{A-Mem}~\cite{Xu2025AMem} organizes an agent's memories as linked
+notes that are updated over time. These methods store different
+things: text reflections, insights, executable code, procedures, or
+notes. P's memory is closest to Voyager's, because it stores complete
+executable workflows. The difference is that P stores only workflows
+that passed independent scientific validation, records the exact task
+context in which they passed, and re-validates them before showing
+them to the agent. In this study, however, P's memory always starts
+empty, so we do not evaluate the benefit of memory
+(Section~\ref{sec:proposed}).
+
+\subsection{Summary}
+
+Workflow composition, tool-using agents, semantic validation,
+feedback-driven repair, and memory have all been studied before. What
+is new in our study is a controlled comparison of how these
+techniques, combined in different ways, perform when an LLM must
+connect fixed, individually tested scientific functions. We test the
+architectures with the same model, the same tasks, and the same
+independent correctness checks, across workflow structures of
+increasing complexity.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[
+        width=0.6\textwidth,
+        height=0.5\textheight,
+        keepaspectratio
+    ]{proposed-architecture.png}
+    \caption{Proposed architecture (P). Both LLM boxes represent the
+    same model operating within one agent. Repository tools support
+    construction and repair. Following an execution or
+    correctness-test failure, repaired candidates undergo regression
+    testing and static rechecking before re-execution. Validated
+    memory is part of the design but starts empty in every trial
+    reported here.}
+    \label{fig:proposed-architecture}
+\end{figure*}
+
+\section{Approach}
+\label{sec:approach}
+
+We compare six architectures on the same workflow construction tasks.
+Each task provides a workflow specification, the source code of the
+required scientific functions, their interface schemas and scientific
+contracts, and input data. No draft workflow is supplied: each
+architecture must write the integration code that calls the functions
+in the specified order, passes and transforms data between them, and
+returns the specified outputs. Concretely, the result is a Python
+module defining \texttt{workflow(inputs)}, which obtains each function
+from the repository and returns a dictionary of outputs. Edits are
+restricted to this module; the scientific functions remain unchanged,
+and checksums of their source files are verified before and after
+every run.
+
+\subsection{Function Repository and Task Inputs}
+\label{sec:repository}
+
+The repository contains selected functions from PyPSA and PYPOWER.
+Standard CWL interfaces describe their inputs, outputs, and
+types~\cite{Crusoe2022}. Separate scientific contracts describe units,
+dimensions, identity and ordering, physical meaning, and required
+network state~\cite{Schintke2024}, and a column schema documents the
+units of each PYPOWER case table. A catalog records source versions,
+provenance, and validation status. The workflow specification lists
+the required function calls and the connections between them,
+including conditional feedback connections and stopping conditions
+for cyclic workflows. An input manifest supplies the data files and
+parameters; any quantity that is not in the default units (MW and
+Mvar) is declared in an \texttt{input\_units} field.
+
+Every architecture receives the same public context. Private
+information is kept separate and is never shown to the LLM: reference
+implementations, independent oracles, alternate regression inputs, and
+the values used by the correctness checks.
+
+\subsection{Proposed Architecture}
+\label{sec:proposed}
+
+The proposed architecture, P, combines schema-first static analysis,
+an LLM agent with repository tools, execution-based testing, bounded
+repair, and validated memory, as shown in
+Figure~\ref{fig:proposed-architecture}.
+
+\textbf{Test 1: schema-first static analysis.}
+Before the LLM acts, a deterministic analysis compares the
+specification with the schemas, contracts, and input manifest. It
+checks that every connection refers to an existing function or input,
+compares the declared units of each supplied quantity with the units
+expected by the parameter or table column it feeds, and lists the
+required conversions with their factors (for example, demand supplied
+in kW for a PYPOWER column in MW, or bus angles in degrees for a
+function that expects radians). The resulting report, together with
+the dependency graph and the declared function order, is given to the
+LLM. Each candidate must then pass a static admission check: it must
+satisfy the shared safety policy, call every required function, and,
+for cyclic specifications, implement the loop as a bounded
+\texttt{for} loop.
+
+\textbf{LLM agent with repository tools.}
+The agent can \emph{inspect} public files, \emph{search} them for
+text, and \emph{edit} the candidate module. Public files include the
+specification, schemas, contracts, function catalog, and the source
+code of the selected functions and their libraries. Each agent
+invocation is limited to a fixed number of tool rounds; the agent is
+told how many rounds remain, and the staged candidate is submitted
+when the limit is reached.
+
+\textbf{Test 2 and Test 3: execution and validation.}
+Each candidate runs in an isolated process with a time limit.
+Test~2 (white-box) instruments the repository functions and records
+the calls made by the generated module. It checks that every required
+function is called, that calls respect the specified dependencies, and
+that returned values are finite. Test~3 (black-box) applies three
+private checks to the outputs of each workflow: agreement with a
+reference implementation, agreement with an independent computation
+that does not use the same library (for example, a DC power flow
+solved directly from the case data), and a scientific property such
+as power balance or satisfied flow limits. A workflow is accepted
+only when it executes and all checks pass. Feedback names the failed
+checks but never reveals reference values.
+
+\textbf{Bounded repair and Test 4: regression.}
+After a failure, the same LLM receives the current candidate and the
+feedback from its most recent execution, and produces a repaired
+candidate. Test~4 then executes the repaired candidate on private
+alternate inputs, such as the other benchmark network, scaled demand,
+or a different demand hour, using the same checks. The agent learns
+only how many alternate cases passed. The candidate is then statically
+rechecked and re-executed on the task input with Tests~2 and~3. This
+cycle repeats until the workflow is accepted or the repair budget is
+exhausted.
+
+\textbf{Validated memory.}
+P stores complete workflow modules that passed validation, keyed by a
+hash of the task context (specification, function sources, inputs, and
+model). For a matching context, stored modules are revalidated with
+the static check and execution tests, and only those that pass are
+shown to the agent as hints; the agent still produces the final
+module. In this study, every P trial starts with an empty memory, so
+no stored module is ever retrieved and P behaves identically to B5.
+Evaluating P with previously validated workflows (warm memory) is left
+for future work (Section~\ref{sec:dicussion}).
+
+\subsection{Baselines and Ablations}
+\label{sec:baselines}
+
+Table~\ref{tab:architectures} summarizes the six architectures.
+B1--B3 are \emph{baselines} that represent simpler ways of building a
+workflow: mechanical composition of the specification without an LLM,
+a single LLM attempt, and LLM repair driven only by runtime errors.
+B4 and B5 are \emph{ablations} of P: B5 removes memory, and B4 also
+removes schema-first static analysis. Because P runs with an empty
+memory, the comparison of B4 with B5 isolates the contribution of
+static analysis, while B5 and P are two independent runs of the same
+configuration.
+
+All LLM-based architectures use the same model, generation settings,
+and public context. B3, B4, B5, and P share the same maximum number of
+repairs. A shared safety policy applies to every candidate: imports
+are limited to the repository, PyPSA, PYPOWER, NumPy, pandas, and
+standard numerical modules; files may be opened for reading only; and
+dynamic code execution is not allowed. An external evaluator scores
+every final candidate with the same Test~3 checks. This score is never
+returned to B1--B3; only B4, B5, and P receive test feedback during
+construction.
+
+\begin{table*}[t]
+\centering
+\caption{Architectures compared on matched workflow construction tasks.}
+\label{tab:architectures}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{0.19\textwidth}|p{0.08\textwidth}|p{0.64\textwidth}|}
+\hline
+\textbf{Architecture} & \textbf{Role} & \textbf{Behavior} \\
+\hline
+B1: Mechanical composition & Baseline
+& Wires the specification literally without an LLM: loads input files
+by their declared format, passes values along each connection, and
+calls the functions once in the listed order. It applies no unit
+conversion, inferred logic, or loop. \\
+\hline
+B2: One-shot LLM & Baseline
+& Makes one construction attempt from the public context, which is
+then executed. No repository tools, feedback, or repair. \\
+\hline
+B3: LLM + runtime feedback & Baseline
+& Repairs the workflow using runtime-error messages only, and stops
+once a candidate executes without error. No repository tools, static
+analysis, or correctness feedback. \\
+\hline
+B4: Tools + validation feedback & Ablation
+& Uses repository tools and receives execution, white-box, and
+black-box feedback; each repair undergoes regression testing before
+re-execution. No schema-first static analysis or memory. \\
+\hline
+B5: Schema-first + tools + validation feedback & Ablation
+& Adds the schema-first static report, the static admission check,
+and post-repair static rechecking to B4. Equal to P without memory. \\
+\hline
+P: Full architecture & Proposed
+& Adds validated memory with revalidation before reuse to B5.
+Evaluated with an empty memory in this study, which makes it
+operationally identical to B5. \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Workflow Complexity and Task Variants}
+\label{sec:complexity}
+
+We vary workflow structure rather than the internal complexity of the
+scientific functions. Following established workflow
+structures~\cite{Talia2013}, we consider:
+\begin{itemize}
+    \item \textbf{L1---Linear:} a chain of function calls in which
+    each step feeds the next.
+    \item \textbf{L2---Branching and merging:} a directed acyclic graph
+    in which at least one function combines outputs from several
+    earlier steps.
+    \item \textbf{L3---Cyclic:} a loop that repeats function calls with
+    state updates until an explicit stopping condition is met, within
+    a bounded number of iterations.
+\end{itemize}
+Because structure alone does not determine difficulty, we also record
+the number of function calls, connections, multi-source connections,
+and conditional feedback connections for each workflow.
+
+Each workflow is run in two input variants. In the \emph{clean}
+variant, all power quantities are supplied in the default units. In
+the \emph{unit-trap} variant, selected quantities (demand, shunt, or
+flow-limit values) are supplied in kW or kvar and declared as such in
+\texttt{input\_units}. The functions are unchanged, so a correct
+workflow must insert the conversion in its integration code, while
+omitting it produces a workflow that still executes but returns wrong
+results. Other integration difficulties, such as mismatched matrix
+representations, solver options, or the alignment of results from
+different libraries, arise from the functions and data themselves
+rather than from injected faults.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Dataset}
+\label{sec:dataset}
+
+This study evaluates the electric power systems repository. It contains
+selected functions from PyPSA (v1.4.0) and PYPOWER, pinned to fixed
+upstream revisions, together with the \texttt{case30} and
+\texttt{case118} benchmark networks and hourly German electricity
+demand from 2019, obtained from Open Power System
+Data~\cite{OPSD2020}. Unless stated otherwise, inputs are prepared for
+the first hour of 2019. Another hour is prepared by scaling bus
+demand and scheduled generation by the ratio of the demand in that hour
+to the demand in the first hour.
+
+We evaluate nine workflows, three at each complexity level
+(Table~\ref{tab:workflows}). Complexity is measured in two ways.
+First, each workflow belongs to one structural category (L1, L2, or
+L3; Section~\ref{sec:complexity}). Second, we count its function
+calls, connections, multi-source connections (a parameter fed by the
+outputs of several earlier steps), and conditional feedback
+connections, which describe loops. Across the nine workflows, these
+range from 2 to 5 function calls and 4 to 17 connections.
+
+Each workflow is instantiated as one task per benchmark network and
+input variant (clean or unit-trap). Three exceptions apply. The L3
+workflows use only \texttt{case30}, because the branch limits supplied
+with \texttt{case118} are placeholder values that never bind. L3-A and
+L3-B use the 2019 peak-demand hour, so that the limit-driven loop
+must iterate at least once. L2-C has no unit-trap variant, because both
+libraries read the same input data, so a missing conversion cannot
+change their comparison. For L3-C, the tolerance on the largest branch
+flow difference is set to 0.7~MW, because no demand level meets the
+starter value of 0.5~MW on \texttt{case30}. This gives 12 L1, 10 L2,
+and 6 L3 tasks, or 28 tasks in total.
+
+\begin{table*}[t]
+\centering
+\caption{Evaluated workflows. Calls: function calls; Conn.: connections;
+Multi: multi-source connections; Feedb.: conditional feedback
+connections. Variants: C = clean, U = unit-trap.}
+\label{tab:workflows}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|p{0.36\textwidth}|l|c|c|c|c|l|l|c|}
+\hline
+\textbf{ID} & \textbf{Workflow} & \textbf{Library} & \textbf{Calls} &
+\textbf{Conn.} & \textbf{Multi} & \textbf{Feedb.} & \textbf{Networks} &
+\textbf{Variants} & \textbf{Tasks} \\
+\hline
+L1-A & Prepare an AC network admittance matrix & PYPOWER & 2 & 5 & 0 & 0 & 30, 118 & C, U & 4 \\
+L1-B & Add a load and calculate linear power flow & PyPSA & 3 & 7 & 0 & 0 & 30, 118 & C, U & 4 \\
+L1-C & Import a PYPOWER network into PyPSA and solve it & both & 2 & 4 & 0 & 0 & 30, 118 & C, U & 4 \\
+\hline
+L2-A & Assemble and solve a DC power flow & PYPOWER & 5 & 16 & 1 & 0 & 30, 118 & C, U & 4 \\
+L2-B & Assemble and solve an AC power flow & PYPOWER & 5 & 17 & 1 & 0 & 30, 118 & C, U & 4 \\
+L2-C & Compare linear power flow across the two libraries & both & 3 & 6 & 1 & 0 & 30, 118 & C & 2 \\
+\hline
+L3-A & Reduce demand until DC branch-flow limits are met & PYPOWER & 5 & 17 & 2 & 5 & 30 & C, U & 2 \\
+L3-B & Adjust demand using repeated linear power flow & PyPSA & 3 & 6 & 1 & 3 & 30 & C, U & 2 \\
+L3-C & Adjust demand until AC and linear results agree within a tolerance & both & 3 & 8 & 3 & 3 & 30 & C, U & 2 \\
+\hline
+\end{tabular}
+\end{table*}
+
+In the unit-trap variant, the affected quantities are bus shunt
+conductance and susceptance (L1-A), load demand (L1-B), flow limits
+(L3-B), or bus demand (all other workflows), supplied in kW or kvar.
+
+\subsection{Metrics}
+\label{sec:metrics}
+
+We compare each architecture at each workflow complexity level using
+three metrics. The external evaluator applies them to the final
+workflow of every run, whatever the architecture itself concluded.
+These metrics follow recent evaluations of scientific and code
+agents: ScienceAgentBench reports valid execution separately from task
+success~\cite{Chen2025ScienceAgentBench}, and studies of self-repair
+measure how many feedback-driven repairs are
+needed~\cite{Chen2024SelfDebug,Olausson2024}.
+
+\paragraph{Execution success.}
+The percentage of workflows that complete without runtime errors:
+\[
+\frac{\text{Successfully executed workflows}}
+{\text{Total evaluated workflows}}\times 100.
+\]
+
+\paragraph{Correctness.}
+The percentage of workflows that execute and pass all independent
+correctness checks:
+\[
+\frac{\text{Validated workflows}}
+{\text{Total evaluated workflows}}\times 100.
+\]
+This distinguishes producing an output from producing the correct
+output~\cite{Chen2025ScienceAgentBench}.
+
+\paragraph{Repair attempts.}
+The average number of times the LLM revises a workflow after
+receiving failure feedback:
+\[
+\frac{\text{Total repair attempts}}
+{\text{Total evaluated workflows}}.
+\]
+This measures the effort required to correct integration errors.
+All architectures use the same test cases for each task.
+
+\subsection{Experiment Procedure}
+\label{sec:experiment-procedure}
+
+The experimental setup is implemented in Python 3.12 and packaged
+with the architecture code, workflow inputs, datasets, and setup
+instructions. Original scientific functions are preserved, with
+their source versions and file checksums recorded. Each task
+provides selected functions, their schemas and scientific metadata,
+input data, and a specification describing their required order
+and connections.
+
+The LLM-based architectures use a pinned revision of Qwen3.8-27B with
+greedy decoding, at most 4,096 generated tokens per request, and at
+most 32,768 input tokens. B4, B5, and P allow up to eight tool-use
+rounds per agent invocation and 100 tool calls per run. B3, B4, B5,
+and P permit at most two feedback-driven repairs in the main
+comparison (RQ1 and RQ2); B2 makes one attempt, and B1 runs without an
+LLM. Each candidate workflow runs in a separate process with a
+600-second limit. All jobs ran on GPU nodes of the university HPC
+cluster. Memory is empty at the start of every P trial.
+
+Each of the six architectures is run three times on each of the 28
+tasks, giving 504 runs: 216 at L1, 180 at L2, and 108 at L3. Repeats
+are necessary because greedy decoding on the GPU is not fully
+deterministic, and identical prompts sometimes produced different code
+in our pilot runs. B1 uses no model, so its repeats only confirm that
+it is deterministic. Because single tasks have only three runs per
+architecture, we compare architectures mainly on rates pooled over all
+tasks at a complexity level. Since P runs with an empty memory, it is
+an independent replicate of B5, and the difference between them gives
+an estimate of run-to-run variation.
+
+The ground truth for each task is given by the three private checks
+of Test~3 (Section~\ref{sec:proposed}): a reference implementation of
+the workflow, an independent computation that does not use the same
+library, and a scientific property of the result. Before the
+comparison, we verified that each private reference passes
+its own correctness checks on the task input and on every alternate
+regression input. We also ran B1 on all 28 tasks to test the complete
+evaluation pipeline without a model, and ran a smoke test on L1-B
+(\texttt{case30}, both variants) to confirm model loading, tool use,
+and execution. In the smoke test, sixteen tool rounds produced the same
+outcomes as eight, so we use eight.
+
+For RQ3, runs are not repeated from the beginning. Instead, each run
+that failed after using both repairs is continued from its saved state
+(its final workflow, the feedback on that workflow, and its tool-call
+count) for up to four more repairs. Each repair depends only on the
+public task context, the current workflow, and its latest feedback,
+so a continued run is equivalent to a run with six repairs. We
+confirmed this with a scripted agent: continued and direct six-repair
+runs received identical repair inputs and produced identical final
+workflows. Runs that succeeded, ended with an agent failure, or (for
+B3) stopped because the workflow executed keep their original outcome,
+since additional repairs could not change them. B1 and B2 do not
+repair. The two budgets therefore share their first three attempts,
+which makes the comparison paired.
+
+Each run saves its generated workflows, execution and test results,
+repair count, token usage, and configuration.
+
+\subsection{Results}
+\label{sec:results}
+
+Table~\ref{tab:results} and Figure~\ref{fig:levels} summarize the 504
+runs with a budget of two repairs. Figure~\ref{fig:unittrap} compares
+the clean and unit-trap variants, and Figure~\ref{fig:repairs}
+compares the budgets of two and six repairs.
+
+\begin{table}[t]
+\centering
+\caption{Results with two repairs, pooled over all tasks at each level
+(36 runs per architecture at L1, 30 at L2, 18 at L3). Exec.: execution
+success (\%); Corr.: correctness (\%); Rep.: mean repair attempts.}
+\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|ccc|ccc|ccc|}
+\hline
+ & \multicolumn{3}{c|}{\textbf{L1 linear}} & \multicolumn{3}{c|}{\textbf{L2 DAG}} & \multicolumn{3}{c|}{\textbf{L3 cyclic}} \\
+ & Exec. & Corr. & Rep. & Exec. & Corr. & Rep. & Exec. & Corr. & Rep. \\
+\hline
+B1 & 100 & 50 & 0.00 & 0 & 0 & 0.00 & 33 & 0 & 0.00 \\
+B2 & 69 & 36 & 0.00 & 40 & 0 & 0.00 & 33 & 17 & 0.00 \\
+B3 & 100 & 67 & 0.28 & 87 & 3 & 0.77 & 56 & 17 & 1.00 \\
+\hline
+B4 & 100 & 92 & 0.31 & 70 & \textbf{30} & 1.37 & 56 & \textbf{44} & 1.44 \\
+B5 & 100 & \textbf{100} & 0.03 & 60 & \textbf{30} & 1.37 & 44 & 28 & 1.56 \\
+P & 100 & \textbf{100} & 0.00 & 67 & 27 & 1.47 & 50 & 22 & 1.61 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/metrics_by_level.pdf}
+    \caption{Execution success, correctness, and mean repair attempts
+    against workflow complexity, with two repairs. Dashed lines are
+    baselines; solid lines are B4, B5, and P. Points are offset
+    horizontally so that overlapping values stay visible.}
+    \label{fig:levels}
+\end{figure*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/unit_trap.pdf}
+    \caption{Correctness in the clean and unit-trap variants, pooled
+    over the eight workflows that have both (39 runs per bar).}
+    \label{fig:unittrap}
+\end{figure}
+
+\textbf{RQ1: Baselines.}
+Architectures with repository tools and validation feedback produced
+the most correct workflows at every complexity level. At L1, B4, B5,
+and P were correct in 92--100\% of runs, compared with 36--67\% for
+the baselines. At L2 they reached 27--30\%, while no baseline exceeded
+3\%. At L3 they reached 22--44\%, compared with at most 17\%.
+
+B1 produced a correct workflow for every clean L1 task and for no
+other task. Execution success overstated correctness for the LLM
+baselines. B3 executed 87\% of L2
+workflows, but only 3\% were correct; runtime-error feedback made the
+code run without making it right. The unit-trap variants show the
+same pattern (Figure~\ref{fig:unittrap}). B1, B2, and B3 were correct
+in 0\%, 3\%, and 15\% of unit-trap runs, compared with 38--54\% of
+clean runs, and all of their unit-trap successes came from L1-B, where
+the affected values appear directly in the task inputs rather than
+inside a case file. In contrast, B4, B5, and P were correct in
+64--69\% of unit-trap runs, about as often as in clean runs.
+
+Correctness fell for every architecture from L1 to L2, but not
+further from L2 to L3. Two of the
+three L2 workflows were blocked for all architectures by a single
+issue each. In L2-B, every workflow that executed returned only the
+iteration count under the output name
+\texttt{voltage\_convergence\_iterations}, instead of the solver's
+full result, so no run was correct. In L2-C, about half of the runs
+failed because they passed the supplied solver options directly to
+PYPOWER instead of completing them with \texttt{ppoption}, and only
+1 of 36 runs was correct. The same error ended two thirds of the L3-C
+runs, and no L3-C run was correct. On the remaining
+L2 workflow, L2-A, B4, B5, and P were correct in 75\%, 75\%, and 67\%
+of runs, while no baseline produced a correct workflow. The gap between
+the best tool-based architecture and the best baseline was 33, 27,
+and 27 percentage points at L1, L2, and L3, so it did not grow with
+complexity. Pooled rates also hide one reversal: on clean L3-A, B2
+and B3 were correct in all three runs, while B4, B5, and P were
+correct in at most one.
+
+\textbf{RQ2: Ablation.}
+Schema-first static analysis did not consistently improve
+correctness. B5 and B4 were correct
+in 100\% and 92\% of L1 runs, 30\% and 30\% of L2 runs, and 28\% and
+44\% of L3 runs. In unit-trap variants B5 was correct in 69\% of runs
+and B4 in 64\%; in clean variants the order was reversed (59\% and
+64\%). Because P runs the same configuration as B5, the difference
+between them indicates run-to-run variation: at most one run per
+level (0, 3, and 6 points). Most B4--B5 differences fall within this
+range. The clearest benefit occurred on the L1-A unit trap, where the
+static report named the shunt unit mismatch and B5 was correct in 6
+of 6 runs, compared with 3 of 6 for B4. The clearest cost occurred on
+clean L3-A and L3-B, where B5 was correct in 0 of 6 runs and B4 in 3 of 6;
+the failures we inspected involved loop logic and matrix
+representations rather than units.
+
+\textbf{RQ3: Repair budget.}
+With two repairs, B4, B5, and P used on average 1.4--1.6 repairs at
+L2 and L3, so most failing runs exhausted the budget. Repairs turned
+a failed first attempt into a correct workflow in 11 B3 runs, 9 B4
+runs, 3 B5 runs, and 1 P run. At L2 and L3, 24--34\% of the repair
+attempts of B4, B5, and P resubmitted the previous workflow
+unchanged: the agent spent its tool rounds reading files and then
+restaged the same module. B3, which has no tools, never did so.
+
+With six repairs, 99 runs were continued (7 B3, 28 B4, 31 B5, and 33 P).
+Only one of them became correct: a B5 run on L3-B, at its third repair.
+Correctness was therefore unchanged for every architecture and level
+except B5 at L3, which rose from 28\% to 33\%
+(Figure~\ref{fig:repairs}). Execution success rose by up to 13
+percentage points at L2 and L3 (for example, B5 at L2 from 60\% to
+73\%): 11 continued runs reached a workflow that executed, but only
+one of them was also correct. The extra repairs were used: at L2 and
+L3, B4, B5, and P averaged 3.0--4.4 repairs per run. However, most of
+the additional repairs did not change the workflow. Excluding runs
+that reached the tool-call limit, 70\%, 77\%, and 85\% of the
+continued repairs of B4, B5, and P resubmitted the previous workflow
+unchanged, compared with 24--34\% of repairs in the two-repair
+condition. The failures that remained were the same ones seen with two
+repairs: the misread output name in L2-B and the solver-options error
+in L2-C and L3-C. When a repair loop did not fix an error within two
+attempts, four more attempts rarely helped.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/repair_budget.pdf}
+    \caption{Correctness with two and six repairs for the architectures
+    that repair. The first three attempts of each run are shared.}
+    \label{fig:repairs}
+\end{figure*}
+
+\section{Discussion and Threats to Validity}
+\label{sec:dicussion}
+
+\textbf{Memory is not evaluated.}
+Every P trial starts with an empty memory, so P never retrieves a
+stored workflow and is operationally identical to B5. The results
+therefore make no claim about the benefit of validated memory; we use
+the difference between B5 and P only as an estimate of run-to-run
+variation. A warm-memory evaluation is future work.
+
+\textbf{Single issues dominate some workflows.}
+In L2-B, the model consistently read the output name
+\texttt{voltage\_convergence\_iterations} as the iteration count,
+although the specification maps this output to the solver's full
+return value. We kept the specification unchanged and report these
+failures as a misreading of an ambiguous output name. In L2-C and
+L3-C, about half and two thirds of the runs, respectively, failed
+because the supplied solver options were not completed with
+\texttt{ppoption}. Correctness at L2 and L3 therefore
+partly reflects these specific points rather than workflow structure
+alone; the per-workflow results allow the two to be separated.
+
+\textbf{Small samples and one model.}
+We evaluate one model (Qwen3.8-27B), one domain, nine workflows, and
+three repeats per task. Greedy decoding on the GPU was not fully
+deterministic, so repeated runs could differ. With three runs per task
+and architecture, we draw conclusions from rates pooled over each
+complexity level and do not interpret differences of one or two runs.
+Results may differ for other models, other domains, and other fault
+types; apart from units, we did not inject faults.
+
+\textbf{Correctness of the evaluation.}
+The private checks are themselves code. Before the final runs we
+found two errors in them that rejected valid outputs: complex values
+returned in the record format prescribed by the schemas, and demand
+changes written to PyPSA's time-varying load table. Both were fixed,
+the affected workflows were rerun, and every reference was verified
+again against its own checks on the task input and all alternate
+inputs. Undetected errors of this kind would penalize architectures
+that produce less common but valid representations.
+
+\textbf{Experimental design.}
+In the six-repair condition the limit of 100 tool calls per run was
+kept unchanged. It was reached in 44 of the 92 continued runs of B4,
+B5, and P: 16 runs stopped before their sixth repair, and in 28 runs
+the final repair was cut short. This condition may therefore understate
+the effect of six repairs, although none of the runs that reached the
+limit became correct in the repairs they did complete.
+
+\section{Contributions}
+\label{sec:contributions}
+
+This paper makes the following contributions:
+\begin{itemize}
+    \item \textbf{A comparative study of AI architectures for workflow
+    construction.} We compare six architectures (three baselines, two
+    ablations, and a proposed architecture) that build workflows from
+    unchanged scientific functions by writing only the integration code.
+    \item \textbf{A benchmark for electric power system workflows.}
+    It comprises selected PyPSA and PYPOWER functions with CWL
+    interfaces and scientific contracts, and nine workflows at three
+    complexity levels, giving 28 tasks with clean and unit-trap
+    variants, together with private reference implementations,
+    independent checks, and alternate regression inputs.
+    \item \textbf{An evaluation design that separates execution from
+    correctness.} Every final workflow is scored by the same external
+    checks, and the repair budget is compared through paired
+    continuation of failed runs.
+    \item \textbf{Empirical findings.} Repository tools with validation
+    feedback produced the most correct workflows at every complexity
+    level and were the only architectures that reliably handled unit
+    errors; runtime-error feedback alone made workflows execute without
+    making them correct; schema-first static analysis gave no consistent
+    benefit; and raising the repair budget from two to six corrected
+    only one additional workflow, because most additional repairs
+    resubmitted the previous workflow unchanged.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{relatedwork}
+
+\end{document}

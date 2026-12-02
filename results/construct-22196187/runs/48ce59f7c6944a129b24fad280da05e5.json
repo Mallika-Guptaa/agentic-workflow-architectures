@@ -1,0 +1,75 @@
+{
+  "run_id": "48ce59f7c6944a129b24fad280da05e5",
+  "architecture": "B2",
+  "task": "L2-C__case118__clean",
+  "workflow": "L2-C",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 103.18,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 46, in workflow\n    results, success = runpf(casedata=ppc_pypower, ppopt=ppopt, fname='', solvedcase='')\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "023aa2c9362780b68b78cea7d595dbe0878517145e8800c03cb986576e2601b1",
+      "source": "import json\nimport copy\nimport numpy as np\nimport pandas as pd\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER PPC JSON file and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in [\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"]:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _load_ppopt(path):\n    \"\"\"Load PYPOWER options JSON file.\"\"\"\n    with open(path, \"r\") as f:\n        ppopt = json.load(f)\n    return ppopt\n\n\ndef workflow(inputs):\n    # Load input data\n    case_path = inputs[\"case\"][\"path\"]\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    dc_options_path = inputs[\"dc_options\"][\"path\"]\n    tolerances = inputs[\"comparison_tolerances\"]\n\n    # Load PPC case (independent copies for each function)\n    ppc_pypower = _load_ppc(case_path)\n    ppc_pypsa = _load_ppc(case_path)\n\n    # Load PYPOWER options\n    ppopt = _load_ppopt(dc_options_path)\n    # Ensure DC options are set\n    ppopt[\"PF_DC\"] = True\n    ppopt[\"VERBOSE\"] = 0\n    ppopt[\"OUT_ALL\"] = 0\n\n    # --- PYPOWER DC power flow ---\n    runpf = get_function(\"pypower.runpf\")\n    results, success = runpf(casedata=ppc_pypower, ppopt=ppopt, fname='', solvedcase='')\n\n    if not success:\n        raise RuntimeError(\"PYPOWER DC power flow did not converge\")\n\n    # --- PyPSA import and DC power flow ---\n    # Load empty network\n    n = pypsa.Network(empty_network_path)\n\n    # Import PPC into the network\n    import_from_pypower_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_from_pypower_ppc(n, ppc=ppc_pypsa)\n\n    # Run PyPSA linear power flow\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(n)\n\n    # --- Comparison ---\n    # Extract PYPOWER results\n    # PYPOWER bus angles are in degrees (column VA = index 10)\n    # PYPOWER branch active flows: PF (index 8), PT (index 9)\n    pypower_bus = results[\"bus\"]\n    pypower_branch = results[\"branch\"]\n\n    # PYPOWER bus indices (1-based) are in column 0\n    pypower_bus_ids = pypower_bus[:, 0].astype(int)\n    pypower_bus_angles_deg = pypower_bus[:, 10]  # VA column\n    pypower_bus_angles_rad = np.deg2rad(pypower_bus_angles_deg)\n\n    # PYPOWER branch: fbus (0), tbus (1), PF (8), PT (9)\n    pypower_branch_fbus = pypower_branch[:, 0].astype(int)\n    pypower_branch_tbus = pypower_branch[:, 1].astype(int)\n    pypower_branch_pf = pypower_branch[:, 8]  # PF in MW\n    pypower_branch_pt = pypower_branch[:, 9]  # PT in MW\n\n    # Extract PyPSA results\n    # PyPSA bus angles are in radians\n    pypsa_bus_angles = n.buses.v_ang.copy()  # indexed by bus name (int)\n    pypsa_bus_ids = pypsa_bus_angles.index.astype(int)\n\n    # PyPSA branch active flows\n    # Lines and transformers have p (active power flow from bus0 to bus1)\n    pypsa_lines_p = n.lines.p.copy()\n    pypsa_transformers_p = n.transformers.p.copy()\n\n    # Build a unified branch flow table for PyPSA\n    # We need to align with PYPOWER branch ordering\n    # PYPOWER branches are in the order they appear in the branch array\n    # PyPSA lines and transformers are split, so we need to reconstruct\n\n    # Get all PyPSA branches in order\n    # The import function assigns lines and transformers based on the branch array\n    # Lines get index L0, L1, ... and transformers get T0, T1, ...\n    # We need to map back to the original PYPOWER branch indices\n\n    # Reconstruct the branch mapping\n    # From the import code, branches are split into transformers and lines\n    # based on v_nom difference, tap_ratio, or phase_shift\n    # The original branch index is stored in \"original_index\" for branches\n\n    # Let's build a mapping from PYPOWER branch index to PyPSA branch\n    # We'll iterate through the original branch array and determine which\n    # PyPSA component each branch maps to\n\n    # Get bus v_nom from PyPSA\n    pypsa_v_nom = n.buses.v_nom\n\n    # Reconstruct which branches are transformers vs lines\n    # based on the same logic as import_from_pypower_ppc\n    branch_data = ppc_pypsa[\"branch\"]\n    n_branches = len(branch_data)\n\n    # Determine transformer/line classification\n    is_transformer = np.zeros(n_branches, dtype=bool)\n    for i in range(n_branches):\n        fbus = int(branch_data[i, 0])\n        tbus = int(branch_data[i, 1])\n        tap_ratio = branch_data[i, 8]\n        phase_shift = branch_data[i, 9]\n\n        v_nom_f = pypsa_v_nom.get(fbus, 0.0)\n        v_nom_t = pypsa_v_nom.get(tbus, 0.0)\n\n        if (v_nom_f != v_nom_t) or \\\n           ((tap_ratio != 0.0) and (tap_ratio != 1.0)) or \\\n           (phase_shift != 0):\n            is_transformer[i] = True\n\n    # Count lines and transformers to get their indices\n    line_indices = [i for i in range(n_branches) if not is_transformer[i]]\n    transformer_indices = [i for i in range(n_branches) if is_transformer[i]]\n\n    # Build mapping: PYPOWER branch index -> (component_type, component_index)\n    branch_to_pypsa = {}\n    line_counter = 0\n    transformer_counter = 0\n    for i in range(n_branches):\n        if is_transformer[i]:\n            branch_to_pypsa[i] = (\"transformer\", transformer_counter)\n            transformer_counter += 1\n        else:\n            branch_to_pypsa[i] = (\"line\", line_counter)\n            line_counter += 1\n\n    # Now compare bus angles\n    # Align by bus ID\n    # Find common bus IDs\n    common_bus_ids = set(pypower_bus_ids) & set(pypsa_bus_ids)\n\n    max_bus_angle_diff = 0.0\n    for bus_id in common_bus_ids:\n        pypower_angle = pypower_bus_angles_rad[pypower_bus_ids == bus_id][0]\n        pypsa_angle = pypsa_bus_angles[bus_id]\n        diff = abs(pypower_angle - pypsa_angle)\n        if diff > max_bus_angle_diff:\n            max_bus_angle_diff = diff\n\n    # Compare branch active flows\n    # PYPOWER PF is flow from fbus to tbus\n    # PyPSA p is flow from bus0 to bus1\n    # They should be in the same direction\n\n    max_branch_flow_diff = 0.0\n    for i in range(n_branches):\n        pypower_pf = pypower_branch_pf[i]\n\n        comp_type, comp_idx = branch_to_pypsa[i]\n        if comp_type == \"line\":\n            pypsa_p = pypsa_lines_p.iloc[comp_idx]\n        else:\n            pypsa_p = pypsa_transformers_p.iloc[comp_idx]\n\n        diff = abs(pypower_pf - pypsa_p)\n        if diff > max_branch_flow_diff:\n            max_branch_flow_diff = diff\n\n    # Check tolerances\n    within_tolerance = (\n        max_bus_angle_diff <= tolerances[\"max_bus_angle_difference_rad\"] and\n        max_branch_flow_diff <= tolerances[\"max_branch_active_flow_difference_MW\"]\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": float(max_bus_angle_diff),\n            \"max_branch_active_flow_difference_MW\": float(max_branch_flow_diff),\n            \"within_tolerance\": bool(within_tolerance)\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "836bfe18871dbc13b8d8c97ce5ddcb9495f77ffc8da68a6a47693624caf373fc"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "angle_difference_value": false,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 106.64,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 7822,
+      "output_tokens": 1963,
+      "tool_calls": 0
+    }
+  }
+}

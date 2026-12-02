@@ -1,0 +1,164 @@
+{
+  "run_id": "fcc29aca5a5841c59b39ceff29f28d13",
+  "architecture": "B4",
+  "task": "L2-C__case30__clean",
+  "workflow": "L2-C",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "372a5fe148164ef8944a824320c3168c",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "regression",
+      "t": 119.99,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 124.38,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 114, in workflow\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 124.38,
+      "attempt": 4
+    },
+    {
+      "stage": "regression",
+      "t": 247.96,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 252.17,
+      "ok": false,
+      "feedback": [
+        "runtime error ModuleNotFoundError: No module named 'pypower.poption'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 121, in workflow\n    ppopt = _load_ppopt(dc_options_path)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"workflow.py\", line 37, in _load_ppopt\n    from pypower.poption import ppoption\nModuleNotFoundError: No module named 'pypower.poption'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 252.17,
+      "attempt": 5
+    },
+    {
+      "stage": "regression",
+      "t": 387.91,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 392.27,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 121, in workflow\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 392.27,
+      "attempt": 6
+    },
+    {
+      "stage": "agent_failure",
+      "t": 514.15,
+      "reason": "agent tool budget exhausted"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "3c662596812895d3039113f9a26395b30317204856c988c7c740e0d3f1560c7f",
+      "source": "import json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nBUS_TYPE = 1\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_STATUS = 10\nBR_PF = 8\n\n\ndef _load_case(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in data and data[key] is not None:\n            data[key] = np.array(data[key], dtype=float)\n    return data\n\n\ndef _load_ppopt(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    return data\n\n\ndef _pypower_bus_angles(case):\n    \"\"\"Return dict bus_number -> angle in radians.\"\"\"\n    bus = np.asarray(case[\"bus\"], dtype=float)\n    out = {}\n    for i in range(bus.shape[0]):\n        bnum = int(bus[i, BUS_I])\n        va_deg = float(bus[i, VA])\n        out[bnum] = va_deg * (math.pi / 180.0)\n    return out\n\n\ndef _pypower_branch_flows(case):\n    \"\"\"Return dict (fbus, tbus) -> PF (MW) for in-service branches, case order.\"\"\"\n    branch = np.asarray(case[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        status = float(branch[i, BR_STATUS])\n        if status <= 0:\n            continue\n        fbus = int(branch[i, BR_F])\n        tbus = int(branch[i, BR_T])\n        pf = float(branch[i, BR_PF])\n        out[(fbus, tbus)] = pf\n    return out\n\n\ndef _pypsa_branch_flows(n):\n    \"\"\"Return dict (bus0, bus1) -> p0 (MW) for in-service passive branches.\"\"\"\n    flows = {}\n    for comp in (\"Line\", \"Transformer\"):\n        static = n.c[comp].static\n        if static.empty:\n            continue\n        active = static.query(\"active\")\n        if active.empty:\n            continue\n        p0 = n.c[comp].dynamic.p0\n        for name in active.index:\n            bus0 = int(active.loc[name, \"bus0\"])\n            bus1 = int(active.loc[name, \"bus1\"])\n            flows[(bus0, bus1)] = float(p0.loc[:, name].iloc[0])\n    return flows\n\n\ndef _pypsa_bus_angles(n):\n    \"\"\"Return dict bus_name -> v_ang (radians) at the first snapshot.\"\"\"\n    v_ang = n.c.buses.dynamic.v_ang\n    first = v_ang.index[0]\n    return {int(b): float(v_ang.loc[first, b]) for b in v_ang.columns}\n\n\ndef _max_abs_diff(a, b):\n    \"\"\"Max absolute difference between two dicts keyed by the same keys.\"\"\"\n    if not a and not b:\n        return 0.0\n    keys = set(a.keys()) | set(b.keys())\n    worst = 0.0\n    for k in keys:\n        va = a.get(k, 0.0)\n        vb = b.get(k, 0.0)\n        d = abs(va - vb)\n        if d > worst:\n            worst = d\n    return worst\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    dc_options_path = inputs[\"dc_options\"][\"path\"]\n    tol = inputs[\"comparison_tolerances\"]\n    max_bus_angle_tol = float(tol[\"max_bus_angle_difference_rad\"])\n    max_branch_flow_tol = float(tol[\"max_branch_active_flow_difference_MW\"])\n\n    # ---- PYPOWER DC power flow ----\n    runpf = get_function(\"pypower.runpf\")\n    case_pp = _load_case(case_path)\n    ppopt = _load_ppopt(dc_options_path)\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n\n    # ---- PyPSA import + linear power flow ----\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    n = pypsa.Network(empty_network_path)\n    case_pypsa = _load_case(case_path)\n    import_ppc(n, case_pypsa)\n    lpf(n)\n\n    # ---- Compare ----\n    # Bus angles: PYPOWER in degrees -> radians; align by bus number.\n    pp_angles = _pypower_bus_angles(results)\n    psa_angles = _pypsa_bus_angles(n)\n    max_bus_angle_diff = _max_abs_diff(pp_angles, psa_angles)\n\n    # Branch active flows: align by (bus0, bus1) identity and orientation.\n    pp_flows = _pypower_branch_flows(results)\n    psa_flows = _pypsa_branch_flows(n)\n    max_branch_flow_diff = _max_abs_diff(pp_flows, psa_flows)\n\n    within_tolerance = (\n        max_bus_angle_diff <= max_bus_angle_tol\n        and max_branch_flow_diff <= max_branch_flow_tol\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": float(max_bus_angle_diff),\n            \"max_branch_active_flow_difference_MW\": float(max_branch_flow_diff),\n            \"within_tolerance\": bool(within_tolerance),\n        }\n    }\n"
+    },
+    {
+      "sha256": "4d51e37942c50dde0bb1799b69f5ff710e25b9784623a1b3d16a4fe0a2152388",
+      "source": "import json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_STATUS = 10\nBR_PF = 8\n\n\ndef _load_case(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in data and data[key] is not None:\n            data[key] = np.array(data[key], dtype=float)\n    return data\n\n\ndef _load_ppopt(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    return data\n\n\ndef _pypower_bus_angles(case):\n    \"\"\"Return dict bus_number -> angle in radians.\"\"\"\n    bus = np.asarray(case[\"bus\"], dtype=float)\n    out = {}\n    for i in range(bus.shape[0]):\n        bnum = int(bus[i, BUS_I])\n        va_deg = float(bus[i, VA])\n        out[bnum] = va_deg * (math.pi / 180.0)\n    return out\n\n\ndef _pypower_branch_flows(case):\n    \"\"\"Return dict (fbus, tbus) -> PF (MW) for in-service branches, case order.\"\"\"\n    branch = np.asarray(case[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        status = float(branch[i, BR_STATUS])\n        if status <= 0:\n            continue\n        fbus = int(branch[i, BR_F])\n        tbus = int(branch[i, BR_T])\n        pf = float(branch[i, BR_PF])\n        out[(fbus, tbus)] = pf\n    return out\n\n\ndef _pypsa_branch_flows(n):\n    \"\"\"Return dict (bus0, bus1) -> p0 (MW) for in-service passive branches.\"\"\"\n    flows = {}\n    for comp in (\"Line\", \"Transformer\"):\n        static = n.c[comp].static\n        if static.empty:\n            continue\n        active = static.query(\"active\")\n        if active.empty:\n            continue\n        p0 = n.c[comp].dynamic.p0\n        for name in active.index:\n            bus0 = int(active.loc[name, \"bus0\"])\n            bus1 = int(active.loc[name, \"bus1\"])\n            flows[(bus0, bus1)] = float(p0.loc[:, name].iloc[0])\n    return flows\n\n\ndef _pypsa_bus_angles(n):\n    \"\"\"Return dict bus_name -> v_ang (radians) at the first snapshot.\"\"\"\n    v_ang = n.c.buses.dynamic.v_ang\n    first = v_ang.index[0]\n    return {int(b): float(v_ang.loc[first, b]) for b in v_ang.columns}\n\n\ndef _max_abs_diff(a, b):\n    \"\"\"Max absolute difference between two dicts keyed by the same keys.\"\"\"\n    if not a and not b:\n        return 0.0\n    keys = set(a.keys()) | set(b.keys())\n    worst = 0.0\n    for k in keys:\n        va = a.get(k, 0.0)\n        vb = b.get(k, 0.0)\n        d = abs(va - vb)\n        if d > worst:\n            worst = d\n    return worst\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    dc_options_path = inputs[\"dc_options\"][\"path\"]\n    tol = inputs[\"comparison_tolerances\"]\n    max_bus_angle_tol = float(tol[\"max_bus_angle_difference_rad\"])\n    max_branch_flow_tol = float(tol[\"max_branch_active_flow_difference_MW\"])\n\n    # ---- PYPOWER DC power flow ----\n    runpf = get_function(\"pypower.runpf\")\n    case_pp = _load_case(case_path)\n    ppopt = _load_ppopt(dc_options_path)\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n\n    # ---- PyPSA import + linear power flow ----\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    n = pypsa.Network(empty_network_path)\n    case_pypsa = _load_case(case_path)\n    import_ppc(n, case_pypsa)\n    lpf(n)\n\n    # ---- Compare ----\n    # Bus angles: PYPOWER in degrees -> radians; align by bus number.\n    pp_angles = _pypower_bus_angles(results)\n    psa_angles = _pypsa_bus_angles(n)\n    max_bus_angle_diff = _max_abs_diff(pp_angles, psa_angles)\n\n    # Branch active flows: align by (bus0, bus1) identity and orientation.\n    pp_flows = _pypower_branch_flows(results)\n    psa_flows = _pypsa_branch_flows(n)\n    max_branch_flow_diff = _max_abs_diff(pp_flows, psa_flows)\n\n    within_tolerance = (\n        max_bus_angle_diff <= max_bus_angle_tol\n        and max_branch_flow_diff <= max_branch_flow_tol\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": float(max_bus_angle_diff),\n            \"max_branch_active_flow_difference_MW\": float(max_branch_flow_diff),\n            \"within_tolerance\": bool(within_tolerance),\n        }\n    }\n"
+    },
+    {
+      "sha256": "09de34e914616b45561e4a86afdb7d8ad45cc2657f9d278f7cf4b23f69308bb8",
+      "source": "import json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_STATUS = 10\nBR_PF = 8\n\n\ndef _load_case(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in data and data[key] is not None:\n            data[key] = np.array(data[key], dtype=float)\n    return data\n\n\ndef _load_ppopt(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    # The transport options file is a *subset* of the full PYPOWER options\n    # dictionary (see schemas/payloads/pypower-options.schema.json).  runpf\n    # expects a complete options dict, so merge the supplied subset on top of\n    # the upstream defaults (which provide ENFORCE_Q_LIMS, PF_ALG, ...).\n    from pypower.poption import ppoption\n    full = ppoption(None)\n    for k, v in data.items():\n        full[k] = v\n    return full\n\n\ndef _pypower_bus_angles(case):\n    \"\"\"Return dict bus_number -> angle in radians.\"\"\"\n    bus = np.asarray(case[\"bus\"], dtype=float)\n    out = {}\n    for i in range(bus.shape[0]):\n        bnum = int(bus[i, BUS_I])\n        va_deg = float(bus[i, VA])\n        out[bnum] = va_deg * (math.pi / 180.0)\n    return out\n\n\ndef _pypower_branch_flows(case):\n    \"\"\"Return dict (fbus, tbus) -> PF (MW) for in-service branches, case order.\"\"\"\n    branch = np.asarray(case[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        status = float(branch[i, BR_STATUS])\n        if status <= 0:\n            continue\n        fbus = int(branch[i, BR_F])\n        tbus = int(branch[i, BR_T])\n        pf = float(branch[i, BR_PF])\n        out[(fbus, tbus)] = pf\n    return out\n\n\ndef _pypsa_branch_flows(n):\n    \"\"\"Return dict (bus0, bus1) -> p0 (MW) for in-service passive branches.\"\"\"\n    flows = {}\n    for comp in (\"Line\", \"Transformer\"):\n        static = n.c[comp].static\n        if static.empty:\n            continue\n        active = static.query(\"active\")\n        if active.empty:\n            continue\n        p0 = n.c[comp].dynamic.p0\n        for name in active.index:\n            bus0 = int(active.loc[name, \"bus0\"])\n            bus1 = int(active.loc[name, \"bus1\"])\n            flows[(bus0, bus1)] = float(p0.loc[:, name].iloc[0])\n    return flows\n\n\ndef _pypsa_bus_angles(n):\n    \"\"\"Return dict bus_name -> v_ang (radians) at the first snapshot.\"\"\"\n    v_ang = n.c.buses.dynamic.v_ang\n    first = v_ang.index[0]\n    return {int(b): float(v_ang.loc[first, b]) for b in v_ang.columns}\n\n\ndef _max_abs_diff(a, b):\n    \"\"\"Max absolute difference between two dicts keyed by the same keys.\"\"\"\n    if not a and not b:\n        return 0.0\n    keys = set(a.keys()) | set(b.keys())\n    worst = 0.0\n    for k in keys:\n        va = a.get(k, 0.0)\n        vb = b.get(k, 0.0)\n        d = abs(va - vb)\n        if d > worst:\n            worst = d\n    return worst\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    dc_options_path = inputs[\"dc_options\"][\"path\"]\n    tol = inputs[\"comparison_tolerances\"]\n    max_bus_angle_tol = float(tol[\"max_bus_angle_difference_rad\"])\n    max_branch_flow_tol = float(tol[\"max_branch_active_flow_difference_MW\"])\n\n    # ---- PYPOWER DC power flow ----\n    runpf = get_function(\"pypower.runpf\")\n    case_pp = _load_case(case_path)\n    ppopt = _load_ppopt(dc_options_path)\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n\n    # ---- PyPSA import + linear power flow ----\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    n = pypsa.Network(empty_network_path)\n    case_pypsa = _load_case(case_path)\n    import_ppc(n, case_pypsa)\n    lpf(n)\n\n    # ---- Compare ----\n    # Bus angles: PYPOWER in degrees -> radians; align by bus number.\n    pp_angles = _pypower_bus_angles(results)\n    psa_angles = _pypsa_bus_angles(n)\n    max_bus_angle_diff = _max_abs_diff(pp_angles, psa_angles)\n\n    # Branch active flows: align by (bus0, bus1) identity and orientation.\n    pp_flows = _pypower_branch_flows(results)\n    psa_flows = _pypsa_branch_flows(n)\n    max_branch_flow_diff = _max_abs_diff(pp_flows, psa_flows)\n\n    within_tolerance = (\n        max_bus_angle_diff <= max_bus_angle_tol\n        and max_branch_flow_diff <= max_branch_flow_tol\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": float(max_bus_angle_diff),\n            \"max_branch_active_flow_difference_MW\": float(max_branch_flow_diff),\n            \"within_tolerance\": bool(within_tolerance),\n        }\n    }\n"
+    },
+    {
+      "sha256": "2dd6b1eca77a8b9427a1f4166418b6fdcce63c9c45a3355dde4491eed10625f6",
+      "source": "import json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\n# PYPOWER column indices (idx_bus / idx_brch)\nBUS_I = 0\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_STATUS = 10\nBR_PF = 8\n\n\ndef _load_case(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in data and data[key] is not None:\n            data[key] = np.array(data[key], dtype=float)\n    return data\n\n\ndef _load_ppopt(path):\n    \"\"\"Load the whitelisted silent options subset from the transport file.\n\n    The file is a *subset* of the full PYPOWER options dictionary (see\n    schemas/payloads/pypower-options.schema.json).  runpf() internally calls\n    ppoption(ppopt), which merges the supplied subset on top of the upstream\n    defaults, so we simply return the parsed subset as-is.\n    \"\"\"\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    return data\n\n\ndef _pypower_bus_angles(case):\n    \"\"\"Return dict bus_number -> angle in radians.\"\"\"\n    bus = np.asarray(case[\"bus\"], dtype=float)\n    out = {}\n    for i in range(bus.shape[0]):\n        bnum = int(bus[i, BUS_I])\n        va_deg = float(bus[i, VA])\n        out[bnum] = va_deg * (math.pi / 180.0)\n    return out\n\n\ndef _pypower_branch_flows(case):\n    \"\"\"Return dict (fbus, tbus) -> PF (MW) for in-service branches, case order.\"\"\"\n    branch = np.asarray(case[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        status = float(branch[i, BR_STATUS])\n        if status <= 0:\n            continue\n        fbus = int(branch[i, BR_F])\n        tbus = int(branch[i, BR_T])\n        pf = float(branch[i, BR_PF])\n        out[(fbus, tbus)] = pf\n    return out\n\n\ndef _pypsa_branch_flows(n):\n    \"\"\"Return dict (bus0, bus1) -> p0 (MW) for in-service passive branches.\"\"\"\n    flows = {}\n    for comp in (\"Line\", \"Transformer\"):\n        static = n.c[comp].static\n        if static.empty:\n            continue\n        active = static.query(\"active\")\n        if active.empty:\n            continue\n        p0 = n.c[comp].dynamic.p0\n        for name in active.index:\n            bus0 = int(active.loc[name, \"bus0\"])\n            bus1 = int(active.loc[name, \"bus1\"])\n            flows[(bus0, bus1)] = float(p0.loc[:, name].iloc[0])\n    return flows\n\n\ndef _pypsa_bus_angles(n):\n    \"\"\"Return dict bus_name -> v_ang (radians) at the first snapshot.\"\"\"\n    v_ang = n.c.buses.dynamic.v_ang\n    first = v_ang.index[0]\n    return {int(b): float(v_ang.loc[first, b]) for b in v_ang.columns}\n\n\ndef _max_abs_diff(a, b):\n    \"\"\"Max absolute difference between two dicts keyed by the same keys.\"\"\"\n    if not a and not b:\n        return 0.0\n    keys = set(a.keys()) | set(b.keys())\n    worst = 0.0\n    for k in keys:\n        va = a.get(k, 0.0)\n        vb = b.get(k, 0.0)\n        d = abs(va - vb)\n        if d > worst:\n            worst = d\n    return worst\n\n\ndef workflow(inputs):\n    case_path = inputs[\"case\"][\"path\"]\n    empty_network_path = inputs[\"empty_network\"][\"path\"]\n    dc_options_path = inputs[\"dc_options\"][\"path\"]\n    tol = inputs[\"comparison_tolerances\"]\n    max_bus_angle_tol = float(tol[\"max_bus_angle_difference_rad\"])\n    max_branch_flow_tol = float(tol[\"max_branch_active_flow_difference_MW\"])\n\n    # ---- PYPOWER DC power flow ----\n    runpf = get_function(\"pypower.runpf\")\n    case_pp = _load_case(case_path)\n    ppopt = _load_ppopt(dc_options_path)\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n\n    # ---- PyPSA import + linear power flow ----\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    n = pypsa.Network(empty_network_path)\n    case_pypsa = _load_case(case_path)\n    import_ppc(n, case_pypsa)\n    lpf(n)\n\n    # ---- Compare ----\n    # Bus angles: PYPOWER in degrees -> radians; align by bus number.\n    pp_angles = _pypower_bus_angles(results)\n    psa_angles = _pypsa_bus_angles(n)\n    max_bus_angle_diff = _max_abs_diff(pp_angles, psa_angles)\n\n    # Branch active flows: align by (bus0, bus1) identity and orientation.\n    pp_flows = _pypower_branch_flows(results)\n    psa_flows = _pypsa_branch_flows(n)\n    max_branch_flow_diff = _max_abs_diff(pp_flows, psa_flows)\n\n    within_tolerance = (\n        max_bus_angle_diff <= max_bus_angle_tol\n        and max_branch_flow_diff <= max_branch_flow_tol\n    )\n\n    return {\n        \"comparison\": {\n            \"max_bus_angle_difference_rad\": float(max_bus_angle_diff),\n            \"max_branch_active_flow_difference_MW\": float(max_branch_flow_diff),\n            \"within_tolerance\": bool(within_tolerance),\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "ab6d7437f814f0240b50adf97621e5356a9465812be86ae45642c0bb35d113fb"
+  },
+  "resumed_from": "372a5fe148164ef8944a824320c3168c",
+  "agent_failure_reason": "agent tool budget exhausted",
+  "final_feedback": [
+    "regression: 0 of 2 private alternate-input cases passed",
+    "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+    "Traceback (most recent call last):\n  File \"workflow.py\", line 121, in workflow\n    results, success = runpf(casedata=case_pp, ppopt=ppopt, fname=\"\", solvedcase=\"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+  ],
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "angle_difference_value": false,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 519.01,
+    "repairs": 6,
+    "executions": 3,
+    "usage": {
+      "requests": 32,
+      "input_tokens": 430716,
+      "output_tokens": 6961,
+      "tool_calls": 101
+    }
+  }
+}

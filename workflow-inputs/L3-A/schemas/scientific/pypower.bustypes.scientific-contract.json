@@ -1,0 +1,92 @@
+{
+  "units_and_base": {
+    "/inputs/bus": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/inputs/gen": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/bus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/gen": {
+      "ordering": "bus references internal_zero_based"
+    },
+    "/outputs/ref": {
+      "ordering": "internal_zero_based"
+    },
+    "/outputs/pv": {
+      "ordering": "internal_zero_based"
+    },
+    "/outputs/pq": {
+      "ordering": "internal_zero_based"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/bus": {
+      "meaning": "pypower_bus_table"
+    },
+    "/inputs/gen": {
+      "meaning": "pypower_generator_table"
+    },
+    "/outputs/ref": {
+      "meaning": "ref_bus_indices"
+    },
+    "/outputs/pv": {
+      "meaning": "pv_bus_indices"
+    },
+    "/outputs/pq": {
+      "meaning": "pq_bus_indices"
+    }
+  },
+  "dimensions": {
+    "/inputs/bus": [
+      "nb",
+      ">=13"
+    ],
+    "/inputs/gen": [
+      "ng",
+      ">=21"
+    ],
+    "/outputs/ref": [
+      "ref_count"
+    ],
+    "/outputs/pv": [
+      "pv_count"
+    ],
+    "/outputs/pq": [
+      "pq_count"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/outputs/ref": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/outputs/pv": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/outputs/pq": {
+        "unique": true,
+        "minimum": 0
+      }
+    },
+    "before": [
+      "internal numbering; at least one usable reference or PV generator"
+    ],
+    "after": [
+      "disjoint reference/PV/PQ sets; outputs compatible with solver bus order"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

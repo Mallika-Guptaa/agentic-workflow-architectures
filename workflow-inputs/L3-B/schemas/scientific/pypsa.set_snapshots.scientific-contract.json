@@ -1,0 +1,58 @@
+{
+  "units_and_base": {
+    "/inputs/default_snapshot_weightings": {
+      "unit": "1"
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/snapshots": {
+      "ordering": "Each symbolic axis must carry matching bus/branch/generator/snapshot labels, not merely equal length."
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/network": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/inputs/snapshots": {
+      "meaning": "snapshot_labels"
+    },
+    "/inputs/snapshot_kind": {
+      "meaning": "Adapter-only conversion selector."
+    },
+    "/inputs/default_snapshot_weightings": {
+      "meaning": "snapshot_weight"
+    },
+    "/inputs/weightings_from_timedelta": {
+      "meaning": "Only valid with datetime snapshots."
+    },
+    "/outputs/network_out": {
+      "meaning": "PyPSANetworkNetCDF"
+    }
+  },
+  "dimensions": {
+    "/inputs/snapshots": [
+      "ns"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/default_snapshot_weightings": {
+        "minimum_exclusive": 0
+      }
+    },
+    "before": [
+      "snapshots unique and nonempty; datetime labels strictly increasing when timedelta weights requested"
+    ],
+    "after": [
+      "network snapshots and dynamic-table axes match requested order"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Catalog-pinned PyPSA network artifact; component references and snapshot axes internally consistent.",
+      "Snapshot replacement/reindexing policy is explicit; dynamic data must align afterward."
+    ],
+    "handling": "Load an independent network copy; expose the resulting network explicitly. Do not mutate shared input artifacts.",
+    "changes": "Snapshot index, weights and dynamic-table alignment."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "run_id": "34dfc7c745f449d4b0378168aa5c33e9",
+  "architecture": "B1",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": null,
+  "events": [
+    {
+      "stage": "compose",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 4.33,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "7eb59c5fcda0696e51065c9a176ab2f42198f63e71f0c59827845c2f06ab0d1a",
+      "source": "from functions import get_function\nimport json\nimport numpy as np\nimport pypsa\n\n\ndef _load(entry):\n    if isinstance(entry, dict) and entry.get(\"class\") == \"File\":\n        if entry.get(\"format\", \"\").endswith(\"NetCDF\"):\n            return pypsa.Network(entry[\"path\"])\n        with open(entry[\"path\"]) as f:\n            raw = json.load(f)\n        return {k: (np.array(v, dtype=float) if isinstance(v, list) else v) for k, v in raw.items()}\n    return entry\n\n\ndef _field(value, name, order):\n    if isinstance(value, dict):\n        return value[name]\n    if isinstance(value, tuple):\n        return value[order.index(name)]\n    return getattr(value, name)\n\n\ndef workflow(inputs):\n    v = {}\n    loaded = {}\n    v[\"snapshots.return\"] = get_function(\"pypsa.set_snapshots\")(loaded.setdefault(\"network\", _load(inputs[\"network\"])), snapshots=loaded.setdefault(\"snapshots\", _load(inputs[\"snapshots\"])))\n    v[\"snapshots.self\"] = loaded.setdefault(\"network\", _load(inputs[\"network\"]))\n    v[\"topology.return\"] = get_function(\"pypsa.determine_network_topology\")(v[\"snapshots.self\"])\n    v[\"topology.self\"] = v[\"snapshots.self\"]\n    v[\"solve.return\"] = get_function(\"pypsa.lpf\")(v[\"topology.return\"])\n    v[\"solve.self\"] = v[\"topology.return\"]\n    return {\"network\": v[\"solve.self\"]}\n"
+    }
+  ],
+  "provenance": {
+    "agent": null,
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": false,
+      "flow_limits_satisfied": false,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 3,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 8.6,
+    "repairs": 0,
+    "executions": 1,
+    "usage": null
+  }
+}

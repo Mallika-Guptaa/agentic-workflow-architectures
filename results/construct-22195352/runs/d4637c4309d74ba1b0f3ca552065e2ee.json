@@ -1,0 +1,126 @@
+{
+  "run_id": "d4637c4309d74ba1b0f3ca552065e2ee",
+  "architecture": "B4",
+  "task": "L2-A__case30__unit_kw",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 121.8,
+      "ok": false,
+      "feedback": [
+        "runtime error IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 89, in workflow\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\") or {})\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"workflow.py\", line 70, in _apply_unit_conversions\n    arr[:, col] = arr[:, col] * factor\n                  ~~~^^^^^^^^\nIndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 121.8,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 305.28,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 305.76,
+      "ok": false,
+      "feedback": [
+        "runtime error IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 88, in workflow\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\") or {})\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"workflow.py\", line 69, in _apply_unit_conversions\n    arr[:, col] = arr[:, col] * factor\n                  ~~~^^^^^^^^\nIndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 305.76,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 414.21,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 415.04,
+      "ok": false,
+      "feedback": [
+        "black-box: 2 of 3 independent output checks failed: reference_dc_angles, independent_dc_solution (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "89d8412a807beec70e97677fe581f27d4b94c744c43482028a047b6578ca6c92",
+      "source": "\"\"\"L2-A glue: assemble and solve an explicit DC power-flow calculation.\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n# unit conversion factors to the PYPOWER native units (MW / Mvar)\n_UNIT_TO_MW = {\n    \"mw\": 1.0,\n    \"kw\": 1e-3,\n    \"gw\": 1e3,\n    \"w\": 1e-6,\n    \"mvar\": 1.0,\n    \"kvar\": 1e-3,\n    \"gvar\": 1e3,\n    \"var\": 1e-6,\n}\n\n\ndef _unit_factor(unit):\n    if unit is None:\n        return 1.0\n    return _UNIT_TO_MW.get(str(unit).strip().lower(), 1.0)\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_case(path):\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef _apply_unit_conversions(ppc, input_units):\n    \"\"\"Convert declared non-native units to PYPOWER native MW/Mvar in place.\"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = str(dotted).split(\".\")\n        if len(parts) < 3:\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc or ppc[table] is None:\n            continue\n        factor = _unit_factor(unit)\n        if factor == 1.0:\n            continue\n        arr = ppc[table]\n        if isinstance(column, str) and column.isdigit():\n            col = int(column)\n        else:\n            col = column\n        arr[:, col] = arr[:, col] * factor\n    return ppc\n\n\ndef _as_1d_float(value):\n    arr = np.asarray(value, dtype=float)\n    return arr.reshape(-1)\n\n\ndef _as_1d_int(value):\n    arr = np.asarray(value)\n    return arr.astype(int).reshape(-1)\n\n\ndef workflow(inputs):\n    # ---- load and normalize the case -------------------------------------\n    case_entry = inputs[\"case\"]\n    case_path = case_entry[\"path\"] if isinstance(case_entry, dict) else case_entry\n    ppc = _load_case(case_path)\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\") or {})\n\n    # ---- node: index (ext2int) -------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- node: dc_matrices (makeBdc) -------------------------------------\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # ---- node: injections (makeSbus) -------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- node: bus_types (bustypes) --------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- assemble solve inputs -------------------------------------------\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (internal order)\n    Pbus = (np.real(Sbus) - _as_1d_float(Pbusinj)\n            - _as_1d_float(bus[:, GS]) / baseMVA)\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.deg2rad(_as_1d_float(bus[:, VA]))\n\n    ref = _as_1d_int(ref)\n    pv = _as_1d_int(pv)\n    pq = _as_1d_int(pq)\n\n    # ---- node: solve (dcpf) ----------------------------------------------\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).reshape(-1)}\n"
+    },
+    {
+      "sha256": "45d65cc1243903547c041bd7637b0321aa080a2f543d68d899998cb8d1319fcf",
+      "source": "\"\"\"L2-A glue: assemble and solve an explicit DC power-flow calculation.\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices (idx_bus)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n# unit conversion factors to the PYPOWER native units (MW / Mvar)\n_UNIT_TO_MW = {\n    \"mw\": 1.0,\n    \"kw\": 1e-3,\n    \"gw\": 1e3,\n    \"w\": 1e-6,\n    \"mvar\": 1.0,\n    \"kvar\": 1e-3,\n    \"gvar\": 1e3,\n    \"var\": 1e-6,\n}\n\n\ndef _unit_factor(unit):\n    if unit is None:\n        return 1.0\n    return _UNIT_TO_MW.get(str(unit).strip().lower(), 1.0)\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_case(path):\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef _apply_unit_conversions(ppc, input_units):\n    \"\"\"Convert declared non-native units to PYPOWER native MW/Mvar in place.\"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = str(dotted).split(\".\")\n        if len(parts) < 3:\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc or ppc[table] is None:\n            continue\n        factor = _unit_factor(unit)\n        if factor == 1.0:\n            continue\n        arr = ppc[table]\n        if isinstance(column, str) and column.isdigit():\n            col = int(column)\n        else:\n            col = column\n        arr[:, col] = arr[:, col] * factor\n    return ppc\n\n\ndef _as_1d_float(value):\n    arr = np.asarray(value, dtype=float)\n    return arr.reshape(-1)\n\n\ndef _as_1d_int(value):\n    arr = np.asarray(value)\n    return arr.astype(int).reshape(-1)\n\n\ndef workflow(inputs):\n    # ---- load and normalize the case -------------------------------------\n    case_entry = inputs[\"case\"]\n    case_path = case_entry[\"path\"] if isinstance(case_entry, dict) else case_entry\n    ppc = _load_case(case_path)\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\") or {})\n\n    # ---- node: index (ext2int) -------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- node: dc_matrices (makeBdc) -------------------------------------\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # ---- node: injections (makeSbus) -------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- node: bus_types (bustypes) --------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- assemble solve inputs -------------------------------------------\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (internal order)\n    Pbus = (np.real(Sbus) - _as_1d_float(Pbusinj)\n            - _as_1d_float(bus[:, GS]) / baseMVA)\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.deg2rad(_as_1d_float(bus[:, VA]))\n\n    ref = _as_1d_int(ref)\n    pv = _as_1d_int(pv)\n    pq = _as_1d_int(pq)\n\n    # ---- node: solve (dcpf) ----------------------------------------------\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).reshape(-1)}\n"
+    },
+    {
+      "sha256": "4e823a2f457e235ecbefeab219c7e30910eb358f3fda5672399a7ba135cbcf5f",
+      "source": "\"\"\"L2-A glue: assemble and solve an explicit DC power-flow calculation.\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices (idx_bus)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n# unit conversion factors to the PYPOWER native units (MW / Mvar)\n_UNIT_TO_MW = {\n    \"mw\": 1.0,\n    \"kw\": 1e-3,\n    \"gw\": 1e3,\n    \"w\": 1e-6,\n    \"mvar\": 1.0,\n    \"kvar\": 1e-3,\n    \"gvar\": 1e3,\n    \"var\": 1e-6,\n}\n\n\ndef _unit_factor(unit):\n    if unit is None:\n        return 1.0\n    return _UNIT_TO_MW.get(str(unit).strip().lower(), 1.0)\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_case(path):\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef _resolve_column(table, column):\n    \"\"\"Resolve a column spec (name or index) to an integer column index.\"\"\"\n    if isinstance(column, (int, np.integer)):\n        return int(column)\n    if isinstance(column, str):\n        text = column.strip()\n        if text.isdigit():\n            return int(text)\n        if table is not None and len(table) > 0:\n            header = table[0]\n            for idx, name in enumerate(header):\n                if str(name).strip().lower() == text.lower():\n                    return idx\n    return None\n\n\ndef _apply_unit_conversions(ppc, input_units):\n    \"\"\"Convert declared non-native units to PYPOWER native MW/Mvar in place.\"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = str(dotted).split(\".\")\n        if len(parts) < 3:\n            continue\n        table_name, column = parts[1], parts[2]\n        if table_name not in ppc or ppc[table_name] is None:\n            continue\n        factor = _unit_factor(unit)\n        if factor == 1.0:\n            continue\n        arr = ppc[table_name]\n        if arr.ndim != 2:\n            continue\n        col = _resolve_column(arr, column)\n        if col is None or col < 0 or col >= arr.shape[1]:\n            continue\n        arr[:, col] = arr[:, col] * factor\n    return ppc\n\n\ndef _as_1d_float(value):\n    arr = np.asarray(value, dtype=float)\n    return arr.reshape(-1)\n\n\ndef _as_1d_int(value):\n    arr = np.asarray(value)\n    return arr.astype(int).reshape(-1)\n\n\ndef workflow(inputs):\n    # ---- load and normalize the case -------------------------------------\n    case_entry = inputs[\"case\"]\n    case_path = case_entry[\"path\"] if isinstance(case_entry, dict) else case_entry\n    ppc = _load_case(case_path)\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\") or {})\n\n    # ---- node: index (ext2int) -------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- node: dc_matrices (makeBdc) -------------------------------------\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # ---- node: injections (makeSbus) -------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- node: bus_types (bustypes) --------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- assemble solve inputs -------------------------------------------\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (internal order)\n    Pbus = (np.real(Sbus) - _as_1d_float(Pbusinj)\n            - _as_1d_float(bus[:, GS]) / baseMVA)\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.deg2rad(_as_1d_float(bus[:, VA]))\n\n    ref = _as_1d_int(ref)\n    pv = _as_1d_int(pv)\n    pq = _as_1d_int(pq)\n\n    # ---- node: solve (dcpf) ----------------------------------------------\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).reshape(-1)}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "1560895199100291a6d98f201d07788189ff0d09c48eac92904c0c4bafd96d7c"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_dc_angles": false,
+      "independent_dc_solution": false,
+      "angle_vector_identity": true
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 415.87,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 304913,
+      "output_tokens": 5893,
+      "tool_calls": 44
+    }
+  }
+}

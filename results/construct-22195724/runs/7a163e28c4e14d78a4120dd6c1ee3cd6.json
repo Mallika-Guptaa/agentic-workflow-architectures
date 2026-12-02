@@ -1,0 +1,72 @@
+{
+  "run_id": "7a163e28c4e14d78a4120dd6c1ee3cd6",
+  "architecture": "B4",
+  "task": "L1-A__case118__clean",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 75.98,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "5df221d3024a3b1d3e9b51cd5268e36c349682362a0f651e8b7a462d85db863b",
+      "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int (index) -> pypower.makeYbus (admittance)\n  output: admittance_matrices (Ybus, Yf, Yt)\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER.\n_TABLE_KEYS = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON file and convert numerical tables to\n    float NumPy arrays (required before calling PYPOWER functions).\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLE_KEYS:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense_complex(matrix):\n    \"\"\"Convert a (possibly sparse) complex matrix to a dense 2-D complex\n    NumPy array.\"\"\"\n    if hasattr(matrix, \"toarray\"):\n        matrix = matrix.toarray()\n    return np.asarray(matrix, dtype=complex)\n\n\ndef workflow(inputs):\n    # --- input.case: PYPOWER external case file -------------------------\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- node \"index\": pypower.ext2int ----------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- node \"admittance\": pypower.makeYbus ----------------------------\n    # Connections: index.return.baseMVA -> admittance.baseMVA\n    #              index.return.bus     -> admittance.bus\n    #              index.return.branch  -> admittance.branch\n    makeYbus = get_function(\"pypower.makeYbus\")\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = np.asarray(ppc_int[\"bus\"], dtype=float)\n    branch = np.asarray(ppc_int[\"branch\"], dtype=float)\n\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # --- output.admittance_matrices -------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense_complex(Ybus),\n            \"Yf\": _to_dense_complex(Yf),\n            \"Yt\": _to_dense_complex(Yt),\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "b556a821155cdcdddf792021e722b1a88337a3b876e199b0bba5f407ad474a10"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": true,
+      "independent_bus_admittance": true,
+      "independent_branch_admittance": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 76.95,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 87686,
+      "output_tokens": 1046,
+      "tool_calls": 15
+    }
+  }
+}

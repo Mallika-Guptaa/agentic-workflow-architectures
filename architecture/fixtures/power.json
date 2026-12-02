@@ -1,0 +1,13 @@
+{
+  "values": [
+    1000,
+    2000
+  ],
+  "provenance": {
+    "kind": "synthetic_analytical_benchmark",
+    "source": "authored for this pilot",
+    "version": "1",
+    "observations": false,
+    "year": null
+  }
+}

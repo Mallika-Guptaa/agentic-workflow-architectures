@@ -1,0 +1,5 @@
+p = loads(data=data)
+m = kw_to_mw(wrong=p)
+demand = total(values=m)
+angles = dc_flow(values=m)
+result = power_summary(demand=demand, angles=angles)

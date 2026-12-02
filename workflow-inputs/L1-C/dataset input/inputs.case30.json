@@ -1,0 +1,12 @@
+{
+  "case": {
+    "class": "File",
+    "path": "dataset input/case30.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  },
+  "empty_network": {
+    "class": "File",
+    "path": "dataset input/empty-network.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  }
+}

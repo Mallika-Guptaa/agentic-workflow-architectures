@@ -1,0 +1,9 @@
+{
+  "source_url": "https://data.open-power-system-data.org/time_series/2020-10-06/time_series_60min_singleindex.csv",
+  "retrieved_utc": "2026-11-18T08:51:13.755700+00:00",
+  "consumed_bytes": 91585714,
+  "consumed_stream_sha256": "c47ab7ba748563c311c415ae7d37e5d79d37cfc86154cffabd332cba327883be",
+  "complete_source_consumed": false,
+  "saved_subset_sha256": "a3975060ea3b25938cce218b4c5bee95d005cf73c13f6c419e8b5f1a3000db41",
+  "selection": "first 24 UTC rows in 2019, all columns"
+}

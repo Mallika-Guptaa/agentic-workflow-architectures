@@ -1,0 +1,152 @@
+{
+  "run_id": "ad52d7a2fbb54ca8b9f9f1a30e96d4b4",
+  "architecture": "B5",
+  "task": "L2-B__case118__unit_kw",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.PD is declared in kW but PYPOWER bus[:, PD] must be in MW; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.QD is declared in kvar but PYPOWER bus[:, QD] must be in Mvar; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 87.78,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 88.64,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 84, in workflow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, solver_options)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 88.64,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 184.02,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 184.03,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 184.86,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_voltages, independent_power_balance, voltage_setpoints_and_reference (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 184.86,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 284.23,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 284.24,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 285.12,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_voltages, independent_power_balance, voltage_setpoints_and_reference (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "5bab3eb73815e8f6e6f58741df4d33ef158c320a29c034ac45a1be6e2826459b",
+      "source": "\"\"\"Glue code for workflow L2-B: assemble and solve an explicit AC power flow.\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from schemas/pypower-columns.json)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nVM = 7\nVA = 8\n\nGEN_BUS = 0\nVG = 5\nGEN_STATUS = 7\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(table):\n    return np.array(table, dtype=float)\n\n\ndef workflow(inputs):\n    # ---- Load inputs -------------------------------------------------------\n    case = _load_json(inputs[\"case\"][\"path\"])\n    solver_options = _load_json(inputs[\"solver_options\"][\"path\"])\n\n    # Convert numerical tables to float NumPy arrays (PPC_external format)\n    ppc = dict(case)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_float_array(ppc[key])\n\n    # ---- Unit conversions (input_units) ------------------------------------\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] * 0.001  # kW -> MW\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] * 0.001  # kvar -> Mvar\n\n    # ---- Node: index (ext2int) ---------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- Node: admittance (makeYbus) ---------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # ---- Node: injections (makeSbus) ---------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- Node: bus_types (bustypes) ----------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- Build V0 ----------------------------------------------------------\n    # Complex V0 from bus VM (pu) and VA (degrees -> radians); apply in-service\n    # generator voltage setpoints (VG) at their buses.\n    nb = bus.shape[0]\n    V0 = bus[:, VM].astype(float) * np.exp(\n        1j * (bus[:, VA].astype(float) * math.pi / 180.0)\n    )\n    on = np.where(gen[:, GEN_STATUS] > 0)[0]\n    for k in range(len(on)):\n        g = on[k]\n        V0[int(gen[g, GEN_BUS])] = float(gen[g, VG])\n\n    # ---- Node: solve (newtonpf) --------------------------------------------\n    newtonpf = get_function(\"pypower.newtonpf\")\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, solver_options)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations),\n    }\n"
+    },
+    {
+      "sha256": "ff06d7369c50f3fd667d8c1274785b2387d9c9b2d847f55298b3eeacbd434847",
+      "source": "\"\"\"Glue code for workflow L2-B: assemble and solve an explicit AC power flow.\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from schemas/pypower-columns.json)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nVM = 7\nVA = 8\n\nGEN_BUS = 0\nVG = 5\nGEN_STATUS = 7\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(table):\n    return np.array(table, dtype=float)\n\n\ndef _build_ppopt(solver_options):\n    \"\"\"Merge the transport solver-options subset with the upstream PYPOWER\n    defaults so that newtonpf receives a complete options dict.\n\n    The solver_options file is a *selected subset* (per the options schema)\n    and does not carry every key newtonpf reads (e.g. PF_LIN_SOLVER_NR).\n    We therefore start from the upstream default options and overlay only the\n    keys the file actually provides.\n    \"\"\"\n    from pypower.ppoption import ppoption\n    ppopt = dict(ppoption())\n    if isinstance(solver_options, dict):\n        for key, value in solver_options.items():\n            ppopt[key] = value\n    return ppopt\n\n\ndef workflow(inputs):\n    # ---- Load inputs -------------------------------------------------------\n    case = _load_json(inputs[\"case\"][\"path\"])\n    solver_options = _load_json(inputs[\"solver_options\"][\"path\"])\n\n    # Convert numerical tables to float NumPy arrays (PPC_external format)\n    ppc = dict(case)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_float_array(ppc[key])\n\n    # ---- Unit conversions (input_units) ------------------------------------\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] * 0.001  # kW -> MW\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] * 0.001  # kvar -> Mvar\n\n    # ---- Node: index (ext2int) ---------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- Node: admittance (makeYbus) ---------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # ---- Node: injections (makeSbus) ---------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- Node: bus_types (bustypes) ----------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- Build V0 ----------------------------------------------------------\n    # Complex V0 from bus VM (pu) and VA (degrees -> radians); apply in-service\n    # generator voltage setpoints (VG) at their buses.\n    nb = bus.shape[0]\n    V0 = bus[:, VM].astype(float) * np.exp(\n        1j * (bus[:, VA].astype(float) * math.pi / 180.0)\n    )\n    on = np.where(gen[:, GEN_STATUS] > 0)[0]\n    for k in range(len(on)):\n        g = on[k]\n        V0[int(gen[g, GEN_BUS])] = float(gen[g, VG])\n\n    # ---- Node: solve (newtonpf) --------------------------------------------\n    newtonpf = get_function(\"pypower.newtonpf\")\n    ppopt = _build_ppopt(solver_options)\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations),\n    }\n"
+    },
+    {
+      "sha256": "ff06d7369c50f3fd667d8c1274785b2387d9c9b2d847f55298b3eeacbd434847",
+      "source": "\"\"\"Glue code for workflow L2-B: assemble and solve an explicit AC power flow.\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from schemas/pypower-columns.json)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nVM = 7\nVA = 8\n\nGEN_BUS = 0\nVG = 5\nGEN_STATUS = 7\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(table):\n    return np.array(table, dtype=float)\n\n\ndef _build_ppopt(solver_options):\n    \"\"\"Merge the transport solver-options subset with the upstream PYPOWER\n    defaults so that newtonpf receives a complete options dict.\n\n    The solver_options file is a *selected subset* (per the options schema)\n    and does not carry every key newtonpf reads (e.g. PF_LIN_SOLVER_NR).\n    We therefore start from the upstream default options and overlay only the\n    keys the file actually provides.\n    \"\"\"\n    from pypower.ppoption import ppoption\n    ppopt = dict(ppoption())\n    if isinstance(solver_options, dict):\n        for key, value in solver_options.items():\n            ppopt[key] = value\n    return ppopt\n\n\ndef workflow(inputs):\n    # ---- Load inputs -------------------------------------------------------\n    case = _load_json(inputs[\"case\"][\"path\"])\n    solver_options = _load_json(inputs[\"solver_options\"][\"path\"])\n\n    # Convert numerical tables to float NumPy arrays (PPC_external format)\n    ppc = dict(case)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_float_array(ppc[key])\n\n    # ---- Unit conversions (input_units) ------------------------------------\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] * 0.001  # kW -> MW\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] * 0.001  # kvar -> Mvar\n\n    # ---- Node: index (ext2int) ---------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- Node: admittance (makeYbus) ---------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # ---- Node: injections (makeSbus) ---------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # ---- Node: bus_types (bustypes) ----------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # ---- Build V0 ----------------------------------------------------------\n    # Complex V0 from bus VM (pu) and VA (degrees -> radians); apply in-service\n    # generator voltage setpoints (VG) at their buses.\n    nb = bus.shape[0]\n    V0 = bus[:, VM].astype(float) * np.exp(\n        1j * (bus[:, VA].astype(float) * math.pi / 180.0)\n    )\n    on = np.where(gen[:, GEN_STATUS] > 0)[0]\n    for k in range(len(on)):\n        g = on[k]\n        V0[int(gen[g, GEN_BUS])] = float(gen[g, VG])\n\n    # ---- Node: solve (newtonpf) --------------------------------------------\n    newtonpf = get_function(\"pypower.newtonpf\")\n    ppopt = _build_ppopt(solver_options)\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations),\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "2844d7dd748eb2f04c4726b47586e5c8115dc080d7bda625be30f55fed7309f4"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 286.02,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 326987,
+      "output_tokens": 4229,
+      "tool_calls": 46
+    }
+  }
+}

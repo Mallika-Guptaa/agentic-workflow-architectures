@@ -1,0 +1,84 @@
+{
+  "run_id": "a411a8f824d04267a73189a3beb87e3d",
+  "architecture": "P",
+  "task": "L1-C__case118__clean",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 29.97,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 34.17,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "b94701b8d2ed0ff69dee58018a6ef3b1c21518ef8d48227b6223fcb794c84043",
+      "source": "\"\"\"Workflow L1-C: Import a PYPOWER network into PyPSA and solve it (linear).\"\"\"\n\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER PPC v2 numerical tables that must be float NumPy arrays.\n_PPC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER PPC JSON file, converting numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in _PPC_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.asarray(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Load the PYPOWER case (JSON) with numerical tables as float arrays.\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n\n    # Load an independent copy of the empty target network.\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # import: ppc -> network (modifies the network in place)\n    import_fn(network, ppc)\n\n    # linear_flow: run linear power flow on the imported network\n    lpf_fn(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "0c068f1f5c45ef4bad465cb6018d427a83f0fead75517c55224f4c534327dfb0"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 38.35,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 5,
+      "input_tokens": 33961,
+      "output_tokens": 462,
+      "tool_calls": 5
+    }
+  }
+}

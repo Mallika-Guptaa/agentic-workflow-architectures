@@ -1,0 +1,17 @@
+{
+  "network": {
+    "class": "File",
+    "location": "inputs/network.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "snapshots": [
+    "t0"
+  ],
+  "load_name": "added_load",
+  "load_attributes": {
+    "component": "Load",
+    "bus": "b",
+    "p_set": 0.2,
+    "q_set": 0
+  }
+}

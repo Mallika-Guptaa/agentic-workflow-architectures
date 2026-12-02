@@ -1,0 +1,148 @@
+{
+  "format_version": 2,
+  "sources": {
+    "PYPOWER": {
+      "url": "https://github.com/rwl/PYPOWER",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "tag": null,
+      "upstream_changes": 0
+    }
+  },
+  "functions": [
+    {
+      "id": "pypower.ext2int",
+      "repository": "PYPOWER",
+      "module": "pypower.ext2int",
+      "attribute": "ext2int",
+      "signature": "(ppc, val_or_field=None, ordering=None, dim=0)",
+      "source_path": "pypower/ext2int.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 30,
+      "end_line": 215,
+      "source_sha256": "9bf1927e2c1ea9c6f498db9b5b7e777635b325668331d27ad6d56e0f247ce5fc",
+      "function_sha256": "44b33033c8465e92ccefafd49040898c7e00e34e3bc6747efa990c06135426dc",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/ext2int.py#L30",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "dictionary_only",
+        "scope": "Only ext2int(ppc); value/field overloads excluded.",
+        "argument_mapping": {},
+        "python_return": "Returns converted case and order metadata; dictionary overload copies input.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.ext2int.cwl",
+      "scientific_contract": "schemas/scientific/pypower.ext2int.scientific-contract.json"
+    },
+    {
+      "id": "pypower.makeBdc",
+      "repository": "PYPOWER",
+      "module": "pypower.makeBdc",
+      "attribute": "makeBdc",
+      "signature": "(baseMVA, bus, branch)",
+      "source_path": "pypower/makeBdc.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 17,
+      "end_line": 77,
+      "source_sha256": "80aa357c0e5df778230b9643b356085420f89afdfcd491420fd047c5248dcd59",
+      "function_sha256": "1bdb6df9740334462151f93ccbb12ea48406e29f93cbf09b509819dce6105c78",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/makeBdc.py#L17",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "internal_matrices",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {},
+        "python_return": "Returns Bbus, Bf, Pbusinj, Pfinj.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.makeBdc.cwl",
+      "scientific_contract": "schemas/scientific/pypower.makeBdc.scientific-contract.json"
+    },
+    {
+      "id": "pypower.makeSbus",
+      "repository": "PYPOWER",
+      "module": "pypower.makeSbus",
+      "attribute": "makeSbus",
+      "signature": "(baseMVA, bus, gen)",
+      "source_path": "pypower/makeSbus.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 15,
+      "end_line": 39,
+      "source_sha256": "26e2b4f79a91359a24c9dbebc9241ddaebf2efa07d5d74bb7276d5f6125e609f",
+      "function_sha256": "ca38290f5fd70a8a7eb323e57481db11b03f6ca52040cf5dc2a89f7c1153cd6a",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/makeSbus.py#L15",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "net_bus_injection",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {},
+        "python_return": "Returns complex array.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.makeSbus.cwl",
+      "scientific_contract": "schemas/scientific/pypower.makeSbus.scientific-contract.json"
+    },
+    {
+      "id": "pypower.bustypes",
+      "repository": "PYPOWER",
+      "module": "pypower.bustypes",
+      "attribute": "bustypes",
+      "signature": "(bus, gen)",
+      "source_path": "pypower/bustypes.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 16,
+      "end_line": 50,
+      "source_sha256": "201f7cbc2c0d97acb9ef099054a70ff97b8e002747d4c839aec5c861cc2a7b82",
+      "function_sha256": "31cc5b3c606ece3507e8dcd92506fa4e8e3a47d7afe028e81ead221cefeb6559",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/bustypes.py#L16",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "bus_classification",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {},
+        "python_return": "Returns ref, pv, pq arrays.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.bustypes.cwl",
+      "scientific_contract": "schemas/scientific/pypower.bustypes.scientific-contract.json"
+    },
+    {
+      "id": "pypower.dcpf",
+      "repository": "PYPOWER",
+      "module": "pypower.dcpf",
+      "attribute": "dcpf",
+      "signature": "(B, Pbus, Va0, ref, pv, pq)",
+      "source_path": "pypower/dcpf.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 13,
+      "end_line": 36,
+      "source_sha256": "aa936258831f37d4ad927f89b243616bd0eca57a056f265e43c9d2e3bcc38358",
+      "function_sha256": "b526c1dae4d0072e6719bdc3985591c338eb3d8a4fbc255d96ba7e994d2b386e",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/dcpf.py#L13",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "dc_angles",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {},
+        "python_return": "Returns voltage-angle array.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.dcpf.cwl",
+      "scientific_contract": "schemas/scientific/pypower.dcpf.scientific-contract.json"
+    }
+  ]
+}

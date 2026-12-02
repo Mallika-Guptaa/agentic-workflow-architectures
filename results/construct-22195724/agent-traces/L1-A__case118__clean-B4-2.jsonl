@@ -1,0 +1,26 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 225, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/makeYbus.py"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "def get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 220, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/ext2int.py"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 192, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "search", "argument": "baseMVA"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 221, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/payloads/pypower-case.schema.json"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "case118"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 201, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "dataset input/README.md"}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "search", "argument": "\"bus\""}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 265, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "inspect", "argument": "schemas/cwl/pypower.makeYbus.cwl"}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "inspect", "argument": "schemas/scientific/pypower.makeYbus.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 263, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "inspect", "argument": "schemas/cwl/pypower.ext2int.cwl"}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "inspect", "argument": "schemas/scientific/pypower.ext2int.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 2175, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<2090 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "5df221d3024a3b1d3e9b51cd5268e36c349682362a0f651e8b7a462d85db863b", "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int (index) -> pypower.makeYbus (admittance)\n  output: admittance_matrices (Ybus, Yf, Yt)\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER.\n_TABLE_KEYS = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON file and convert numerical tables to\n    float NumPy arrays (required before calling PYPOWER functions).\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLE_KEYS:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense_complex(matrix):\n    \"\"\"Convert a (possibly sparse) complex matrix to a dense 2-D complex\n    NumPy array.\"\"\"\n    if hasattr(matrix, \"toarray\"):\n        matrix = matrix.toarray()\n    return np.asarray(matrix, dtype=complex)\n\n\ndef workflow(inputs):\n    # --- input.case: PYPOWER external case file -------------------------\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- node \"index\": pypower.ext2int ----------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- node \"admittance\": pypower.makeYbus ----------------------------\n    # Connections: index.return.baseMVA -> admittance.baseMVA\n    #              index.return.bus     -> admittance.bus\n    #              index.return.branch  -> admittance.branch\n    makeYbus = get_function(\"pypower.makeYbus\")\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = np.asarray(ppc_int[\"bus\"], dtype=float)\n    branch = np.asarray(ppc_int[\"branch\"], dtype=float)\n\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # --- output.admittance_matrices -------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense_complex(Ybus),\n            \"Yf\": _to_dense_complex(Yf),\n            \"Yt\": _to_dense_complex(Yt),\n        }\n    }\n"}

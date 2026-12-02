@@ -1,0 +1,86 @@
+{
+  "run_id": "a1a3b5556b7347f09c5481af4a0a9795",
+  "architecture": "B4",
+  "task": "L2-B__case118__clean",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 94.37,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'pypower.ppoption'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    ppopt = _build_ppopt(solver_options)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"workflow.py\", line 58, in _build_ppopt\n    ppopt = get_function(\"pypower.ppoption\")()\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/nfs/hpc/share/guptamal/hpc-workflow-experiment/workflow-inputs/L2-B/functions.py\", line 16, in get_function\n    if record is None:raise KeyError(identifier)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyError: 'pypower.ppoption'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 94.37,
+      "attempt": 1
+    },
+    {
+      "stage": "agent_failure",
+      "t": 379.09,
+      "reason": "output token budget exhausted"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "399c6f31f6bd365ef6e03a7e7b09fbeb7623451f490443a1ad934d4b5f64e74e",
+      "source": "import json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nBS = 5\nVM = 7\nVA = 8\n\nGEN_BUS = 0\nPG = 1\nQG = 2\nVG = 5\nGEN_STATUS = 7\n\nREF = 3\nPV = 2\nPQ = 1\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(x):\n    return np.array(x, dtype=float)\n\n\ndef _build_ppc(case):\n    ppc = {}\n    ppc[\"version\"] = case.get(\"version\", \"2\")\n    ppc[\"baseMVA\"] = float(case[\"baseMVA\"])\n    ppc[\"bus\"] = _to_float_array(case[\"bus\"])\n    ppc[\"gen\"] = _to_float_array(case[\"gen\"])\n    ppc[\"branch\"] = _to_float_array(case[\"branch\"])\n    if \"gencost\" in case and case[\"gencost\"] is not None:\n        ppc[\"gencost\"] = _to_float_array(case[\"gencost\"])\n    if \"areas\" in case and case[\"areas\"] is not None:\n        ppc[\"areas\"] = _to_float_array(case[\"areas\"])\n    if \"order\" in case and case[\"order\"] is not None:\n        ppc[\"order\"] = copy.deepcopy(case[\"order\"])\n    return ppc\n\n\ndef _build_ppopt(solver_options):\n    # Start from the upstream default options, then overlay the supplied\n    # (transport-subset) options on top.\n    ppopt = get_function(\"pypower.ppoption\")()\n    if solver_options:\n        for key, value in solver_options.items():\n            ppopt[key] = value\n    return ppopt\n\n\ndef workflow(inputs):\n    # ---- load inputs -------------------------------------------------------\n    case = _load_json(inputs[\"case\"][\"path\"])\n    solver_options = _load_json(inputs[\"solver_options\"][\"path\"])\n\n    ppc = _build_ppc(case)\n\n    # ---- node: index (ext2int) --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # ---- node: admittance (makeYbus) --------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # ---- node: injections (makeSbus) --------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # ---- node: bus_types (bustypes) ---------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref, dtype=int)\n    pv = np.asarray(pv, dtype=int)\n    pq = np.asarray(pq, dtype=int)\n\n    # ---- build V0 ----------------------------------------------------------\n    # Complex initial voltages from bus VM (pu) and VA (degrees -> radians).\n    nb = bus.shape[0]\n    Vm = bus[:, VM].astype(float)\n    Va = np.deg2rad(bus[:, VA].astype(float))\n    V0 = Vm * np.exp(1j * Va)\n\n    # Apply in-service generator voltage setpoints (VG) at their buses.\n    on = np.where(gen[:, GEN_STATUS] > 0)[0]\n    for k in range(len(on)):\n        g = on[k]\n        b = int(gen[g, GEN_BUS])\n        V0[b] = float(gen[g, VG]) * np.exp(1j * Va[b])\n\n    # ---- node: solve (newtonpf) -------------------------------------------\n    newtonpf = get_function(\"pypower.newtonpf\")\n    ppopt = _build_ppopt(solver_options)\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations),\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "1d62671473e156e2f62f2d1404a60fe98d0f4c183be6a9e3f5f450faf07be619"
+  },
+  "agent_failure_reason": "output token budget exhausted",
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 379.91,
+    "repairs": 1,
+    "executions": 1,
+    "usage": {
+      "requests": 14,
+      "input_tokens": 175160,
+      "output_tokens": 1763,
+      "tool_calls": 25
+    }
+  }
+}

@@ -1,0 +1,26 @@
+test_downloaded_checksums (test_data.DataTests.test_downloaded_checksums) ... ok
+test_provenance_types_differ (test_data.DataTests.test_provenance_types_differ) ... ok
+test_quality_flag_and_missing_exclusion (test_data.DataTests.test_quality_flag_and_missing_exclusion) ... ok
+test_reextract_frozen_rows (test_data.DataTests.test_reextract_frozen_rows) ... ok
+test_individually_tested_functions (test_pilot.FunctionTests.test_individually_tested_functions) ... ok
+test_all_applicable_faults (test_pilot.PilotTests.test_all_applicable_faults) ... ok
+test_exact_failure_repair_order (test_pilot.PilotTests.test_exact_failure_repair_order) ... ok
+test_generated_connector (test_pilot.PilotTests.test_generated_connector) ... ok
+test_immutable_files_and_evidence (test_pilot.PilotTests.test_immutable_files_and_evidence) ... ok
+test_live_adapter_mock (test_pilot.PilotTests.test_live_adapter_mock) ... ok
+test_memory_rejects_plausible_but_wrong_candidate (test_pilot.PilotTests.test_memory_rejects_plausible_but_wrong_candidate) ... ok
+test_memory_revalidation_and_version_invalidation (test_pilot.PilotTests.test_memory_revalidation_and_version_invalidation) ... ok
+test_memory_tampering (test_pilot.PilotTests.test_memory_tampering) ... ok
+test_no_regression_after_success_or_initial_static_repair (test_pilot.PilotTests.test_no_regression_after_success_or_initial_static_repair) ... ok
+test_private_repository_boundaries (test_pilot.PilotTests.test_private_repository_boundaries) ... ok
+test_regression_failure_prevents_rerun (test_pilot.PilotTests.test_regression_failure_prevents_rerun) ... ok
+test_reject_arbitrary_execution (test_pilot.PilotTests.test_reject_arbitrary_execution) ... ok
+test_retry_exhaustion (test_pilot.PilotTests.test_retry_exhaustion) ... ok
+test_semantic_connector_forbidden (test_pilot.PilotTests.test_semantic_connector_forbidden) ... ok
+test_six_structures_execute (test_pilot.PilotTests.test_six_structures_execute) ... ok
+test_zero_repairs (test_pilot.PilotTests.test_zero_repairs) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.106s
+
+OK

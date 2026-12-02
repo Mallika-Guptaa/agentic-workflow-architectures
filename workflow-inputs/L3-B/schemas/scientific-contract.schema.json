@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minimal companion scientific contract",
+  "type": "object",
+  "properties": {
+    "units_and_base": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/(inputs|outputs|requirements)/"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "unit"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "identity_and_ordering": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/(inputs|outputs|requirements)/"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "ordering"
+        ],
+        "properties": {
+          "ordering": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "meaning_and_sign": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/(inputs|outputs|requirements)/"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "meaning"
+        ],
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sign": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/(inputs|outputs|requirements)/"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      }
+    },
+    "scientific_conditions": {
+      "type": "object",
+      "required": [
+        "ports",
+        "before",
+        "after"
+      ],
+      "properties": {
+        "ports": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^/(inputs|outputs|requirements)/"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "fixed": {},
+              "minimum": {
+                "type": "number"
+              },
+              "maximum": {
+                "type": "number"
+              },
+              "minimum_exclusive": {
+                "type": "number"
+              },
+              "unique": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "required_network_state": {
+      "type": "object",
+      "required": [
+        "requires"
+      ],
+      "properties": {
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "handling": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "units_and_base",
+    "identity_and_ordering",
+    "meaning_and_sign",
+    "dimensions",
+    "scientific_conditions",
+    "required_network_state"
+  ]
+}

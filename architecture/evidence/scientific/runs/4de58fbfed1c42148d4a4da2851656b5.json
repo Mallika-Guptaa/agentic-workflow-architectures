@@ -1,0 +1,212 @@
+{
+  "run_id": "4de58fbfed1c42148d4a4da2851656b5",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "2eb5cc5cc30708a7950fcb85db66706456abaa118c0b59936b67d58853d8c0a7",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "535be603efd4d0234cc0f073ffaabfa58e10896de4efb683c1a29b971f639ad1",
+      "agent.py": "f2d6e8898a4abe186d6e3c0461ee73259d9de2421946d3782c4529ea54441672",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "bc649ee71ea9a3331d5ddffe2f06001bcfe6472289acb0db1f524c5f197524ea",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "dependencies": {
+      "pandapower": "3.5.6",
+      "simbench": "1.6.3",
+      "MetPy": "1.7.1",
+      "xclim": "0.62.0",
+      "numpy": "2.4.6",
+      "pandas": "2.3.3",
+      "xarray": "2026.9.0",
+      "pint": "0.26.2"
+    },
+    "spec": {
+      "id": "climate_linear",
+      "domain": "climate",
+      "structure": "linear",
+      "input": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      },
+      "output": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature"
+      },
+      "required_calls": [
+        "mean_temperature",
+        "temperatures",
+        "to_kelvin"
+      ],
+      "max_iterations": 8,
+      "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K.",
+      "backend": "scientific",
+      "data_provenance": {
+        "kind": "station_observations",
+        "source": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/",
+        "year": 2019,
+        "source_sha256": "0777a13d57df45c836777abc22316ad58d2953296664b0423c71ca56c372bc6a",
+        "retrieved_or_frozen_utc": "2026-11-18T08:51:52.442886+00:00",
+        "extraction_version": "1",
+        "row_count": 730
+      },
+      "selected_rows": [
+        {
+          "date": "2019-01-01",
+          "station": "USW00094728",
+          "element": "TMAX",
+          "value": 14.4,
+          "units": "degC",
+          "measurement_flag": " ",
+          "quality_flag": " ",
+          "source_flag": "W"
+        },
+        {
+          "date": "2019-01-02",
+          "station": "USW00094728",
+          "element": "TMAX",
+          "value": 4.4,
+          "units": "degC",
+          "measurement_flag": " ",
+          "quality_flag": " ",
+          "source_flag": "W"
+        },
+        {
+          "date": "2019-01-03",
+          "station": "USW00094728",
+          "element": "TMAX",
+          "value": 6.7,
+          "units": "degC",
+          "measurement_flag": " ",
+          "quality_flag": " ",
+          "source_flag": "W"
+        }
+      ]
+    },
+    "fixture_hash": "2227d0439264ff51795db54fe4727e4d31bff78beed2a91bd3269b70e06b57ed",
+    "python": "3.12.16"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "k",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "k"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": 281.6499999999999,
+      "trace": [
+        {
+          "call": "temperatures",
+          "arguments": {
+            "data": [
+              14.4,
+              4.4,
+              6.7
+            ]
+          },
+          "output": [
+            14.4,
+            4.4,
+            6.7
+          ]
+        },
+        {
+          "call": "to_kelvin",
+          "arguments": {
+            "values": [
+              14.4,
+              4.4,
+              6.7
+            ]
+          },
+          "output": [
+            287.54999999999995,
+            277.54999999999995,
+            279.84999999999997
+          ]
+        },
+        {
+          "call": "mean_temperature",
+          "arguments": {
+            "values": [
+              287.54999999999995,
+              277.54999999999995,
+              279.84999999999997
+            ]
+          },
+          "output": 281.6499999999999
+        }
+      ],
+      "iterations": 0,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "dd95110a86f019acf34c1c47ef15a9600bb7210af843266ed99ae0dd4a6b916d",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "dd95110a86f019acf34c1c47ef15a9600bb7210af843266ed99ae0dd4a6b916d",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 0,
+    "executions": 1,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 0.005594041002041195,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

@@ -1,0 +1,44 @@
+{
+  "units_and_base": {
+    "/inputs/overwrite_zero_s_nom": {
+      "unit": "MVA"
+    }
+  },
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/network": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/inputs/ppc": {
+      "meaning": "PPC_external"
+    },
+    "/inputs/overwrite_zero_s_nom": {
+      "meaning": "replacement_rating"
+    },
+    "/outputs/network_out": {
+      "meaning": "PyPSANetworkNetCDF"
+    }
+  },
+  "dimensions": {},
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/overwrite_zero_s_nom": {
+        "minimum_exclusive": 0
+      }
+    },
+    "before": [
+      "empty target network; externally numbered v2 case; no unsupported status/cost/area semantics relied upon"
+    ],
+    "after": [
+      "bus/component identity, base conversion and supported electrical parameters checked"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Catalog-pinned PyPSA network artifact; component references and snapshot axes internally consistent.",
+      "Empty target network and externally numbered, explicitly supported PYPOWER v2 case."
+    ],
+    "handling": "Load an independent network copy; expose the resulting network explicitly. Do not mutate shared input artifacts.",
+    "changes": "Imported components and converted power-base representation."
+  }
+}

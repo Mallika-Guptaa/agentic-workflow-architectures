@@ -1,0 +1,13 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 202, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "function_code.txt"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 1262, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "edit", "argument": "<1177 chars>"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 4, "tools": [], "text": "DONE"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "DONE"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "9c38a13286e4864510c8942578e2b10142728db5b97bdea8a88644d8159af9be", "source": "\"\"\"Workflow L1-C: Import a PYPOWER network into PyPSA and solve it (linear).\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER PPC v2 numerical tables that must be float NumPy arrays.\n_PPC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER PPC JSON file, converting numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in _PPC_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.asarray(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Load the PYPOWER case (JSON) with numerical tables as float arrays.\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n\n    # Load an independent copy of the empty target network.\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # import: ppc -> network (modifies the network in place)\n    import_fn(network, ppc)\n\n    # linear_flow: run linear power flow on the imported network\n    lpf_fn(network)\n\n    return {\"network\": network}\n"}

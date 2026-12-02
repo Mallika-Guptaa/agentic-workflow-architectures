@@ -1,0 +1,75 @@
+{
+  "run_id": "9ef03fffffc04cda96a84dc6832eb35b",
+  "architecture": "B2",
+  "task": "L2-B__case118__clean",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 67.2,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 117, in workflow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "1a9ec27a03fa88e04cf8ec81a792cce25828c8228ec5c7f761d7e27303af7325",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(x):\n    \"\"\"Convert a JSON table (list of lists / list of numbers) to a float ndarray.\"\"\"\n    if x is None:\n        return np.array([])\n    arr = np.array(x, dtype=float)\n    return arr\n\n\ndef _build_ppc(case_data):\n    \"\"\"Build a PYPOWER case dict from the JSON case file.\"\"\"\n    ppc = {}\n    ppc[\"baseMVA\"] = float(case_data.get(\"baseMVA\", 100.0))\n\n    # bus\n    bus = case_data.get(\"bus\", [])\n    ppc[\"bus\"] = _to_float_array(bus)\n\n    # gen\n    gen = case_data.get(\"gen\", [])\n    ppc[\"gen\"] = _to_float_array(gen)\n\n    # branch\n    branch = case_data.get(\"branch\", [])\n    ppc[\"branch\"] = _to_float_array(branch)\n\n    # gencost (optional)\n    if \"gencost\" in case_data and case_data[\"gencost\"]:\n        ppc[\"gencost\"] = _to_float_array(case_data[\"gencost\"])\n\n    # areas (optional)\n    if \"areas\" in case_data and case_data[\"areas\"]:\n        ppc[\"areas\"] = _to_float_array(case_data[\"areas\"])\n\n    return ppc\n\n\ndef workflow(inputs):\n    # Load case file\n    case_path = inputs[\"case\"][\"path\"]\n    case_data = _load_json(case_path)\n    ppc = _build_ppc(case_data)\n\n    # Load solver options\n    solver_options_path = inputs[\"solver_options\"][\"path\"]\n    ppopt = _load_json(solver_options_path)\n\n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    newtonpf = get_function(\"pypower.newtonpf\")\n\n    # Step 1: ext2int - convert external to internal indexing\n    ppc_int = ext2int(ppc)\n\n    baseMVA = ppc_int[\"baseMVA\"]\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # Step 2: makeYbus - build bus admittance matrix\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # Step 3: makeSbus - build complex bus power injection vector\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # Step 4: bustypes - get reference, PV, and PQ bus index lists\n    ref, pv, pq = bustypes(bus, gen)\n\n    # Step 5: Build V0 (initial voltage vector)\n    # PYPOWER bus columns: BUS_I(0), BUS_TYPE(1), PD(2), QD(3), GS(4), BS(5),\n    #                      AREA(6), VM(7), VA(8), ...\n    # PYPOWER gen columns:  GEN_BUS(0), PG(1), QG(2), QMAX(3), QMIN(4),\n    #                       VG(5), MBASE(6), GEN_STATUS(7), ...\n    #\n    # V0: complex voltage vector\n    # - For ref and PV buses: use generator voltage setpoint (VG) and angle (VA from bus)\n    # - For PQ buses: use bus VM and VA\n    #\n    # The connection logic says: \"Build complex V0 from VM and degree-to-radian VA;\n    #  apply in-service generator voltage setpoints.\"\n\n    nb = bus.shape[0]\n    V0 = np.zeros(nb, dtype=complex)\n\n    # Initialize all buses with VM and VA (degrees -> radians)\n    VM = bus[:, 7]  # column 7 is VM\n    VA_deg = bus[:, 8]  # column 8 is VA in degrees\n    VA_rad = np.deg2rad(VA_deg)\n    V0 = VM * np.exp(1j * VA_rad)\n\n    # Apply in-service generator voltage setpoints for ref and PV buses\n    # For each in-service generator, set the voltage magnitude at its bus to VG\n    # (if the bus is ref or PV type)\n    for i in range(gen.shape[0]):\n        if gen[i, 7] > 0:  # GEN_STATUS > 0 (in-service)\n            gbus = int(gen[i, 0])  # GEN_BUS\n            VG = gen[i, 5]  # VG (voltage setpoint)\n            # Check if this bus is ref or PV\n            if gbus in ref or gbus in pv:\n                # Keep the angle from bus VA, set magnitude to VG\n                V0[gbus] = VG * np.exp(1j * VA_rad[gbus])\n\n    # Step 6: newtonpf - solve the power flow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations)\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "1d62671473e156e2f62f2d1404a60fe98d0f4c183be6a9e3f5f450faf07be619"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 70.64,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 7862,
+      "output_tokens": 1230,
+      "tool_calls": 0
+    }
+  }
+}

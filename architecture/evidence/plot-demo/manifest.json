@@ -1,0 +1,186 @@
+{
+  "cohort": "offline-plot-demo-v1",
+  "run_kind": "offline_scripted",
+  "runs": [
+    {
+      "report": "runs/5a9263d060e043cbbb8fdfb3a3086d4c.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/09dca4ccfd674a8992a01b54f6fd2f64.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/90a179244156430d90de4ac9dd7ab7f0.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/e0f89f01253d42bd8db68d1248f994a8.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/7e2ef662d29745c4988df81b9519a9e3.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/619e2a364d464e31b6916b0c6fde5d94.json",
+      "case_id": "climate_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/58cbf7baebc54fa19750c7f1d674b67d.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/b087526ab35548109fbff0b0fe0bec7f.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/603a4fcca0e446f1951666f951c14da0.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/7c7bb7c2e47447929f15d6ba89d7e296.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/b5b8396adf7a48d6803a7ad0eeb99b95.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/4b4e5fc1217244dcb092c3c9558aeeb0.json",
+      "case_id": "climate_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/e1b65de514364ce9b4e6a9d0c5828037.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c6067b4ad35d4d998eb818acc74f90f4.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/16024c433b954bdf92248f6f093a49be.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/b2e89dcd60b747f3988e6220a2e00cff.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/b70e0fddb91a4bc4b69974969b1be4f0.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/e1821e597124498c922be4aa844c5aa9.json",
+      "case_id": "climate_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/2e81060a5cd144e78d5c2b1ef294fa33.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c5ed2aac5f174dd2b777965ba891c8cb.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/44bef05c60f74d8bbfecc49e84be54c7.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/ca129a56432e411a8843a85123f72f3f.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/da492ec9228b484cbb20d6c02717fad2.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/266962460e44445f96e6301a62b4dd43.json",
+      "case_id": "power_linear__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c060e7db4a234b48a10175fc6db69761.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/83aafd7dc08c42adb4cd926158c5798b.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/396305c714bc4dd99cf2d462efdf3015.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/9c4343735110477ab59082bfb4e74171.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/b70d36c3ae464a4e8fafc2b479168ce4.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/5d1470e3fef546e2aacc8fb43449019a.json",
+      "case_id": "power_dag__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/ae997ef0c6d542c8ba627a7ab64af755.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/4a98be47152c4483856628f1ecf4cb9d.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/3ed95ff1fb46470eba51d00d068d7f50.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/d2abe6049ba44efbb8557c1caa1df416.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/34d66661b22142c59d3761fcd8fe0dd9.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    },
+    {
+      "report": "runs/81c98998b3f54497918a6b76907822d0.json",
+      "case_id": "power_cyclic__units",
+      "repeat": 0
+    }
+  ]
+}

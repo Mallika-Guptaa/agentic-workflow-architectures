@@ -1,0 +1,33 @@
+{
+  "units_and_base": {},
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/network": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/inputs/investment_period": {
+      "meaning": "Investment period; narrowed to integer or null."
+    },
+    "/outputs/network_out": {
+      "meaning": "PyPSANetworkNetCDF"
+    }
+  },
+  "dimensions": {},
+  "scientific_conditions": {
+    "ports": {},
+    "before": [
+      "every branch endpoint exists"
+    ],
+    "after": [
+      "sub_network assignments match active electrical topology"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Catalog-pinned PyPSA network artifact; component references and snapshot axes internally consistent.",
+      "Branch endpoints exist and investment-period selection is explicit."
+    ],
+    "handling": "Load an independent network copy; expose the resulting network explicitly. Do not mutate shared input artifacts.",
+    "changes": "Subnetwork objects and bus/component assignments."
+  }
+}

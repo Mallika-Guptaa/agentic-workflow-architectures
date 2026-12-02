@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/power-function-catalog/pypower-case.schema.json",
+  "title": "Selected PYPOWER v2 JSON transport",
+  "type": "object",
+  "required": [
+    "version",
+    "baseMVA",
+    "bus",
+    "gen",
+    "branch"
+  ],
+  "properties": {
+    "version": {
+      "const": "2"
+    },
+    "baseMVA": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "bus": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 13,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "gen": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 21,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "branch": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 13,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "order": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "i",
+            "e"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "success": {
+      "type": [
+        "boolean",
+        "integer"
+      ]
+    },
+    "et": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": true,
+  "$comment": "Extra original case/solver fields preserved. Order metadata JSON codec not yet bound to executable CWL. Endpoint, rectangularity and ordering checks supplement this schema."
+}

@@ -1,0 +1,84 @@
+{
+  "run_id": "f123b697164b442280e803d8b7809479",
+  "architecture": "P",
+  "task": "L1-C__case30__clean",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 29.53,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 33.68,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "07c004eb5bd01091f821f1ff5f48d7c0b39152a2a5276d9beaa3765bbfd662e7",
+      "source": "\"\"\"Workflow L1-C: Import a PYPOWER network into PyPSA and solve it (linear).\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER PPC v2 numerical tables that must be float NumPy arrays.\n_PPC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER PPC JSON file, converting numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in _PPC_TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.asarray(ppc[key], dtype=float)\n    return ppc\n\n\ndef workflow(inputs):\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Load the PYPOWER case (PPC_external) and the empty target network.\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # Node \"import\": populate the network from the PPC (modifies in place).\n    import_fn(network, ppc)\n\n    # Node \"linear_flow\": run linear power flow on the imported network.\n    lpf_fn(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "38ed870f0cd396bb43da18a20fbcfb85f59582e47beb9900cf0e6f9944cb4ee5"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 37.8,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 5,
+      "input_tokens": 33944,
+      "output_tokens": 455,
+      "tool_calls": 5
+    }
+  }
+}

@@ -1,0 +1,182 @@
+[
+  {
+    "file": "climate_linear__type.py",
+    "case": "climate_linear",
+    "flaw": "type",
+    "specification": "../climate_linear.json"
+  },
+  {
+    "file": "climate_linear__shape.py",
+    "case": "climate_linear",
+    "flaw": "shape",
+    "specification": "../climate_linear.json"
+  },
+  {
+    "file": "climate_linear__units.py",
+    "case": "climate_linear",
+    "flaw": "units",
+    "specification": "../climate_linear.json"
+  },
+  {
+    "file": "climate_linear__argument.py",
+    "case": "climate_linear",
+    "flaw": "argument",
+    "specification": "../climate_linear.json"
+  },
+  {
+    "file": "climate_dag__type.py",
+    "case": "climate_dag",
+    "flaw": "type",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_dag__shape.py",
+    "case": "climate_dag",
+    "flaw": "shape",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_dag__units.py",
+    "case": "climate_dag",
+    "flaw": "units",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_dag__argument.py",
+    "case": "climate_dag",
+    "flaw": "argument",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_dag__semantic.py",
+    "case": "climate_dag",
+    "flaw": "semantic",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_dag__branch.py",
+    "case": "climate_dag",
+    "flaw": "branch",
+    "specification": "../climate_dag.json"
+  },
+  {
+    "file": "climate_cyclic__type.py",
+    "case": "climate_cyclic",
+    "flaw": "type",
+    "specification": "../climate_cyclic.json"
+  },
+  {
+    "file": "climate_cyclic__shape.py",
+    "case": "climate_cyclic",
+    "flaw": "shape",
+    "specification": "../climate_cyclic.json"
+  },
+  {
+    "file": "climate_cyclic__units.py",
+    "case": "climate_cyclic",
+    "flaw": "units",
+    "specification": "../climate_cyclic.json"
+  },
+  {
+    "file": "climate_cyclic__argument.py",
+    "case": "climate_cyclic",
+    "flaw": "argument",
+    "specification": "../climate_cyclic.json"
+  },
+  {
+    "file": "climate_cyclic__loop.py",
+    "case": "climate_cyclic",
+    "flaw": "loop",
+    "specification": "../climate_cyclic.json"
+  },
+  {
+    "file": "power_linear__type.py",
+    "case": "power_linear",
+    "flaw": "type",
+    "specification": "../power_linear.json"
+  },
+  {
+    "file": "power_linear__shape.py",
+    "case": "power_linear",
+    "flaw": "shape",
+    "specification": "../power_linear.json"
+  },
+  {
+    "file": "power_linear__units.py",
+    "case": "power_linear",
+    "flaw": "units",
+    "specification": "../power_linear.json"
+  },
+  {
+    "file": "power_linear__argument.py",
+    "case": "power_linear",
+    "flaw": "argument",
+    "specification": "../power_linear.json"
+  },
+  {
+    "file": "power_dag__type.py",
+    "case": "power_dag",
+    "flaw": "type",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_dag__shape.py",
+    "case": "power_dag",
+    "flaw": "shape",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_dag__units.py",
+    "case": "power_dag",
+    "flaw": "units",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_dag__argument.py",
+    "case": "power_dag",
+    "flaw": "argument",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_dag__semantic.py",
+    "case": "power_dag",
+    "flaw": "semantic",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_dag__branch.py",
+    "case": "power_dag",
+    "flaw": "branch",
+    "specification": "../power_dag.json"
+  },
+  {
+    "file": "power_cyclic__type.py",
+    "case": "power_cyclic",
+    "flaw": "type",
+    "specification": "../power_cyclic.json"
+  },
+  {
+    "file": "power_cyclic__shape.py",
+    "case": "power_cyclic",
+    "flaw": "shape",
+    "specification": "../power_cyclic.json"
+  },
+  {
+    "file": "power_cyclic__units.py",
+    "case": "power_cyclic",
+    "flaw": "units",
+    "specification": "../power_cyclic.json"
+  },
+  {
+    "file": "power_cyclic__argument.py",
+    "case": "power_cyclic",
+    "flaw": "argument",
+    "specification": "../power_cyclic.json"
+  },
+  {
+    "file": "power_cyclic__loop.py",
+    "case": "power_cyclic",
+    "flaw": "loop",
+    "specification": "../power_cyclic.json"
+  }
+]

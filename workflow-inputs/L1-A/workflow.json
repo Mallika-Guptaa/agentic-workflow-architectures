@@ -1,0 +1,43 @@
+{
+  "workflow_id": "L1-A",
+  "workflow_name": "Prepare an AC network admittance matrix",
+  "structure": "linear",
+  "functions": [
+    {
+      "id": "index",
+      "function": "pypower.ext2int.ext2int",
+      "file": "upstream/PYPOWER/pypower/ext2int.py",
+      "definition": "ext2int",
+      "line": 30
+    },
+    {
+      "id": "admittance",
+      "function": "pypower.makeYbus.makeYbus",
+      "file": "upstream/PYPOWER/pypower/makeYbus.py",
+      "definition": "makeYbus",
+      "line": 17
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.case",
+      "to": "index.ppc"
+    },
+    {
+      "from": "index.return.baseMVA",
+      "to": "admittance.baseMVA"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "admittance.bus"
+    },
+    {
+      "from": "index.return.branch",
+      "to": "admittance.branch"
+    },
+    {
+      "from": "admittance.return",
+      "to": "output.admittance_matrices"
+    }
+  ]
+}

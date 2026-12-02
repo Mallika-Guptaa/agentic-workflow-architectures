@@ -1,0 +1,22 @@
+{
+  "network": {
+    "class": "File",
+    "location": "inputs/network.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "snapshots": [
+    "t0"
+  ],
+  "flow_limits": {
+    "ab": 0.9,
+    "ac": 0.9,
+    "bc": 0.9
+  },
+  "load_update_policy": {
+    "reduction_factor": 0.9,
+    "minimum_scale": 0.1,
+    "max_iterations": 20,
+    "loads": "all existing loads",
+    "reactive_power_policy": "scale QD/q_set with PD/p_set to preserve input power factor"
+  }
+}

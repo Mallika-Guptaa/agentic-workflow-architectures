@@ -1,0 +1,574 @@
+VERBATIM ORIGINAL FUNCTION EXCERPTS FOR INSPECTION.
+These excerpts are not a standalone executable module. Use functions.py and upstream/ for imports.
+
+===== pypower.runpf.runpf =====
+FILE: upstream/PYPOWER/pypower/runpf.py
+LINES: 40-322
+
+def runpf(casedata=None, ppopt=None, fname='', solvedcase=''):
+    """Runs a power flow.
+
+    Runs a power flow [full AC Newton's method by default] and optionally
+    returns the solved values in the data matrices, a flag which is C{True} if
+    the algorithm was successful in finding a solution, and the elapsed
+    time in seconds. All input arguments are optional. If C{casename} is
+    provided it specifies the name of the input data file or dict
+    containing the power flow data. The default value is 'case9'.
+
+    If the ppopt is provided it overrides the default PYPOWER options
+    vector and can be used to specify the solution algorithm and output
+    options among other things. If the 3rd argument is given the pretty
+    printed output will be appended to the file whose name is given in
+    C{fname}. If C{solvedcase} is specified the solved case will be written
+    to a case file in PYPOWER format with the specified name. If C{solvedcase}
+    ends with '.mat' it saves the case as a MAT-file otherwise it saves it
+    as a Python-file.
+
+    If the C{ENFORCE_Q_LIMS} options is set to C{True} [default is false] then
+    if any generator reactive power limit is violated after running the AC
+    power flow, the corresponding bus is converted to a PQ bus, with Qg at
+    the limit, and the case is re-run. The voltage magnitude at the bus
+    will deviate from the specified value in order to satisfy the reactive
+    power limit. If the reference bus is converted to PQ, the first
+    remaining PV bus will be used as the slack bus for the next iteration.
+    This may result in the real power output at this generator being
+    slightly off from the specified values.
+
+    Enforcing of generator Q limits inspired by contributions from Mu Lin,
+    Lincoln University, New Zealand (1/14/05).
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    ## default arguments
+    if casedata is None:
+        casedata = join(dirname(__file__), 'case9')
+    ppopt = ppoption(ppopt)
+
+    ## options
+    verbose = ppopt["VERBOSE"]
+    qlim = ppopt["ENFORCE_Q_LIMS"]  ## enforce Q limits on gens?
+    dc = ppopt["PF_DC"]             ## use DC formulation?
+
+    ## read data
+    ppc = loadcase(casedata)
+
+    ## add zero columns to branch for flows if needed
+    if ppc["branch"].shape[1] < QT:
+        ppc["branch"] = c_[ppc["branch"],
+                           zeros((ppc["branch"].shape[0],
+                                  QT - ppc["branch"].shape[1] + 1))]
+
+    ## convert to internal indexing
+    ppc = ext2int(ppc)
+    baseMVA, bus, gen, branch = \
+        ppc["baseMVA"], ppc["bus"], ppc["gen"], ppc["branch"]
+
+    ## get bus index lists of each type of bus
+    ref, pv, pq = bustypes(bus, gen)
+
+    ## generator info
+    on = find(gen[:, GEN_STATUS] > 0)      ## which generators are on?
+    gbus = gen[on, GEN_BUS].astype(int)    ## what buses are they at?
+
+    ##-----  run the power flow  -----
+    t0 = time()
+    if verbose > 0:
+        v = ppver('all')
+        stdout.write('PYPOWER Version %s, %s' % (v["Version"], v["Date"]))
+
+    if dc:                               # DC formulation
+        if verbose:
+            stdout.write(' -- DC Power Flow\n')
+
+        ## initial state
+        Va0 = bus[:, VA] * (pi / 180)
+
+        ## build B matrices and phase shift injections
+        B, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)
+
+        ## compute complex bus power injections [generation - load]
+        ## adjusted for phase shifters and real shunts
+        Pbus = makeSbus(baseMVA, bus, gen).real - Pbusinj - bus[:, GS] / baseMVA
+
+        ## "run" the power flow
+        Va = dcpf(B, Pbus, Va0, ref, pv, pq)
+
+        ## update data matrices with solution
+        branch[:, [QF, QT]] = zeros((branch.shape[0], 2))
+        branch[:, PF] = (Bf * Va + Pfinj) * baseMVA
+        branch[:, PT] = -branch[:, PF]
+        bus[:, VM] = ones(bus.shape[0])
+        bus[:, VA] = Va * (180 / pi)
+        ## update Pg for slack generator (1st gen at ref bus)
+        ## (note: other gens at ref bus are accounted for in Pbus)
+        ##      Pg = Pinj + Pload + Gs
+        ##      newPg = oldPg + newPinj - oldPinj
+        refgen = zeros(len(ref), dtype=int)
+        for k in range(len(ref)):
+            temp = find(gbus == ref[k])
+            refgen[k] = on[temp[0]]
+        gen[refgen, PG] = gen[refgen, PG] + (B[ref, :] * Va - Pbus[ref]) * baseMVA
+
+        success = 1
+    else:                                ## AC formulation
+        alg = ppopt['PF_ALG']
+        if verbose > 0:
+            if alg == 1:
+                solver = 'Newton'
+            elif alg == 2:
+                solver = 'fast-decoupled, XB'
+            elif alg == 3:
+                solver = 'fast-decoupled, BX'
+            elif alg == 4:
+                solver = 'Gauss-Seidel'
+            else:
+                solver = 'unknown'
+            print(' -- AC Power Flow (%s)\n' % solver)
+
+        ## initial state
+        # V0    = ones(bus.shape[0])            ## flat start
+        V0  = bus[:, VM] * exp(1j * pi/180 * bus[:, VA])
+        vcb = ones(V0.shape)    # create mask of voltage-controlled buses
+        vcb[pq] = 0     # exclude PQ buses
+        k = find(vcb[gbus])     # in-service gens at v-c buses
+        V0[gbus[k]] = gen[on[k], VG] / abs(V0[gbus[k]]) * V0[gbus[k]]
+
+        if qlim:
+            ref0 = ref                         ## save index and angle of
+            Varef0 = bus[ref0, VA]             ##   original reference bus(es)
+            limited = []                       ## list of indices of gens @ Q lims
+            fixedQg = zeros(gen.shape[0])      ## Qg of gens at Q limits
+
+        ## build admittance matrices
+        Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)
+
+        repeat = True
+        while repeat:
+            ## compute complex bus power injections [generation - load]
+            Sbus = makeSbus(baseMVA, bus, gen)
+
+            ## run the power flow
+            alg = ppopt["PF_ALG"]
+            if alg == 1:
+                V, success, _ = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)
+            elif alg == 2 or alg == 3:
+                Bp, Bpp = makeB(baseMVA, bus, branch, alg)
+                V, success, _ = fdpf(Ybus, Sbus, V0, Bp, Bpp, ref, pv, pq, ppopt)
+            elif alg == 4:
+                V, success, _ = gausspf(Ybus, Sbus, V0, ref, pv, pq, ppopt)
+            else:
+                stderr.write('Only Newton''s method, fast-decoupled, and '
+                             'Gauss-Seidel power flow algorithms currently '
+                             'implemented.\n')
+
+            ## update data matrices with solution
+            bus, gen, branch = pfsoln(baseMVA, bus, gen, branch, Ybus, Yf, Yt, V, ref, pv, pq)
+
+            if qlim:             ## enforce generator Q limits
+                ## find gens with violated Q constraints
+                gen_status = gen[:, GEN_STATUS] > 0
+                qg_max_lim = gen[:, QG] > gen[:, QMAX] + ppopt["OPF_VIOLATION"]
+                qg_min_lim = gen[:, QG] < gen[:, QMIN] - ppopt["OPF_VIOLATION"]
+                
+                mx = find( gen_status & qg_max_lim )
+                mn = find( gen_status & qg_min_lim )
+                
+                if len(mx) > 0 or len(mn) > 0:  ## we have some Q limit violations
+                    # first check for INFEASIBILITY (all remaining gens violating)
+                    infeas = union1d(mx, mn)
+                    remaining = find( gen_status & 
+                                     (bus[gen[:, GEN_BUS], BUS_TYPE] == PV | 
+                                      bus[gen[:, GEN_BUS], BUS_TYPE] == REF))
+                    if len(infeas) == len(remaining) or all(infeas == remaining):
+                        if verbose:
+                            print('All %d remaining gens exceed to their Q limits: INFEASIBLE PROBLEM\n' % len(infeas))
+                        
+                        success = 0
+                        break
+
+                    ## one at a time?
+                    if qlim == 2:    ## fix largest violation, ignore the rest
+                        k = argmax(r_[gen[mx, QG] - gen[mx, QMAX],
+                                      gen[mn, QMIN] - gen[mn, QG]])
+                        if k > len(mx):
+                            mn = mn[k - len(mx)]
+                            mx = []
+                        else:
+                            mx = mx[k]
+                            mn = []
+
+                    if verbose and len(mx) > 0:
+                        for i in range(len(mx)):
+                            print('Gen ' + str(mx[i] + 1) + ' at upper Q limit, converting to PQ bus\n')
+
+                    if verbose and len(mn) > 0:
+                        for i in range(len(mn)):
+                            print('Gen ' + str(mn[i] + 1) + ' at lower Q limit, converting to PQ bus\n')
+
+                    ## save corresponding limit values
+                    fixedQg[mx] = gen[mx, QMAX]
+                    fixedQg[mn] = gen[mn, QMIN]
+                    mx = r_[mx, mn].astype(int)
+
+                    ## convert to PQ bus
+                    gen[mx, QG] = fixedQg[mx]      ## set Qg to binding 
+                    for i in range(len(mx)):            ## [one at a time, since they may be at same bus]
+                        gen[mx[i], GEN_STATUS] = 0        ## temporarily turn off gen,
+                        bi = gen[mx[i], GEN_BUS].astype(int)   ## adjust load accordingly,
+                        bus[bi, [PD, QD]] = (bus[bi, [PD, QD]] - gen[mx[i], [PG, QG]])
+                    
+                    if len(ref) > 1 and any(bus[gen[mx, GEN_BUS], BUS_TYPE] == REF):
+                        raise ValueError('Sorry, PYPOWER cannot enforce Q '
+                                         'limits for slack buses in systems '
+                                         'with multiple slacks.')
+                    
+                    bus[gen[mx, GEN_BUS].astype(int), BUS_TYPE] = PQ   ## & set bus type to PQ
+
+                    ## update bus index lists of each type of bus
+                    ref_temp = ref
+                    ref, pv, pq = bustypes(bus, gen)
+
+                    # previous line can modify lists to select new REF bus
+                    # if there was none, so we should update bus with these
+                    # just to keep them consistent
+                    if ref != ref_temp:
+                        bus[ref, BUS_TYPE] = REF
+                        bus[pv, BUS_TYPE] = pv
+                        if verbose:
+                            print('Bus %d is new slack bus\n' % ref)
+
+                    limited = r_[limited, mx].astype(int)
+                else:
+                    repeat = 0 ## no more generator Q limits violated
+            else:
+                repeat = 0     ## don't enforce generator Q limits, once is enough
+
+        if qlim and len(limited) > 0:
+            ## restore injections from limited gens [those at Q limits]
+            gen[limited, QG] = fixedQg[limited]    ## restore Qg value,
+            for i in range(len(limited)):               ## [one at a time, since they may be at same bus]
+                bi = gen[limited[i], GEN_BUS]           ## re-adjust load,
+                bus[bi, [PD, QD]] = bus[bi, [PD, QD]] + gen[limited[i], [PG, QG]]
+                gen[limited[i], GEN_STATUS] = 1           ## and turn gen back on
+            
+            if ref != ref0:
+                ## adjust voltage angles to make original ref bus correct
+                bus[:, VA] = bus[:, VA] - bus[ref0, VA] + Varef0
+
+    ppc["et"] = time() - t0
+    ppc["success"] = success
+
+    ##-----  output results  -----
+    ## convert back to original bus numbering & print results
+    ppc["bus"], ppc["gen"], ppc["branch"] = bus, gen, branch
+    results = int2ext(ppc)
+
+    ## zero out result fields of out-of-service gens & branches
+    if len(results["order"]["gen"]["status"]["off"]) > 0:
+        results["gen"][ix_(results["order"]["gen"]["status"]["off"], [PG, QG])] = 0
+
+    if len(results["order"]["branch"]["status"]["off"]) > 0:
+        results["branch"][ix_(results["order"]["branch"]["status"]["off"], [PF, QF, PT, QT])] = 0
+
+    if fname:
+        fd = None
+        try:
+            fd = open(fname, "a")
+        except Exception as detail:
+            stderr.write("Error opening %s: %s.\n" % (fname, detail))
+        finally:
+            if fd is not None:
+                printpf(results, fd, ppopt)
+                fd.close()
+    else:
+        printpf(results, stdout, ppopt)
+
+    ## save solved case
+    if solvedcase:
+        savecase(solvedcase, results)
+
+    return results, success
+
+
+===== pypsa.Network.import_from_pypower_ppc =====
+FILE: upstream/PyPSA/pypsa/network/io.py
+LINES: 2371-2622
+
+    def import_from_pypower_ppc(
+        self, ppc: dict, overwrite_zero_s_nom: float | None = None
+    ) -> None:
+        """Import network from PYPOWER PPC dictionary format version 2.
+
+        Converts all baseMVA to base power of 1 MVA.
+
+        For the meaning of the pypower indices, see also pypower/idx_*.
+
+        Parameters
+        ----------
+        ppc : PYPOWER PPC dict
+            PYPOWER PPC dictionary to import from.
+        overwrite_zero_s_nom : Float or None, default None
+            If a float, all branches with s_nom of 0 will be set to this value.
+
+        Examples
+        --------
+        >>> from pypower.api import case30 # doctest: +SKIP
+        >>> ppc = case30() # doctest: +SKIP
+        >>> n.import_from_pypower_ppc(ppc) # doctest: +SKIP
+
+        """
+        version = ppc["version"]
+        if int(version) != 2:
+            logger.warning(
+                "Warning, importing from PYPOWER may not work if PPC version is not 2!"
+            )
+
+        logger.warning(
+            "Warning: Note that when importing from PYPOWER, some PYPOWER features not supported: areas, gencosts, component status"
+        )
+
+        baseMVA = ppc["baseMVA"]
+
+        # add buses
+
+        # integer numbering will be bus names
+        index = np.array(ppc["bus"][:, 0], dtype=int)
+
+        columns = [
+            "type",
+            "Pd",
+            "Qd",
+            "Gs",
+            "Bs",
+            "area",
+            "v_mag_pu_set",
+            "v_ang_set",
+            "v_nom",
+            "zone",
+            "v_mag_pu_max",
+            "v_mag_pu_min",
+        ]
+
+        pdf = {
+            "buses": pd.DataFrame(
+                index=index,
+                columns=columns,
+                data=ppc["bus"][:, 1 : len(columns) + 1],
+            )
+        }
+        if (pdf["buses"]["v_nom"] == 0.0).any():
+            logger.warning(
+                "Warning, some buses have nominal voltage of 0., setting the nominal voltage of these to 1."
+            )
+            pdf["buses"].loc[pdf["buses"]["v_nom"] == 0.0, "v_nom"] = 1.0
+
+        # rename controls
+        controls = ["", "PQ", "PV", "Slack"]
+        pdf["buses"]["control"] = (
+            pdf["buses"].pop("type").map(lambda i: controls[int(i)])
+        )
+
+        # add loads for any buses with Pd or Qd
+        pdf["loads"] = pdf["buses"].loc[
+            pdf["buses"][["Pd", "Qd"]].any(axis=1), ["Pd", "Qd"]
+        ]
+        pdf["loads"]["bus"] = pdf["loads"].index
+        pdf["loads"].rename(columns={"Qd": "q_set", "Pd": "p_set"}, inplace=True)
+        pdf["loads"].index = [f"L{str(i)}" for i in range(len(pdf["loads"]))]
+
+        # add shunt impedances for any buses with Gs or Bs
+
+        shunt = pdf["buses"].loc[
+            pdf["buses"][["Gs", "Bs"]].any(axis=1), ["v_nom", "Gs", "Bs"]
+        ]
+
+        # base power for shunt is 1 MVA, so no need to rebase here
+        shunt["g"] = shunt["Gs"] / shunt["v_nom"] ** 2
+        shunt["b"] = shunt["Bs"] / shunt["v_nom"] ** 2
+        pdf["shunt_impedances"] = shunt.reindex(columns=["g", "b"])
+        pdf["shunt_impedances"]["bus"] = pdf["shunt_impedances"].index
+        pdf["shunt_impedances"].index = [
+            f"S{str(i)}" for i in range(len(pdf["shunt_impedances"]))
+        ]
+
+        # add gens
+
+        # it is assumed that the pypower p_max is the p_nom
+
+        # could also do gen.p_min_pu = p_min/p_nom
+
+        columns = [
+            "bus",
+            "p_set",
+            "q_set",
+            "q_max",
+            "q_min",
+            "v_set_pu",
+            "mva_base",
+            "status",
+            "p_nom",
+            "p_min",
+            "Pc1",
+            "Pc2",
+            "Qc1min",
+            "Qc1max",
+            "Qc2min",
+            "Qc2max",
+            "ramp_agc",
+            "ramp_10",
+            "ramp_30",
+            "ramp_q",
+            "apf",
+        ]
+
+        index_list = [f"G{str(i)}" for i in range(len(ppc["gen"]))]
+
+        pdf["generators"] = pd.DataFrame(
+            index=index_list, columns=columns, data=ppc["gen"][:, : len(columns)]
+        )
+
+        # make sure bus name is an integer
+        pdf["generators"]["bus"] = np.array(ppc["gen"][:, 0], dtype=int)
+
+        # add branchs
+        ## branch data
+        # fbus, tbus, r, x, b, rateA, rateB, rateC, ratio, angle, status, angmin, angmax
+
+        columns = [
+            "bus0",
+            "bus1",
+            "r",
+            "x",
+            "b",
+            "s_nom",
+            "rateB",
+            "rateC",
+            "tap_ratio",
+            "phase_shift",
+            "status",
+            "v_ang_min",
+            "v_ang_max",
+        ]
+
+        pdf["branches"] = pd.DataFrame(
+            columns=columns, data=ppc["branch"][:, : len(columns)]
+        )
+
+        pdf["branches"]["original_index"] = pdf["branches"].index
+
+        pdf["branches"]["bus0"] = pdf["branches"]["bus0"].astype(int)
+        pdf["branches"]["bus1"] = pdf["branches"]["bus1"].astype(int)
+
+        # s_nom = 0 indicates an unconstrained line
+        zero_s_nom = pdf["branches"]["s_nom"] == 0.0
+        if zero_s_nom.any():
+            if overwrite_zero_s_nom is not None:
+                pdf["branches"].loc[zero_s_nom, "s_nom"] = overwrite_zero_s_nom
+            else:
+                logger.warning(
+                    "Warning: there are %d branches with s_nom equal to zero, they will probably lead to infeasibilities and should be replaced with a high value using the `overwrite_zero_s_nom` argument.",
+                    zero_s_nom.sum(),
+                )
+
+        # determine bus voltages of branches to detect transformers
+        v_nom = pdf["branches"].bus0.map(pdf["buses"].v_nom)
+        v_nom_1 = pdf["branches"].bus1.map(pdf["buses"].v_nom)
+
+        # split branches into transformers and lines
+        transformers = (
+            (v_nom != v_nom_1)
+            | (
+                (pdf["branches"].tap_ratio != 0.0) & (pdf["branches"].tap_ratio != 1.0)
+            )  # NB: PYPOWER has strange default of 0. for tap ratio
+            | (pdf["branches"].phase_shift != 0)
+        )
+        pdf["transformers"] = pd.DataFrame(pdf["branches"][transformers])
+        pdf["lines"] = pdf["branches"][~transformers].drop(
+            ["tap_ratio", "phase_shift"], axis=1
+        )
+
+        # convert transformers from base baseMVA to base s_nom
+        pdf["transformers"]["r"] = (
+            pdf["transformers"]["r"] * pdf["transformers"]["s_nom"] / baseMVA
+        )
+        pdf["transformers"]["x"] = (
+            pdf["transformers"]["x"] * pdf["transformers"]["s_nom"] / baseMVA
+        )
+        pdf["transformers"]["b"] = (
+            pdf["transformers"]["b"] * baseMVA / pdf["transformers"]["s_nom"]
+        )
+
+        # correct per unit impedances
+        pdf["lines"]["r"] = v_nom**2 * pdf["lines"]["r"] / baseMVA
+        pdf["lines"]["x"] = v_nom**2 * pdf["lines"]["x"] / baseMVA
+        pdf["lines"]["b"] = pdf["lines"]["b"] * baseMVA / v_nom**2
+
+        if (pdf["transformers"]["tap_ratio"] == 0.0).any():
+            logger.warning(
+                "Warning, some transformers have a tap ratio of 0., setting the tap ratio of these to 1."
+            )
+            pdf["transformers"].loc[
+                pdf["transformers"]["tap_ratio"] == 0.0, "tap_ratio"
+            ] = 1.0
+
+        # name them nicely
+        pdf["transformers"].index = [
+            f"T{str(i)}" for i in range(len(pdf["transformers"]))
+        ]
+        pdf["lines"].index = [f"L{str(i)}" for i in range(len(pdf["lines"]))]
+
+        # TODO
+
+        ##-----  OPF Data  -----##
+        ## generator cost data
+        # 1 startup shutdown n x1 y1 ... xn yn
+        # 2 startup shutdown n c(n-1) ... c0
+
+        for component in [
+            "Bus",
+            "Load",
+            "Generator",
+            "Line",
+            "Transformer",
+            "ShuntImpedance",
+        ]:
+            self.add(
+                component,
+                pdf[self.components[component]["list_name"]].index,
+                **pdf[self.components[component]["list_name"]],
+            )
+
+        self.c.generators.static["control"] = self.c.generators.static.bus.map(
+            self.c.buses.static["control"]
+        )
+
+        # for consistency with pypower, take the v_mag set point from the generators
+        self.c.buses.static.loc[self.c.generators.static.bus, "v_mag_pu_set"] = (
+            np.asarray(self.c.generators.static["v_set_pu"])
+        )
+
+
+===== pypsa.Network.lpf =====
+FILE: upstream/PyPSA/pypsa/network/power_flow.py
+LINES: 867-885
+
+    def lpf(
+        n: Network, snapshots: Sequence | None = None, skip_pre: bool = False
+    ) -> None:
+        """Linear power flow for generic network.
+
+        Parameters
+        ----------
+        n : pypsa.Network
+            The network to run the power flow on.
+        snapshots : list-like|single snapshot
+            A subset or an elements of n.snapshots on which to run
+            the power flow, defaults to n.snapshots
+        skip_pre : bool, default False
+            Skip the preliminary steps of computing topology, calculating
+            dependent values and finding bus controls.
+
+        """
+        sns = as_index(n, snapshots, "snapshots")
+        _network_prepare_and_run_pf(n, sns, skip_pre, linear=True)
+

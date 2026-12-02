@@ -1,0 +1,78 @@
+Missing or modified packaged files:
+hpc/site.env
+Restore the archive. For intentional site.env edits use verify_package.py --site-config-edited.
+Verified 2133 packaged files.
+{
+  "ok": true,
+  "errors": [],
+  "python": "3.12.13",
+  "system": "Linux",
+  "machine": "x86_64",
+  "slurm_job_id": "22195357",
+  "versions": {
+    "transformers": "5.23.0",
+    "torch": "2.15.0",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.4.0",
+    "safetensors": "0.8.0",
+    "jinja2": "3.1.6",
+    "matplotlib": "3.11.2"
+  },
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA H100 80GB HBM3",
+      "memory_gib": 79.22
+    }
+  ],
+  "model_cache": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "total_bytes": 55586040151,
+    "missing_files": [],
+    "download_bytes": 0,
+    "required_free_bytes": 0,
+    "available_bytes": 1570669957120,
+    "sufficient_disk": true,
+    "cache": "/nfs/hpc/share/guptamal/hpc-workflow-experiment/runtime/models/37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "scope": "existing analytical pilot; nine workflow bundles supplied separately, not executed"
+}
+references ready in 10s
+{"task": "L3-C__case30__clean", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 7.12, "requests": 0}
+{"task": "L3-C__case30__clean", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 248.99, "requests": 1}
+{"task": "L3-C__case30__clean", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 1, "agent_failure": "output token budget exhausted", "elapsed_seconds": 535.9, "requests": 1}
+{"task": "L3-C__case30__clean", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 564.02, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 518.33, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "output token budget exhausted", "elapsed_seconds": 614.04, "requests": 23}
+{"task": "L3-C__case30__unit_kw", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 7.0, "requests": 0}
+{"task": "L3-C__case30__unit_kw", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 152.84, "requests": 1}
+{"task": "L3-C__case30__unit_kw", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 1, "agent_failure": "output token budget exhausted", "elapsed_seconds": 373.31, "requests": 1}
+{"task": "L3-C__case30__unit_kw", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 579.56, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 421.38, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 441.87, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 6.96, "requests": 0}
+{"task": "L3-C__case30__clean", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 113.37, "requests": 1}
+{"task": "L3-C__case30__clean", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 1, "agent_failure": "output token budget exhausted", "elapsed_seconds": 345.78, "requests": 1}
+{"task": "L3-C__case30__clean", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 377.11, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "output token budget exhausted", "elapsed_seconds": 527.37, "requests": 23}
+{"task": "L3-C__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 412.96, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 7.31, "requests": 0}
+{"task": "L3-C__case30__unit_kw", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 130.45, "requests": 1}
+{"task": "L3-C__case30__unit_kw", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 1, "agent_failure": "output token budget exhausted", "elapsed_seconds": 355.35, "requests": 1}
+{"task": "L3-C__case30__unit_kw", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 422.15, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 432.31, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 438.54, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 7.1, "requests": 0}
+{"task": "L3-C__case30__clean", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 115.66, "requests": 1}
+{"task": "L3-C__case30__clean", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 451.17, "requests": 3}
+{"task": "L3-C__case30__clean", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 403.41, "requests": 24}
+{"task": "L3-C__case30__clean", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "output token budget exhausted", "elapsed_seconds": 524.79, "requests": 23}
+{"task": "L3-C__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 390.66, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "B1", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 7.08, "requests": 0}
+{"task": "L3-C__case30__unit_kw", "architecture": "B2", "executed": 0, "validated": 0, "errors": 3, "repairs": 0, "agent_failure": "", "elapsed_seconds": 160.95, "requests": 1}
+{"task": "L3-C__case30__unit_kw", "architecture": "B3", "executed": 1, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 548.07, "requests": 3}
+{"task": "L3-C__case30__unit_kw", "architecture": "B4", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 447.67, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "B5", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 499.51, "requests": 24}
+{"task": "L3-C__case30__unit_kw", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 2, "agent_failure": "", "elapsed_seconds": 498.4, "requests": 24}
+Completed 36 runs in 12099s; results: /nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22195357

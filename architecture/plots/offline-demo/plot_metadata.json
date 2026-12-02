@@ -1,0 +1,11 @@
+{
+  "cohort": "offline-plot-demo-v1",
+  "run_kind": "offline_scripted",
+  "input": "outputs/workflow-pilot/evidence/plot-demo/scores.csv",
+  "rows": 36,
+  "metric": "number of failed independent output checks on the final candidate",
+  "weighting": "average repeats within workflow, then average workflows",
+  "bootstrap_seed": 1729,
+  "bootstrap_replicates": 2000,
+  "note": "Structural categories are not empirically calibrated difficulty. Intervals assume independent workflow units."
+}

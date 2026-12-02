@@ -1,0 +1,217 @@
+{
+  "run_id": "2435bd9dc59f4e3497b00bfecca7cebe",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "6b08c3597c538bf15fd8716a42ddd710f1ff4db3fa2add42ac90d8c2ce96d76f",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "535be603efd4d0234cc0f073ffaabfa58e10896de4efb683c1a29b971f639ad1",
+      "agent.py": "f2d6e8898a4abe186d6e3c0461ee73259d9de2421946d3782c4529ea54441672",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "bc649ee71ea9a3331d5ddffe2f06001bcfe6472289acb0db1f524c5f197524ea",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "dependencies": {
+      "pandapower": "3.5.6",
+      "simbench": "1.6.3",
+      "MetPy": "1.7.1",
+      "xclim": "0.62.0",
+      "numpy": "2.4.6",
+      "pandas": "2.3.3",
+      "xarray": "2026.9.0",
+      "pint": "0.26.2"
+    },
+    "spec": {
+      "id": "power_dag",
+      "domain": "power",
+      "structure": "dag",
+      "input": {
+        "type": "number",
+        "shape": [
+          2
+        ],
+        "unit": "kW",
+        "semantic": "active_load"
+      },
+      "output": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "mixed",
+        "semantic": "power_summary"
+      },
+      "required_calls": [
+        "dc_flow",
+        "kw_to_mw",
+        "loads",
+        "power_summary",
+        "total"
+      ],
+      "max_iterations": 8,
+      "description": "Three-bus DC power-flow benchmark; loads in kW, base=1 MW, line reactances=0.1 pu; DAG returns total MW then angles; cyclic sheds 20% until total <=2 MW.",
+      "backend": "scientific"
+    },
+    "fixture_hash": "5ea360ea49591a03a956405baffa0c515b8f93d58e1ebc8b971850bd34dbb0f2",
+    "python": "3.12.16"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "p",
+          "function": "loads",
+          "depends_on": []
+        },
+        {
+          "node": "m",
+          "function": "kw_to_mw",
+          "depends_on": [
+            "p"
+          ]
+        },
+        {
+          "node": "demand",
+          "function": "total",
+          "depends_on": [
+            "m"
+          ]
+        },
+        {
+          "node": "angles",
+          "function": "dc_flow",
+          "depends_on": [
+            "m"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "power_summary",
+          "depends_on": [
+            "angles",
+            "demand"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": [
+        3.0,
+        -0.13333333333333333,
+        -0.16666666666666666
+      ],
+      "trace": [
+        {
+          "call": "loads",
+          "arguments": {
+            "data": [
+              1000,
+              2000
+            ]
+          },
+          "output": [
+            1000,
+            2000
+          ]
+        },
+        {
+          "call": "kw_to_mw",
+          "arguments": {
+            "values": [
+              1000,
+              2000
+            ]
+          },
+          "output": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "call": "total",
+          "arguments": {
+            "values": [
+              1.0,
+              2.0
+            ]
+          },
+          "output": 3.0
+        },
+        {
+          "call": "dc_flow",
+          "arguments": {
+            "values": [
+              1.0,
+              2.0
+            ]
+          },
+          "output": [
+            -0.13333333333333333,
+            -0.16666666666666666
+          ]
+        },
+        {
+          "call": "power_summary",
+          "arguments": {
+            "demand": 3.0,
+            "angles": [
+              -0.13333333333333333,
+              -0.16666666666666666
+            ]
+          },
+          "output": [
+            3.0,
+            -0.13333333333333333,
+            -0.16666666666666666
+          ]
+        }
+      ],
+      "iterations": 0,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "a50116a2d8456795d6c1965ae81ac4e8b8d085b317a534dd13864e771e6df2b0",
+      "candidate": {
+        "source": "p = loads(data=data)\nm = kw_to_mw(values=p)\ndemand = total(values=m)\nangles = dc_flow(values=m)\nresult = power_summary(demand=demand, angles=angles)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "a50116a2d8456795d6c1965ae81ac4e8b8d085b317a534dd13864e771e6df2b0",
+      "candidate": {
+        "source": "p = loads(data=data)\nm = kw_to_mw(values=p)\ndemand = total(values=m)\nangles = dc_flow(values=m)\nresult = power_summary(demand=demand, angles=angles)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 0,
+    "executions": 1,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 0.047826540998357814,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

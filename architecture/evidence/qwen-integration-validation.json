@@ -1,0 +1,85 @@
+{
+  "status": "adapter tests passed; no live weight inference",
+  "tests": {
+    "exit_code": 0,
+    "summary": "----------------------------------------------------------------------\nRan 48 tests in 0.152s\n\nOK"
+  },
+  "official_tokenizer": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "status": "tokenizer and native tool template validated; no weight inference",
+    "verified_tokenizer_files": 11,
+    "native_inspect_roundtrip": [
+      {
+        "name": "inspect",
+        "arguments": {
+          "path": "workflow.py"
+        }
+      }
+    ],
+    "token_count": 550,
+    "loader_mapping": "Qwen3_5ForConditionalGeneration",
+    "snapshot_download_signature": "(repo_id: str, *, repo_type: str | None = None, revision: str | None = None, cache_dir: str | pathlib.Path | None = None, local_dir: str | pathlib.Path | None = None, library_name: str | None = None, library_version: str | None = None, user_agent: dict | str | None = None, etag_timeout: float = 10, force_download: bool = False, token: bool | str | None = None, local_files_only: bool = False, allow_patterns: list[str] | str | None = None, ignore_patterns: list[str] | str | None = None, max_workers: int = 8, tqdm_class: type[tqdm.asyncio.tqdm_asyncio] | None = None, headers: dict[str, str] | None = None, endpoint: str | None = None, dry_run: bool = False) -> str | list[huggingface_hub.file_download.DryRunFileInfo]"
+  },
+  "capacity_check": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "total_bytes": 55586040151,
+    "missing_files": [
+      "LICENSE",
+      "chat_template.jinja",
+      "config.json",
+      "generation_config.json",
+      "merges.txt",
+      "model-00001-of-00018.safetensors",
+      "model-00002-of-00018.safetensors",
+      "model-00003-of-00018.safetensors",
+      "model-00004-of-00018.safetensors",
+      "model-00005-of-00018.safetensors",
+      "model-00006-of-00018.safetensors",
+      "model-00007-of-00018.safetensors",
+      "model-00008-of-00018.safetensors",
+      "model-00009-of-00018.safetensors",
+      "model-00010-of-00018.safetensors",
+      "model-00011-of-00018.safetensors",
+      "model-00012-of-00018.safetensors",
+      "model-00013-of-00018.safetensors",
+      "model-00014-of-00018.safetensors",
+      "model-00015-of-00018.safetensors",
+      "model-00016-of-00018.safetensors",
+      "model-00017-of-00018.safetensors",
+      "model-00018-of-00018.safetensors",
+      "model.safetensors.index.json",
+      "preprocessor_config.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "video_preprocessor_config.json",
+      "vocab.json"
+    ],
+    "download_bytes": 55586040151,
+    "required_free_bytes": 57733523799,
+    "available_bytes": 16669306880,
+    "sufficient_disk": false,
+    "cache": "/Users/mallikagupta/Documents/Codex/2026-11-18/referenced-chatgpt-conversation-this-is-an/work/qwen-cache/37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "default_qwen_cli_insufficient_disk": {
+    "exit_code": 2,
+    "error": "__main__.py: error: Qwen requires 57.7 GB free in the model cache; 16.7 GB is available. Choose --model-cache on a larger disk."
+  },
+  "offline_smoke": {
+    "run_id": "f581d88057324721a09b62d8d86136c8",
+    "agent": "scripted-test-double",
+    "status": "validated",
+    "metrics": {
+      "repairs": 1,
+      "executions": 2,
+      "memory_hits": 1,
+      "memory_revalidated": 1,
+      "elapsed_seconds": 0.003457332990365103,
+      "api_usage": {}
+    }
+  },
+  "live_27b_inference": false,
+  "nine_final_workflows_integrated": false,
+  "model_weights_packaged": false
+}

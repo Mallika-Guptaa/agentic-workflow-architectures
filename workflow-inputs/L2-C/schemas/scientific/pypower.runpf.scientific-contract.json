@@ -1,0 +1,37 @@
+{
+  "units_and_base": {},
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/casedata": {
+      "meaning": "PPC_external"
+    },
+    "/inputs/ppopt": {
+      "meaning": "PYPOWEROptionsJSON"
+    },
+    "/outputs/results": {
+      "meaning": "PPC_solved_external"
+    }
+  },
+  "dimensions": {},
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/fname": {
+        "fixed": ""
+      },
+      "/inputs/solvedcase": {
+        "fixed": ""
+      }
+    },
+    "before": [
+      "case dict only, no module/filename loading; silent options; fname and solvedcase empty"
+    ],
+    "after": [
+      "success true AND finite results/residuals; output angles use degrees, not radians"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

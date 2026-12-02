@@ -1,0 +1,21 @@
+{
+  "case": {
+    "class": "File",
+    "path": "dataset input/case118.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  },
+  "empty_network": {
+    "class": "File",
+    "path": "dataset input/empty-network.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "dc_options": {
+    "class": "File",
+    "path": "dataset input/dc_options.json",
+    "format": "https://example.org/power-function-catalog/v1#PYPOWEROptionsJSON"
+  },
+  "comparison_tolerances": {
+    "max_bus_angle_difference_rad": 1e-06,
+    "max_branch_active_flow_difference_MW": 0.0001
+  }
+}

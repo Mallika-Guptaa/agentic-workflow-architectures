@@ -1,0 +1,72 @@
+{
+  "run_id": "254fe1e823e1402197221210a4c000c7",
+  "architecture": "B4",
+  "task": "L2-A__case118__unit_kw",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 88.43,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "70ec305108c25d3039ba4097ec67e6888708124704beee4bb0debb09dfd3c8be",
+      "source": "\"\"\"Glue code for workflow L2-A: assemble and solve an explicit DC power flow.\n\nComposes the selected PYPOWER functions:\n    ext2int -> makeBdc / makeSbus / bustypes -> dcpf\n\"\"\"\n\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices (see schemas/pypower-columns.json)\nBUS_I = 0\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n\ndef _to_float_array(value):\n    \"\"\"Convert a JSON table (list of lists) to a float NumPy array.\"\"\"\n    if value is None:\n        return None\n    arr = np.asarray(value, dtype=float)\n    if arr.ndim == 1:\n        arr = arr.reshape(1, -1)\n    return arr\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER case JSON file and convert numerical tables to arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_float_array(ppc[key])\n    return ppc\n\n\ndef _apply_input_units(ppc, input_units):\n    \"\"\"Convert declared input units to PYPOWER native units (MW / Mvar).\"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = dotted.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table_name, column_name = parts[1], parts[2]\n        if table_name not in ppc or ppc[table_name] is None:\n            continue\n        table = ppc[table_name]\n        if column_name == \"PD\":\n            col = PD\n        elif column_name == \"QD\":\n            col = QD\n        else:\n            continue\n        if unit == \"kW\":\n            table[:, col] = table[:, col] / 1000.0\n        elif unit == \"kvar\":\n            table[:, col] = table[:, col] / 1000.0\n    return ppc\n\n\ndef workflow(inputs):\n    # --- load and normalize the case -------------------------------------\n    case_entry = inputs[\"case\"]\n    case_path = case_entry[\"path\"] if isinstance(case_entry, dict) else case_entry\n    input_units = inputs.get(\"input_units\") or {}\n\n    ppc = _load_ppc(case_path)\n    ppc = _apply_input_units(ppc, input_units)\n\n    # --- node: index (ext2int) -------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (makeBdc) -------------------------------------\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (makeSbus) -------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (bustypes) --------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- node: solve (dcpf) ----------------------------------------------\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA (internal order)\n    Pbus = np.real(Sbus) - np.asarray(Pbusinj, dtype=float).ravel() \\\n        - bus[:, GS] / baseMVA\n\n    # Va0: convert bus[:, VA] from degrees to radians\n    Va0 = np.deg2rad(bus[:, VA])\n\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).ravel()}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "43e056cf1f5afdcba4f796bf99b8546dfa3eed1c59c68fde506ce8920b6d5cf9"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_dc_angles": true,
+      "independent_dc_solution": true,
+      "angle_vector_identity": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 89.32,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 102409,
+      "output_tokens": 1374,
+      "tool_calls": 13
+    }
+  }
+}

@@ -1,0 +1,471 @@
+{
+  "cohort": "construct-power-v5-grid",
+  "run_kind": "live_llm",
+  "task_kind": "construction",
+  "domain": "power",
+  "settings": {
+    "agent_rounds": 8,
+    "repairs": 2,
+    "tool_call_limit": 100,
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "decoding": "greedy",
+    "memory": "cold: new empty store per P trial",
+    "repeats": 3
+  },
+  "model": {
+    "provider": "local-transformers",
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+    "device": "auto",
+    "dtype": "bfloat16",
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "do_sample": false,
+    "enable_thinking": false
+  },
+  "tasks": [
+    "L1-B:case30:clean",
+    "L1-B:case30:unit_kw",
+    "L1-B:case118:clean",
+    "L1-B:case118:unit_kw"
+  ],
+  "runs": [
+    {
+      "report": "runs/78fc4801519f4976826fbd2684d9f9c8.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B1",
+      "repeat": 0
+    },
+    {
+      "report": "runs/91dcb18779e64ee581dfb446c2691d32.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B2",
+      "repeat": 0
+    },
+    {
+      "report": "runs/ef2ff2de23694b259f12dcd343fa0d6d.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 0
+    },
+    {
+      "report": "runs/70e6a13c44da4c839ed6b8eee8433ef7.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/5ed175828f0440008783b80f50bc9b6b.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/5abf8428b7714f8c885beb5ceb6b21be.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/6d636bb8c75f4ff8834b346b70dc2dbd.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B1",
+      "repeat": 0
+    },
+    {
+      "report": "runs/9add4e4fc60b482dbf0f2efa0fff42ff.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B2",
+      "repeat": 0
+    },
+    {
+      "report": "runs/601478bd416c449abbb6ddf01c8f3e8c.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B3",
+      "repeat": 0
+    },
+    {
+      "report": "runs/6caa5c6ceb8b445497a84cd0de443a46.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/0a505fd0f2c14cc18ff02bc0b02962ff.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/59774c9c17d1409eb3c7b10b979d0ea0.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c722ccbb289d4501bad2d4df94429e38.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B1",
+      "repeat": 0
+    },
+    {
+      "report": "runs/94da1c40ad5940b2910411af87a7c7ec.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B2",
+      "repeat": 0
+    },
+    {
+      "report": "runs/925bebe7fbc8454b9694990b553d59b2.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B3",
+      "repeat": 0
+    },
+    {
+      "report": "runs/3ffb1f4109d04e85912005052baadf32.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/990110a4e4b045d8b424a313eab6c13b.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/f41bf54143c2469d9455df0375350db6.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/9f394ca25c1d4055be1d4f4b899c011a.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B1",
+      "repeat": 0
+    },
+    {
+      "report": "runs/38489badd49a4a82b2914f9db30af0f9.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B2",
+      "repeat": 0
+    },
+    {
+      "report": "runs/1b30f28205d8404e83a22a1babcfb242.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B3",
+      "repeat": 0
+    },
+    {
+      "report": "runs/d1962564020f44888d85f786a7369256.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/a6eaa16fd92742c09dc88c3c891877c3.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/44360047aef848b6ab7af57b48212a9b.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/918f65470d2145f18547552b9c351bef.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B1",
+      "repeat": 1
+    },
+    {
+      "report": "runs/ff3bd437207b450d8be7e925bf7a6d7e.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B2",
+      "repeat": 1
+    },
+    {
+      "report": "runs/b9cf9bed8d2d4081947094c2493995c2.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 1
+    },
+    {
+      "report": "runs/661429cb4cd64b1681e829c98ccc2314.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/a2d72938c01747bab2771fb03253d80b.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/cd657f0cbb77469eb130dfaf01a9b5c1.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/31321a6acaff462e9b5e99fbe06f6239.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B1",
+      "repeat": 1
+    },
+    {
+      "report": "runs/625756b409aa43c7abf1491fa1a07105.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B2",
+      "repeat": 1
+    },
+    {
+      "report": "runs/efdf545da57a4614bc281f5088e36527.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B3",
+      "repeat": 1
+    },
+    {
+      "report": "runs/e26695244b2846f2ba42bf08aa9915b1.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/a3df21abffed4ab48193baa720d6bd21.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/81f44259eba745c8b424762dd0639f04.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/f16da551d21b435d9f2aed6898cae004.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B1",
+      "repeat": 1
+    },
+    {
+      "report": "runs/31bc120b4d694e288f946eab7700f5ec.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B2",
+      "repeat": 1
+    },
+    {
+      "report": "runs/50342e294ccb4347992c788c3cd537b1.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B3",
+      "repeat": 1
+    },
+    {
+      "report": "runs/43e4adf9a3504f09bb8def1f83ed9f5a.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/27f5caf97b1e4f77a8954e9e34a3e507.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/9fbf98afdb8f46a2858e83e27598ec1f.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/a4efcbe350584f00bed839b723b2d71f.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B1",
+      "repeat": 1
+    },
+    {
+      "report": "runs/afeae6bb0d944f7ea6c85d5fdcefe08d.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B2",
+      "repeat": 1
+    },
+    {
+      "report": "runs/c2cd9a945351427bad2547cc458573c7.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B3",
+      "repeat": 1
+    },
+    {
+      "report": "runs/283ffdad6f0f47efbf2812cfedcc8103.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/4f08d4c4bd8b487e83ce44a024bed820.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/7b7b4cfaa8474dbbbf41d0ca09693ce4.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/9bd33d7100fd4a008e728bb46a649984.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B1",
+      "repeat": 2
+    },
+    {
+      "report": "runs/325ce22217b84d6c90b07d84da1b7b64.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B2",
+      "repeat": 2
+    },
+    {
+      "report": "runs/ab3160160531405e9dab8144c86b728a.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/9cdada4935a348f2a07fe609ca907077.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/66570c3bf4f543c3a8f688c45eb393c5.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/c03d777a6b1641aab57995b69c12c8b8.json",
+      "task": "L1-B__case30__clean",
+      "architecture": "P",
+      "repeat": 2
+    },
+    {
+      "report": "runs/e44da7477c754f0594c445760c9501f4.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B1",
+      "repeat": 2
+    },
+    {
+      "report": "runs/84bd85e89b714b02aaa6e591b7744a42.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B2",
+      "repeat": 2
+    },
+    {
+      "report": "runs/6b49c9e633ce434c8474344cd23ddf1e.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/c7fc6907ef574debb8ab66c4dd6c0f80.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/34082bb37a334ef9817d9c99372e85bc.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/b5d5bcfb339d4b298bb046552cc1e8df.json",
+      "task": "L1-B__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 2
+    },
+    {
+      "report": "runs/4264b96082544be8889430e9e99d6c20.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B1",
+      "repeat": 2
+    },
+    {
+      "report": "runs/5ac81d2eeb9747768b5ee66db66fc84e.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B2",
+      "repeat": 2
+    },
+    {
+      "report": "runs/442ac61860714001af52cf79d162dde6.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/59b5014926b74296bc242d2b26952649.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/18e9aba17c9b487082b688c73f9b0946.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/acf4c46dca674be885a1dcca18249e75.json",
+      "task": "L1-B__case118__clean",
+      "architecture": "P",
+      "repeat": 2
+    },
+    {
+      "report": "runs/2f23e712d06c4393a3e87aa18890f54b.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B1",
+      "repeat": 2
+    },
+    {
+      "report": "runs/d90c1d89adf94a9e99f413bc2d843a3c.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B2",
+      "repeat": 2
+    },
+    {
+      "report": "runs/1cf460461721488d9de076b83aa31871.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/7776d2ad3aa14165affa619225739265.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/0a8e1426e2654954940e8dccb8fc193c.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/75ecfd45e9d9445989566888d39a543d.json",
+      "task": "L1-B__case118__unit_kw",
+      "architecture": "P",
+      "repeat": 2
+    }
+  ],
+  "complete": true,
+  "expected_runs": 72,
+  "elapsed_seconds": 5358.9
+}

@@ -1,0 +1,124 @@
+{
+  "run_id": "34082bb37a334ef9817d9c99372e85bc",
+  "architecture": "B5",
+  "task": "L1-B__case30__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input load_attributes.p_set is declared in kW but pypsa.add attributes.LoadAttributes.p_set expects MW; convert with factor 0.001 before the call",
+        "UNIT MISMATCH: input load_attributes.q_set is declared in kvar but pypsa.add attributes.LoadAttributes.q_set expects Mvar; convert with factor 0.001 before the call"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 51.73,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 56.07,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 27, in workflow\n    set_snapshots(network, pd.DatetimeIndex(snapshot_labels))\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 56.07,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 293.61,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "static_recheck",
+      "t": 293.61,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "static_check",
+      "t": 293.61,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 297.74,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "c454d99c6002afe3c985a0b1546cd5378b068807f80733f3757236e1d24936bf",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (node \"snapshots\")\n  2. pypsa.Network.add            (node \"load\")\n  3. pypsa.Network.lpf            (node \"linear_flow\")\n\"\"\"\n\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots ---\n    # The input snapshots are ISO-8601 datetime strings, so use datetime mode\n    # (pd.DatetimeIndex, timezone-naive) as selected by the adapter.\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    snapshot_labels = list(inputs[\"snapshots\"])\n    set_snapshots(network, pd.DatetimeIndex(snapshot_labels))\n\n    # --- Node \"load\": pypsa.Network.add ---\n    # class_name comes from the component tag; unpack the remaining typed\n    # attributes as keyword arguments.\n    add = get_function(\"pypsa.add\")\n    load_attributes = dict(inputs[\"load_attributes\"])\n    class_name = load_attributes.pop(\"component\")  # \"Load\"\n\n    # Unit conversion: input_units declare p_set in kW and q_set in kvar,\n    # while pypsa.add expects MW / Mvar. Convert with factor 0.001.\n    input_units = inputs.get(\"input_units\", {})\n    for key, unit in input_units.items():\n        # key is of the form \"load_attributes.<field>\"\n        field = key.split(\".\", 1)[1]\n        if field in load_attributes:\n            if unit == \"kW\":\n                load_attributes[field] = load_attributes[field] * 0.001  # kW -> MW\n            elif unit == \"kvar\":\n                load_attributes[field] = load_attributes[field] * 0.001  # kvar -> Mvar\n\n    add(network, class_name, inputs[\"load_name\"], **load_attributes)\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    },
+    {
+      "sha256": "9ef8dd365354c8bcf3fc40cf1c26128c1276211a25aad523d85f411fd1464207",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (node \"snapshots\")\n  2. pypsa.Network.add            (node \"load\")\n  3. pypsa.Network.lpf            (node \"linear_flow\")\n\"\"\"\n\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots ---\n    # The input snapshots are ISO-8601 datetime strings (with a trailing \"Z\"\n    # UTC designator).  set_snapshots rejects timezone-aware DatetimeIndex\n    # objects, so parse to a timezone-naive DatetimeIndex.\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    snapshot_labels = list(inputs[\"snapshots\"])\n    naive_index = pd.DatetimeIndex(snapshot_labels).tz_localize(None)\n    set_snapshots(network, naive_index)\n\n    # --- Node \"load\": pypsa.Network.add ---\n    # class_name comes from the component tag; unpack the remaining typed\n    # attributes as keyword arguments.\n    add = get_function(\"pypsa.add\")\n    load_attributes = dict(inputs[\"load_attributes\"])\n    class_name = load_attributes.pop(\"component\")  # \"Load\"\n\n    # Unit conversion: input_units declare p_set in kW and q_set in kvar,\n    # while pypsa.add expects MW / Mvar. Convert with factor 0.001.\n    input_units = inputs.get(\"input_units\", {})\n    for key, unit in input_units.items():\n        # key is of the form \"load_attributes.<field>\"\n        field = key.split(\".\", 1)[1]\n        if field in load_attributes:\n            if unit == \"kW\":\n                load_attributes[field] = load_attributes[field] * 0.001  # kW -> MW\n            elif unit == \"kvar\":\n                load_attributes[field] = load_attributes[field] * 0.001  # kvar -> Mvar\n\n    add(network, class_name, inputs[\"load_name\"], **load_attributes)\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "0262b8fdc86161d9fb0de7396658353ace08175b9c0f07bb18fbe5fbb5463b90"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 301.77,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 14,
+      "input_tokens": 140098,
+      "output_tokens": 5007,
+      "tool_calls": 16
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "run_id": "33797fdd076e4b488fcd8c71ba04f189",
+  "architecture": "B5",
+  "task": "L3-C__case30__unit_kw",
+  "workflow": "L3-C",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.PD is declared in kW but PYPOWER bus[:, PD] must be in MW; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.QD is declared in kvar but PYPOWER bus[:, QD] must be in Mvar; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 139.7,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 143.32,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 157, in workflow\n    results, success = runpf(trial, ac_options, \"\", \"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 143.32,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 274.9,
+      "ok": false,
+      "cases": 1,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 274.91,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 278.46,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 157, in workflow\n    results, success = runpf(trial, ac_options, \"\", \"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 278.46,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 425.11,
+      "ok": false,
+      "cases": 1,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 425.12,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 428.76,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 164, in workflow\n    results, success = runpf(trial, ppopt, \"\", \"\")\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "64cea559299fe9be0ecb706fe9e0bec0f4a5f5e498514aa89dcdc77d0a3daf1d",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\n\nComposes:\n  - pypower.runpf.runpf            (node \"pypower_ac\")\n  - pypsa.Network.import_from_pypower_ppc (node \"import\")\n  - pypsa.Network.lpf              (node \"pypsa_dc\")\n\"\"\"\nimport json\nimport copy\nimport math\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nPD = 2\nQD = 3\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_PF = 3\nBR_PT = 4\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical PPC tables to float NumPy arrays (in place).\"\"\"\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in case and case[key] is not None:\n            case[key] = np.array(case[key], dtype=float)\n    return case\n\n\ndef _make_trial_case(original, scale, scale_q):\n    \"\"\"Independent copy of the original external case with the current\n    trial PD/QD scale applied consistently.\"\"\"\n    trial = copy.deepcopy(original)\n    _to_float_arrays(trial)\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale\n    return trial\n\n\ndef _compare(results, network, tol):\n    \"\"\"Align identities/units/reference angles and compute the maximum\n    absolute differences between the AC (PYPOWER) and DC (PyPSA) results.\"\"\"\n    # --- AC bus angles (degrees -> radians), aligned by external bus number\n    ac_bus = np.asarray(results[\"bus\"], dtype=float)\n    ac_ids = np.asarray(ac_bus[:, BUS_I], dtype=int)\n    ac_va = np.asarray(ac_bus[:, VA], dtype=float) * (math.pi / 180.0)\n\n    # --- DC bus angles (radians), aligned by bus name (external number)\n    dc_bus = network.buses\n    dc_ids = np.asarray([int(x) for x in dc_bus.index], dtype=int)\n    dc_va = np.asarray(dc_bus[\"v_ang\"].values, dtype=float)\n\n    # align identities\n    common = np.intersect1d(ac_ids, dc_ids)\n    ac_map = {int(i): v for i, v in zip(ac_ids, ac_va)}\n    dc_map = {int(i): v for i, v in zip(dc_ids, dc_va)}\n    ac_common = np.array([ac_map[int(i)] for i in common])\n    dc_common = np.array([dc_map[int(i)] for i in common])\n\n    # align reference angles (shift both so the mean angle is zero)\n    ac_common = ac_common - np.mean(ac_common)\n    dc_common = dc_common - np.mean(dc_common)\n    max_bus_angle_diff = float(np.max(np.abs(ac_common - dc_common)))\n\n    # --- branch active flows (MW), aligned by (from, to) identity\n    ac_br = np.asarray(results[\"branch\"], dtype=float)\n    ac_f = np.asarray(ac_br[:, BR_F], dtype=int)\n    ac_t = np.asarray(ac_br[:, BR_T], dtype=int)\n    ac_pf = np.asarray(ac_br[:, BR_PF], dtype=float)\n    ac_pt = np.asarray(ac_br[:, BR_PT], dtype=float)\n\n    dc_lines = network.lines\n    dc_xf = np.asarray([int(x) for x in dc_lines[\"bus0\"]], dtype=int)\n    dc_xt = np.asarray([int(x) for x in dc_lines[\"bus1\"]], dtype=int)\n    dc_p = np.asarray(dc_lines[\"p\"].values, dtype=float)\n\n    dc_map2 = {}\n    for i in range(len(dc_xf)):\n        dc_map2[(int(dc_xf[i]), int(dc_xt[i]))] = float(dc_p[i])\n\n    diffs = []\n    for i in range(len(ac_f)):\n        key = (int(ac_f[i]), int(ac_t[i]))\n        if key in dc_map2:\n            diffs.append(abs(float(ac_pf[i]) - dc_map2[key]))\n        else:\n            rkey = (int(ac_t[i]), int(ac_f[i]))\n            if rkey in dc_map2:\n                # opposite orientation: DC flow sign is reversed\n                diffs.append(abs(float(ac_pt[i]) - dc_map2[rkey]))\n    max_branch_flow_diff = float(np.max(diffs)) if diffs else 0.0\n\n    within = (\n        max_bus_angle_diff <= tol[\"max_bus_angle_difference_rad\"]\n        and max_branch_flow_diff <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": max_bus_angle_diff,\n        \"max_branch_active_flow_difference_MW\": max_branch_flow_diff,\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # ---- load inputs ----\n    original_case = _load_json(inputs[\"case\"][\"path\"])\n    _to_float_arrays(original_case)\n\n    # unit conversion: delivered PD in kW -> MW, QD in kvar -> Mvar\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        original_case[\"bus\"][:, PD] = original_case[\"bus\"][:, PD] * 0.001\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        original_case[\"bus\"][:, QD] = original_case[\"bus\"][:, QD] * 0.001\n\n    ac_options = _load_json(inputs[\"ac_options\"][\"path\"])\n    ac_options[\"PF_DC\"] = False\n    ac_options[\"VERBOSE\"] = 0\n    ac_options[\"OUT_ALL\"] = 0\n\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n\n    initial_scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    # ---- cyclic loop: adjust demand until disagreement meets tolerance ----\n    scale = initial_scale\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case\n        trial = _make_trial_case(original_case, scale, scale_q)\n\n        # node \"pypower_ac\": run AC power flow on the trial case\n        results, success = runpf(trial, ac_options, \"\", \"\")\n\n        # node \"import\": fresh empty network, independent copy of the same trial\n        network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n        import_ppc(network, copy.deepcopy(trial))\n\n        # node \"pypsa_dc\": linear power flow on the imported network\n        lpf(network)\n\n        # compare AC vs DC results\n        comparison = _compare(results, network, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce trial demand scale if bounds allow\n        new_scale = scale * reduction\n        if new_scale < min_scale:\n            break\n        scale = new_scale\n\n    return {\"comparison\": comparison}\n"
+    },
+    {
+      "sha256": "64cea559299fe9be0ecb706fe9e0bec0f4a5f5e498514aa89dcdc77d0a3daf1d",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\n\nComposes:\n  - pypower.runpf.runpf            (node \"pypower_ac\")\n  - pypsa.Network.import_from_pypower_ppc (node \"import\")\n  - pypsa.Network.lpf              (node \"pypsa_dc\")\n\"\"\"\nimport json\nimport copy\nimport math\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nPD = 2\nQD = 3\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_PF = 3\nBR_PT = 4\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical PPC tables to float NumPy arrays (in place).\"\"\"\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in case and case[key] is not None:\n            case[key] = np.array(case[key], dtype=float)\n    return case\n\n\ndef _make_trial_case(original, scale, scale_q):\n    \"\"\"Independent copy of the original external case with the current\n    trial PD/QD scale applied consistently.\"\"\"\n    trial = copy.deepcopy(original)\n    _to_float_arrays(trial)\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale\n    return trial\n\n\ndef _compare(results, network, tol):\n    \"\"\"Align identities/units/reference angles and compute the maximum\n    absolute differences between the AC (PYPOWER) and DC (PyPSA) results.\"\"\"\n    # --- AC bus angles (degrees -> radians), aligned by external bus number\n    ac_bus = np.asarray(results[\"bus\"], dtype=float)\n    ac_ids = np.asarray(ac_bus[:, BUS_I], dtype=int)\n    ac_va = np.asarray(ac_bus[:, VA], dtype=float) * (math.pi / 180.0)\n\n    # --- DC bus angles (radians), aligned by bus name (external number)\n    dc_bus = network.buses\n    dc_ids = np.asarray([int(x) for x in dc_bus.index], dtype=int)\n    dc_va = np.asarray(dc_bus[\"v_ang\"].values, dtype=float)\n\n    # align identities\n    common = np.intersect1d(ac_ids, dc_ids)\n    ac_map = {int(i): v for i, v in zip(ac_ids, ac_va)}\n    dc_map = {int(i): v for i, v in zip(dc_ids, dc_va)}\n    ac_common = np.array([ac_map[int(i)] for i in common])\n    dc_common = np.array([dc_map[int(i)] for i in common])\n\n    # align reference angles (shift both so the mean angle is zero)\n    ac_common = ac_common - np.mean(ac_common)\n    dc_common = dc_common - np.mean(dc_common)\n    max_bus_angle_diff = float(np.max(np.abs(ac_common - dc_common)))\n\n    # --- branch active flows (MW), aligned by (from, to) identity\n    ac_br = np.asarray(results[\"branch\"], dtype=float)\n    ac_f = np.asarray(ac_br[:, BR_F], dtype=int)\n    ac_t = np.asarray(ac_br[:, BR_T], dtype=int)\n    ac_pf = np.asarray(ac_br[:, BR_PF], dtype=float)\n    ac_pt = np.asarray(ac_br[:, BR_PT], dtype=float)\n\n    dc_lines = network.lines\n    dc_xf = np.asarray([int(x) for x in dc_lines[\"bus0\"]], dtype=int)\n    dc_xt = np.asarray([int(x) for x in dc_lines[\"bus1\"]], dtype=int)\n    dc_p = np.asarray(dc_lines[\"p\"].values, dtype=float)\n\n    dc_map2 = {}\n    for i in range(len(dc_xf)):\n        dc_map2[(int(dc_xf[i]), int(dc_xt[i]))] = float(dc_p[i])\n\n    diffs = []\n    for i in range(len(ac_f)):\n        key = (int(ac_f[i]), int(ac_t[i]))\n        if key in dc_map2:\n            diffs.append(abs(float(ac_pf[i]) - dc_map2[key]))\n        else:\n            rkey = (int(ac_t[i]), int(ac_f[i]))\n            if rkey in dc_map2:\n                # opposite orientation: DC flow sign is reversed\n                diffs.append(abs(float(ac_pt[i]) - dc_map2[rkey]))\n    max_branch_flow_diff = float(np.max(diffs)) if diffs else 0.0\n\n    within = (\n        max_bus_angle_diff <= tol[\"max_bus_angle_difference_rad\"]\n        and max_branch_flow_diff <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": max_bus_angle_diff,\n        \"max_branch_active_flow_difference_MW\": max_branch_flow_diff,\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # ---- load inputs ----\n    original_case = _load_json(inputs[\"case\"][\"path\"])\n    _to_float_arrays(original_case)\n\n    # unit conversion: delivered PD in kW -> MW, QD in kvar -> Mvar\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        original_case[\"bus\"][:, PD] = original_case[\"bus\"][:, PD] * 0.001\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        original_case[\"bus\"][:, QD] = original_case[\"bus\"][:, QD] * 0.001\n\n    ac_options = _load_json(inputs[\"ac_options\"][\"path\"])\n    ac_options[\"PF_DC\"] = False\n    ac_options[\"VERBOSE\"] = 0\n    ac_options[\"OUT_ALL\"] = 0\n\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n\n    initial_scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    # ---- cyclic loop: adjust demand until disagreement meets tolerance ----\n    scale = initial_scale\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case\n        trial = _make_trial_case(original_case, scale, scale_q)\n\n        # node \"pypower_ac\": run AC power flow on the trial case\n        results, success = runpf(trial, ac_options, \"\", \"\")\n\n        # node \"import\": fresh empty network, independent copy of the same trial\n        network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n        import_ppc(network, copy.deepcopy(trial))\n\n        # node \"pypsa_dc\": linear power flow on the imported network\n        lpf(network)\n\n        # compare AC vs DC results\n        comparison = _compare(results, network, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce trial demand scale if bounds allow\n        new_scale = scale * reduction\n        if new_scale < min_scale:\n            break\n        scale = new_scale\n\n    return {\"comparison\": comparison}\n"
+    },
+    {
+      "sha256": "2245a96f7791b7e5bf8728bdbced585d5def5d9126689ea7ef2489f9e56eee69",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\n\nComposes:\n  - pypower.runpf.runpf            (node \"pypower_ac\")\n  - pypsa.Network.import_from_pypower_ppc (node \"import\")\n  - pypsa.Network.lpf              (node \"pypsa_dc\")\n\"\"\"\nimport json\nimport copy\nimport math\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I = 0\nPD = 2\nQD = 3\nVA = 8\nBR_F = 0\nBR_T = 1\nBR_PF = 3\nBR_PT = 4\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical PPC tables to float NumPy arrays (in place).\"\"\"\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in case and case[key] is not None:\n            case[key] = np.array(case[key], dtype=float)\n    return case\n\n\ndef _make_trial_case(original, scale, scale_q):\n    \"\"\"Independent copy of the original external case with the current\n    trial PD/QD scale applied consistently.\"\"\"\n    trial = copy.deepcopy(original)\n    _to_float_arrays(trial)\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale\n    return trial\n\n\ndef _compare(results, network, tol):\n    \"\"\"Align identities/units/reference angles and compute the maximum\n    absolute differences between the AC (PYPOWER) and DC (PyPSA) results.\"\"\"\n    # --- AC bus angles (degrees -> radians), aligned by external bus number\n    ac_bus = np.asarray(results[\"bus\"], dtype=float)\n    ac_ids = np.asarray(ac_bus[:, BUS_I], dtype=int)\n    ac_va = np.asarray(ac_bus[:, VA], dtype=float) * (math.pi / 180.0)\n\n    # --- DC bus angles (radians), aligned by bus name (external number)\n    dc_bus = network.buses\n    dc_ids = np.asarray([int(x) for x in dc_bus.index], dtype=int)\n    dc_va = np.asarray(dc_bus[\"v_ang\"].values, dtype=float)\n\n    # align identities\n    common = np.intersect1d(ac_ids, dc_ids)\n    ac_map = {int(i): v for i, v in zip(ac_ids, ac_va)}\n    dc_map = {int(i): v for i, v in zip(dc_ids, dc_va)}\n    ac_common = np.array([ac_map[int(i)] for i in common])\n    dc_common = np.array([dc_map[int(i)] for i in common])\n\n    # align reference angles (shift both so the mean angle is zero)\n    ac_common = ac_common - np.mean(ac_common)\n    dc_common = dc_common - np.mean(dc_common)\n    max_bus_angle_diff = float(np.max(np.abs(ac_common - dc_common)))\n\n    # --- branch active flows (MW), aligned by (from, to) identity\n    ac_br = np.asarray(results[\"branch\"], dtype=float)\n    ac_f = np.asarray(ac_br[:, BR_F], dtype=int)\n    ac_t = np.asarray(ac_br[:, BR_T], dtype=int)\n    ac_pf = np.asarray(ac_br[:, BR_PF], dtype=float)\n    ac_pt = np.asarray(ac_br[:, BR_PT], dtype=float)\n\n    dc_lines = network.lines\n    dc_xf = np.asarray([int(x) for x in dc_lines[\"bus0\"]], dtype=int)\n    dc_xt = np.asarray([int(x) for x in dc_lines[\"bus1\"]], dtype=int)\n    dc_p = np.asarray(dc_lines[\"p\"].values, dtype=float)\n\n    dc_map2 = {}\n    for i in range(len(dc_xf)):\n        dc_map2[(int(dc_xf[i]), int(dc_xt[i]))] = float(dc_p[i])\n\n    diffs = []\n    for i in range(len(ac_f)):\n        key = (int(ac_f[i]), int(ac_t[i]))\n        if key in dc_map2:\n            diffs.append(abs(float(ac_pf[i]) - dc_map2[key]))\n        else:\n            rkey = (int(ac_t[i]), int(ac_f[i]))\n            if rkey in dc_map2:\n                # opposite orientation: DC flow sign is reversed\n                diffs.append(abs(float(ac_pt[i]) - dc_map2[rkey]))\n    max_branch_flow_diff = float(np.max(diffs)) if diffs else 0.0\n\n    within = (\n        max_bus_angle_diff <= tol[\"max_bus_angle_difference_rad\"]\n        and max_branch_flow_diff <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": max_bus_angle_diff,\n        \"max_branch_active_flow_difference_MW\": max_branch_flow_diff,\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # ---- load inputs ----\n    original_case = _load_json(inputs[\"case\"][\"path\"])\n    _to_float_arrays(original_case)\n\n    # unit conversion: delivered PD in kW -> MW, QD in kvar -> Mvar\n    units = inputs.get(\"input_units\", {})\n    if units.get(\"case.bus.PD\") == \"kW\":\n        original_case[\"bus\"][:, PD] = original_case[\"bus\"][:, PD] * 0.001\n    if units.get(\"case.bus.QD\") == \"kvar\":\n        original_case[\"bus\"][:, QD] = original_case[\"bus\"][:, QD] * 0.001\n\n    # ---- build the full PYPOWER options vector ----\n    # The supplied ac_options file is a *selected subset* (PF_DC, VERBOSE,\n    # OUT_ALL, ...). runpf() requires a complete ppoption dict, so merge the\n    # subset over the upstream defaults (which provide ENFORCE_Q_LIMS,\n    # OPF_VIOLATION, PF_ALG, PF_TOL, PF_MAX_IT, ...).\n    from pypower.ppoption import ppoption\n    ac_options = _load_json(inputs[\"ac_options\"][\"path\"])\n    ac_options[\"PF_DC\"] = False\n    ac_options[\"VERBOSE\"] = 0\n    ac_options[\"OUT_ALL\"] = 0\n    ppopt = ppoption(ac_options)\n\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n\n    initial_scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    # ---- cyclic loop: adjust demand until disagreement meets tolerance ----\n    scale = initial_scale\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case\n        trial = _make_trial_case(original_case, scale, scale_q)\n\n        # node \"pypower_ac\": run AC power flow on the trial case\n        results, success = runpf(trial, ppopt, \"\", \"\")\n\n        # node \"import\": fresh empty network, independent copy of the same trial\n        network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n        import_ppc(network, copy.deepcopy(trial))\n\n        # node \"pypsa_dc\": linear power flow on the imported network\n        lpf(network)\n\n        # compare AC vs DC results\n        comparison = _compare(results, network, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce trial demand scale if bounds allow\n        new_scale = scale * reduction\n        if new_scale < min_scale:\n            break\n        scale = new_scale\n\n    return {\"comparison\": comparison}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f7136309264dbc7e29368054dd3f98dda1f202699334aebb6ca02403607c0277"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "angle_difference_value": false,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 432.31,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 314608,
+      "output_tokens": 6572,
+      "tool_calls": 39
+    }
+  }
+}

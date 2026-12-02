@@ -1,0 +1,25 @@
+{
+  "case": {
+    "class": "File",
+    "location": "inputs/case.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  },
+  "flow_limits": {
+    "0": 100.0,
+    "1": 100.0,
+    "2": 100.0,
+    "3": 100.0,
+    "4": 100.0,
+    "5": 100.0,
+    "6": 100.0,
+    "7": 100.0,
+    "8": 100.0
+  },
+  "load_update_policy": {
+    "reduction_factor": 0.9,
+    "minimum_scale": 0.1,
+    "max_iterations": 20,
+    "loads": "all existing loads",
+    "reactive_power_policy": "scale QD/q_set with PD/p_set to preserve input power factor"
+  }
+}

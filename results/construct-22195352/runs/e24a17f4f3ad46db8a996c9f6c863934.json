@@ -1,0 +1,151 @@
+{
+  "run_id": "e24a17f4f3ad46db8a996c9f6c863934",
+  "architecture": "B5",
+  "task": "L2-A__case30__clean",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 94.69,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 95.55,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 65, in workflow\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 95.55,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 177.67,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 177.67,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 178.54,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: all the input array dimensions except for the concatenation axis must match exactly, but along dimension 1, the array at index 0 has size 5 and the array at index 1 has size 24",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 71, in workflow\n    Va = dcpf(B, Pbus, Va0, ref_c, pv_c, pq_c)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 28, in dcpf\n    pvpq = matrix(r_[pv, pq])\n                  ~~^^^^^^^^\n  File \".../numpy/lib/_index_tricks_impl.py\", line 435, in __getitem__\n    res = self.concatenate(tuple(objs), axis=axis)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: all the input array dimensions except for the concatenation axis must match exactly, but along dimension 1, the array at index 0 has size 5 and the array at index 1 has size 24\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 178.54,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 273.29,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 273.29,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 274.17,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 72, in workflow\n    Va = dcpf(B, Pbus, Va0, ref_c, pv_c, pq_c)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "a701c16edb7870559b4797eb5aa95383d4f12ab93fffba2f35a1311f3cbcdb53",
+      "source": "import json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_ppc(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    ppc = dict(data)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef workflow(inputs):\n    # Load the external PYPOWER case (JSON -> float numpy tables)\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    ext2int = get_function(\"pypower.ext2int\")\n    makeBdc = get_function(\"pypower.makeBdc\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # index: external -> internal numbering\n    ppc_int = ext2int(ppc)\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # dc_matrices: B matrices and phase-shift injections\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # injections: net complex bus injections in p.u.\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # bus_types: reference / PV / PQ index sets\n    ref, pv, pq = bustypes(bus, gen)\n\n    # solve: DC power flow\n    B = np.asarray(Bbus.todense())\n    Pbus = np.real(Sbus) - np.asarray(Pbusinj).ravel() - bus[:, GS] / baseMVA\n    Va0 = bus[:, VA] * (math.pi / 180.0)\n\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va).ravel()}\n"
+    },
+    {
+      "sha256": "ad96f8b1448366a5117f41d309e9b89f561412c4c64c13ac42b2c8d7f65cb6d5",
+      "source": "import json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_ppc(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    ppc = dict(data)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef workflow(inputs):\n    # Load the external PYPOWER case (JSON -> float numpy tables)\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    ext2int = get_function(\"pypower.ext2int\")\n    makeBdc = get_function(\"pypower.makeBdc\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # index: external -> internal numbering\n    ppc_int = ext2int(ppc)\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # dc_matrices: B matrices and phase-shift injections\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # injections: net complex bus injections in p.u.\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # bus_types: reference / PV / PQ index sets\n    ref, pv, pq = bustypes(bus, gen)\n\n    # solve: DC power flow\n    B = np.asarray(Bbus.todense())\n    Pbus = np.real(Sbus) - np.asarray(Pbusinj).ravel() - bus[:, GS] / baseMVA\n    Va0 = bus[:, VA] * (math.pi / 180.0)\n\n    # dcpf expects column-vector index sets (1 x n matrices) so that\n    # pvpq.T indexing inside the solver yields a 2-D sub-matrix.\n    ref_c = np.matrix(ref.reshape(1, -1))\n    pv_c = np.matrix(pv.reshape(1, -1))\n    pq_c = np.matrix(pq.reshape(1, -1))\n\n    Va = dcpf(B, Pbus, Va0, ref_c, pv_c, pq_c)\n\n    return {\"angles\": np.asarray(Va).ravel()}\n"
+    },
+    {
+      "sha256": "cd1b4030f75b15402178ab2f2e8f21eee5573c433bde6e256d2727b39556f616",
+      "source": "import json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nVA = 8\n\n\ndef _to_array(value):\n    if value is None:\n        return None\n    return np.array(value, dtype=float)\n\n\ndef _load_ppc(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    ppc = dict(data)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_array(ppc[key])\n    return ppc\n\n\ndef workflow(inputs):\n    # Load the external PYPOWER case (JSON -> float numpy tables)\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    ext2int = get_function(\"pypower.ext2int\")\n    makeBdc = get_function(\"pypower.makeBdc\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # index: external -> internal numbering\n    ppc_int = ext2int(ppc)\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # dc_matrices: B matrices and phase-shift injections\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # injections: net complex bus injections in p.u.\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # bus_types: reference / PV / PQ index sets\n    ref, pv, pq = bustypes(bus, gen)\n\n    # solve: DC power flow\n    B = np.asarray(Bbus.todense())\n    Pbus = np.real(Sbus) - np.asarray(Pbusinj).ravel() - bus[:, GS] / baseMVA\n    Va0 = bus[:, VA] * (math.pi / 180.0)\n\n    # dcpf builds pvpq = matrix(r_[pv, pq]); r_ concatenates along axis 0,\n    # so pv and pq must be 1-D arrays (column vectors) for the concatenation\n    # to work and for pvpq.T indexing to select the correct rows/columns.\n    ref_c = np.asarray(ref, dtype=int).ravel()\n    pv_c = np.asarray(pv, dtype=int).ravel()\n    pq_c = np.asarray(pq, dtype=int).ravel()\n\n    Va = dcpf(B, Pbus, Va0, ref_c, pv_c, pq_c)\n\n    return {\"angles\": np.asarray(Va).ravel()}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "7b1085af22ad531ca7d86e6d7914d733c9b32990b1d2d5e3a21538a87b8a544a"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_dc_angles": false,
+      "independent_dc_solution": false,
+      "angle_vector_identity": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 275.04,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 232342,
+      "output_tokens": 2845,
+      "tool_calls": 30
+    }
+  }
+}

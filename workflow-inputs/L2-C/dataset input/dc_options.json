@@ -1,0 +1,8 @@
+{
+  "PF_DC": true,
+  "PF_ALG": 1,
+  "PF_TOL": 1e-08,
+  "PF_MAX_IT": 20,
+  "VERBOSE": 0,
+  "OUT_ALL": 0
+}

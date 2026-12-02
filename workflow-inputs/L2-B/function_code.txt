@@ -1,0 +1,464 @@
+VERBATIM ORIGINAL FUNCTION EXCERPTS FOR INSPECTION.
+These excerpts are not a standalone executable module. Use functions.py and upstream/ for imports.
+
+===== pypower.ext2int.ext2int =====
+FILE: upstream/PYPOWER/pypower/ext2int.py
+LINES: 30-215
+
+def ext2int(ppc, val_or_field=None, ordering=None, dim=0):
+    """Converts external to internal indexing.
+
+    This function has two forms, the old form that operates on
+    and returns individual matrices and the new form that operates
+    on and returns an entire PYPOWER case dict.
+
+    1.  C{ppc = ext2int(ppc)}
+
+    If the input is a single PYPOWER case dict, then all isolated
+    buses, off-line generators and branches are removed along with any
+    generators, branches or areas connected to isolated buses. Then the
+    buses are renumbered consecutively, beginning at 0, and the
+    generators are sorted by increasing bus number. Any 'ext2int'
+    callback routines registered in the case are also invoked
+    automatically. All of the related
+    indexing information and the original data matrices are stored under
+    the 'order' key of the dict to be used by C{int2ext} to perform
+    the reverse conversions. If the case is already using internal
+    numbering it is returned unchanged.
+
+    Example::
+        ppc = ext2int(ppc)
+
+    @see: L{int2ext}, L{e2i_field}, L{e2i_data}
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    ppc = deepcopy(ppc)
+    if val_or_field is None:  # nargin == 1
+        first = 'order' not in ppc
+        if first or ppc["order"]["state"] == 'e':
+            ## initialize order
+            if first:
+                o = {
+                        'ext':      {
+                                'bus':      None,
+                                'branch':   None,
+                                'gen':      None
+                            },
+                        'bus':      { 'e2i':      None,
+                                      'i2e':      None,
+                                      'status':   {} },
+                        'gen':      { 'e2i':      None,
+                                      'i2e':      None,
+                                      'status':   {} },
+                        'branch':   { 'status': {} }
+                    }
+            else:
+                o = ppc["order"]
+
+            ## sizes
+            nb = ppc["bus"].shape[0]
+            ng = ppc["gen"].shape[0]
+            ng0 = ng
+            if 'A' in ppc:
+                dc = True if ppc["A"].shape[1] < (2 * nb + 2 * ng) else False
+            elif 'N' in ppc:
+                dc = True if ppc["N"].shape[1] < (2 * nb + 2 * ng) else False
+            else:
+                dc = False
+
+            ## save data matrices with external ordering
+            if 'ext' not in o: o['ext'] = {}
+            ## Note: these dictionaries contain mixed float/int data, 
+            ## so don't cast them all astype(int) for numpy/scipy indexing
+            o["ext"]["bus"]    = ppc["bus"].copy()
+            o["ext"]["branch"] = ppc["branch"].copy()
+            o["ext"]["gen"]    = ppc["gen"].copy()
+            if 'areas' in ppc:
+                if len(ppc["areas"]) == 0: ## if areas field is empty
+                    del ppc['areas']       ## delete it (so it's ignored)
+                else:                      ## otherwise
+                    o["ext"]["areas"] = ppc["areas"].copy()  ## save it
+
+            ## check that all buses have a valid BUS_TYPE
+            bt = ppc["bus"][:, BUS_TYPE]
+            err = find(~((bt == PQ) | (bt == PV) | (bt == REF) | (bt == NONE)))
+            if len(err) > 0:
+                sys.stderr.write('ext2int: bus %d has an invalid BUS_TYPE\n' % err)
+
+            ## determine which buses, branches, gens are connected and
+            ## in-service
+            n2i = sparse((range(nb), (ppc["bus"][:, BUS_I], zeros(nb))),
+                         shape=(max(ppc["bus"][:, BUS_I].astype(int)) + 1, 1))
+            n2i = (array( n2i.todense().flatten() )[0, :]).astype(int) # as 1D array
+            bs = (bt != NONE)                               ## bus status
+            o["bus"]["status"]["on"]  = find(  bs )         ## connected
+            o["bus"]["status"]["off"] = find( ~bs )         ## isolated
+            gs = ( (ppc["gen"][:, GEN_STATUS] > 0) &          ## gen status
+                    bs[ n2i[ppc["gen"][:, GEN_BUS].astype(int)] ] )
+            o["gen"]["status"]["on"]  = find(  gs )    ## on and connected
+            o["gen"]["status"]["off"] = find( ~gs )    ## off or isolated
+            brs = ( ppc["branch"][:, BR_STATUS].astype(int) &  ## branch status
+                    bs[n2i[ppc["branch"][:, F_BUS].astype(int)]] &
+                    bs[n2i[ppc["branch"][:, T_BUS].astype(int)]] ).astype(bool)
+            o["branch"]["status"]["on"]  = find(  brs ) ## on and conn
+            o["branch"]["status"]["off"] = find( ~brs )
+            if 'areas' in ppc:
+                ar = bs[ n2i[ppc["areas"][:, PRICE_REF_BUS].astype(int)] ]
+                o["areas"] = {"status": {}}
+                o["areas"]["status"]["on"]  = find(  ar )
+                o["areas"]["status"]["off"] = find( ~ar )
+
+            ## delete stuff that is "out"
+            if len(o["bus"]["status"]["off"]) > 0:
+#                ppc["bus"][o["bus"]["status"]["off"], :] = array([])
+                ppc["bus"] = ppc["bus"][o["bus"]["status"]["on"], :]
+            if len(o["branch"]["status"]["off"]) > 0:
+#                ppc["branch"][o["branch"]["status"]["off"], :] = array([])
+                ppc["branch"] = ppc["branch"][o["branch"]["status"]["on"], :]
+            if len(o["gen"]["status"]["off"]) > 0:
+#                ppc["gen"][o["gen"]["status"]["off"], :] = array([])
+                ppc["gen"] = ppc["gen"][o["gen"]["status"]["on"], :]
+            if 'areas' in ppc and (len(o["areas"]["status"]["off"]) > 0):
+#                ppc["areas"][o["areas"]["status"]["off"], :] = array([])
+                ppc["areas"] = ppc["areas"][o["areas"]["status"]["on"], :]
+
+            ## update size
+            nb = ppc["bus"].shape[0]
+
+            ## apply consecutive bus numbering
+            o["bus"]["i2e"] = ppc["bus"][:, BUS_I].copy()
+            o["bus"]["e2i"] = zeros(max(o["bus"]["i2e"]).astype(int) + 1)
+            o["bus"]["e2i"][o["bus"]["i2e"].astype(int)] = arange(nb)
+            ppc["bus"][:, BUS_I] = \
+                o["bus"]["e2i"][ ppc["bus"][:, BUS_I].astype(int) ].copy()
+            ppc["gen"][:, GEN_BUS] = \
+                o["bus"]["e2i"][ ppc["gen"][:, GEN_BUS].astype(int) ].copy()
+            ppc["branch"][:, F_BUS] = \
+                o["bus"]["e2i"][ ppc["branch"][:, F_BUS].astype(int) ].copy()
+            ppc["branch"][:, T_BUS] = \
+                o["bus"]["e2i"][ ppc["branch"][:, T_BUS].astype(int) ].copy()
+            if 'areas' in ppc:
+                ppc["areas"][:, PRICE_REF_BUS] = \
+                    o["bus"]["e2i"][ ppc["areas"][:,
+                        PRICE_REF_BUS].astype(int) ].copy()
+
+            ## reorder gens in order of increasing bus number
+            o["gen"]["e2i"] = argsort(ppc["gen"][:, GEN_BUS])
+            o["gen"]["i2e"] = argsort(o["gen"]["e2i"])
+
+            ppc["gen"] = ppc["gen"][o["gen"]["e2i"].astype(int), :]
+
+            if 'int' in o:
+                del o['int']
+            o["state"] = 'i'
+            ppc["order"] = o
+
+            ## update gencost, A and N
+            if 'gencost' in ppc:
+                ordering = ['gen']            ## Pg cost only
+                if ppc["gencost"].shape[0] == (2 * ng0):
+                    ordering.append('gen')    ## include Qg cost
+                ppc = e2i_field(ppc, 'gencost', ordering)
+            if 'A' in ppc or 'N' in ppc:
+                if dc:
+                    ordering = ['bus', 'gen']
+                else:
+                    ordering = ['bus', 'bus', 'gen', 'gen']
+            if 'A' in ppc:
+                ppc = e2i_field(ppc, 'A', ordering, 1)
+            if 'N' in ppc:
+                ppc = e2i_field(ppc, 'N', ordering, 1)
+
+            ## execute userfcn callbacks for 'ext2int' stage
+            if 'userfcn' in ppc:
+                ppc = run_userfcn(ppc['userfcn'], 'ext2int', ppc)
+    else:                    ## convert extra data
+        if isinstance(val_or_field, str) or isinstance(val_or_field, list):
+            ## field
+            warn('Calls of the form ppc = ext2int(ppc, '
+                '\'field_name\', ...) have been deprecated. Please '
+                'replace ext2int with e2i_field.', DeprecationWarning)
+            gen, branch = val_or_field, ordering
+            ppc = e2i_field(ppc, gen, branch, dim)
+
+        else:
+            ## value
+            warn('Calls of the form val = ext2int(ppc, val, ...) have been '
+                 'deprecated. Please replace ext2int with e2i_data.',
+                 DeprecationWarning)
+            gen, branch = val_or_field, ordering
+            ppc = e2i_data(ppc, gen, branch, dim)
+
+    return ppc
+
+
+===== pypower.makeYbus.makeYbus =====
+FILE: upstream/PYPOWER/pypower/makeYbus.py
+LINES: 17-86
+
+def makeYbus(baseMVA, bus, branch):
+    """Builds the bus admittance matrix and branch admittance matrices.
+
+    Returns the full bus admittance matrix (i.e. for all buses) and the
+    matrices C{Yf} and C{Yt} which, when multiplied by a complex voltage
+    vector, yield the vector currents injected into each line from the
+    "from" and "to" buses respectively of each line. Does appropriate
+    conversions to p.u.
+
+    @see: L{makeSbus}
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    ## constants
+    nb = bus.shape[0]          ## number of buses
+    nl = branch.shape[0]       ## number of lines
+
+    ## check that bus numbers are equal to indices to bus (one set of bus nums)
+    if any(bus[:, BUS_I] != list(range(nb))):
+        stderr.write('buses must appear in order by bus number\n')
+
+    ## for each branch, compute the elements of the branch admittance matrix where
+    ##
+    ##      | If |   | Yff  Yft |   | Vf |
+    ##      |    | = |          | * |    |
+    ##      | It |   | Ytf  Ytt |   | Vt |
+    ##
+    stat = branch[:, BR_STATUS]              ## ones at in-service branches
+    Ys = stat / (branch[:, BR_R] + 1j * branch[:, BR_X])  ## series admittance
+    Bc = stat * branch[:, BR_B]              ## line charging susceptance
+    tap = ones(nl)                           ## default tap ratio = 1
+    i = nonzero(branch[:, TAP])              ## indices of non-zero tap ratios
+    tap[i] = branch[i, TAP]                  ## assign non-zero tap ratios
+    tap = tap * exp(1j * pi / 180 * branch[:, SHIFT]) ## add phase shifters
+
+    Ytt = Ys + 1j * Bc / 2
+    Yff = Ytt / (tap * conj(tap))
+    Yft = - Ys / conj(tap)
+    Ytf = - Ys / tap
+
+    ## compute shunt admittance
+    ## if Psh is the real power consumed by the shunt at V = 1.0 p.u.
+    ## and Qsh is the reactive power injected by the shunt at V = 1.0 p.u.
+    ## then Psh - j Qsh = V * conj(Ysh * V) = conj(Ysh) = Gs - j Bs,
+    ## i.e. Ysh = Psh + j Qsh, so ...
+    ## vector of shunt admittances
+    Ysh = (bus[:, GS] + 1j * bus[:, BS]) / baseMVA
+
+    ## build connection matrices
+    f = branch[:, F_BUS]                           ## list of "from" buses
+    t = branch[:, T_BUS]                           ## list of "to" buses
+    ## connection matrix for line & from buses
+    Cf = csr_matrix((ones(nl), (range(nl), f)), (nl, nb))
+    ## connection matrix for line & to buses
+    Ct = csr_matrix((ones(nl), (range(nl), t)), (nl, nb))
+
+    ## build Yf and Yt such that Yf * V is the vector of complex branch currents injected
+    ## at each branch's "from" bus, and Yt is the same for the "to" bus end
+    i = r_[range(nl), range(nl)]                   ## double set of row indices
+
+    Yf = csr_matrix((r_[Yff, Yft], (i, r_[f, t])), (nl, nb))
+    Yt = csr_matrix((r_[Ytf, Ytt], (i, r_[f, t])), (nl, nb))
+    # Yf = spdiags(Yff, 0, nl, nl) * Cf + spdiags(Yft, 0, nl, nl) * Ct
+    # Yt = spdiags(Ytf, 0, nl, nl) * Cf + spdiags(Ytt, 0, nl, nl) * Ct
+
+    ## build Ybus
+    Ybus = Cf.T * Yf + Ct.T * Yt + \
+        csr_matrix((Ysh, (range(nb), range(nb))), (nb, nb))
+
+    return Ybus, Yf, Yt
+
+
+===== pypower.makeSbus.makeSbus =====
+FILE: upstream/PYPOWER/pypower/makeSbus.py
+LINES: 15-39
+
+def makeSbus(baseMVA, bus, gen):
+    """Builds the vector of complex bus power injections.
+
+    Returns the vector of complex bus power injections, that is, generation
+    minus load. Power is expressed in per unit.
+
+    @see: L{makeYbus}
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    ## generator info
+    on = find(gen[:, GEN_STATUS] > 0)      ## which generators are on?
+    gbus = gen[on, GEN_BUS]                   ## what buses are they at?
+
+    ## form net complex bus power injection vector
+    nb = bus.shape[0]
+    ngon = on.shape[0]
+    ## connection matrix, element i, j is 1 if gen on(j) at bus i is ON
+    Cg = sparse((ones(ngon), (gbus, range(ngon))), (nb, ngon))
+
+    ## power injected by gens plus power injected by loads converted to p.u.
+    Sbus = ( Cg * (gen[on, PG] + 1j * gen[on, QG]) -
+             (bus[:, PD] + 1j * bus[:, QD]) ) / baseMVA
+
+    return Sbus
+
+
+===== pypower.bustypes.bustypes =====
+FILE: upstream/PYPOWER/pypower/bustypes.py
+LINES: 16-50
+
+def bustypes(bus, gen):
+    """Builds index lists of each type of bus (C{REF}, C{PV}, C{PQ}).
+
+    Generators with "out-of-service" status are treated as L{PQ} buses with
+    zero generation (regardless of C{Pg}/C{Qg} values in gen). Expects C{bus}
+    and C{gen} have been converted to use internal consecutive bus numbering.
+
+    @param bus: bus data
+    @param gen: generator data
+    @return: index lists of each bus type
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    # get generator status
+    nb = bus.shape[0]
+    ng = gen.shape[0]
+    # gen connection matrix, element i, j is 1 if, generator j at bus i is ON
+    Cg = sparse((gen[:, GEN_STATUS] > 0,
+                 (gen[:, GEN_BUS], range(ng))), (nb, ng))
+    # number of generators at each bus that are ON
+    bus_gen_status = (Cg * ones(ng, int)).astype(bool)
+
+    # form index lists for slack, PV, and PQ buses
+    ref = find((bus[:, BUS_TYPE] == REF) & bus_gen_status) # ref bus index
+    pv  = find((bus[:, BUS_TYPE] == PV)  & bus_gen_status) # PV bus indices
+    pq  = find((bus[:, BUS_TYPE] == PQ) | ~bus_gen_status) # PQ bus indices
+
+    # pick a new reference bus if for some reason there is none (may have been
+    # shut down)
+    if len(ref) == 0:
+        ref = zeros(1, dtype=int)
+        ref[0] = pv[0]      # use the first PV bus
+        pv = pv[1:]      # take it off PV list
+
+    return ref, pv, pq
+
+
+===== pypower.newtonpf.newtonpf =====
+FILE: upstream/PYPOWER/pypower/newtonpf.py
+LINES: 19-134
+
+def newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt=None):
+    """Solves the power flow using a full Newton's method.
+
+    Solves for bus voltages given the full system admittance matrix (for
+    all buses), the complex bus power injection vector (for all buses),
+    the initial vector of complex bus voltages, and column vectors with
+    the lists of bus indices for the swing bus, PV buses, and PQ buses,
+    respectively. The bus voltage vector contains the set point for
+    generator (including ref bus) buses, and the reference angle of the
+    swing bus, as well as an initial guess for remaining magnitudes and
+    angles. C{ppopt} is a PYPOWER options vector which can be used to
+    set the termination tolerance, maximum number of iterations, and
+    output options (see L{ppoption} for details). Uses default options if
+    this parameter is not given. Returns the final complex voltages, a
+    flag which indicates whether it converged or not, and the number of
+    iterations performed.
+
+    @see: L{runpf}
+
+    @author: Ray Zimmerman (PSERC Cornell)
+    """
+    ## default arguments
+    if ppopt is None:
+        ppopt = ppoption()
+
+    ## options
+    tol     = ppopt['PF_TOL']
+    max_it  = ppopt['PF_MAX_IT']
+    verbose = ppopt['VERBOSE']
+    lin_solver = ppopt['PF_LIN_SOLVER_NR']
+
+    ## initialize
+    converged = 0
+    i = 0
+    V = V0
+    Va = angle(V)
+    Vm = abs(V)
+
+    ## set up indexing for updating V
+    pvpq = r_[pv, pq]
+    npv = len(pv)
+    npq = len(pq)
+    j1 = 0;         j2 = npv           ## j1:j2 - V angle of pv buses
+    j3 = j2;        j4 = j2 + npq      ## j3:j4 - V angle of pq buses
+    j5 = j4;        j6 = j4 + npq      ## j5:j6 - V mag of pq buses
+
+    ## evaluate F(x0)
+    mis = V * conj(Ybus * V) - Sbus
+    F = r_[  mis[pv].real,
+             mis[pq].real,
+             mis[pq].imag  ]
+
+    ## check tolerance
+    normF = linalg.norm(F, inf)
+    if verbose > 1:
+        sys.stdout.write('\n it    max P & Q mismatch (p.u.)')
+        sys.stdout.write('\n----  ---------------------------')
+        sys.stdout.write('\n%3d        %10.3e' % (i, normF))
+    if normF < tol:
+        converged = 1
+        if verbose > 1:
+            sys.stdout.write('\nConverged!\n')
+
+    ## do Newton iterations
+    while (not converged and i < max_it):
+        ## update iteration counter
+        i = i + 1
+
+        ## evaluate Jacobian
+        dS_dVm, dS_dVa = dSbus_dV(Ybus, V)
+
+        J11 = dS_dVa[array([pvpq]).T, pvpq].real
+        J12 = dS_dVm[array([pvpq]).T, pq].real
+        J21 = dS_dVa[array([pq]).T, pvpq].imag
+        J22 = dS_dVm[array([pq]).T, pq].imag
+
+        J = vstack([
+                hstack([J11, J12]),
+                hstack([J21, J22])
+            ], format="csr")
+
+        ## compute update step
+        dx = -1 * pplinsolve(J, F, lin_solver)
+
+        ## update voltage
+        if npv:
+            Va[pv] = Va[pv] + dx[j1:j2]
+        if npq:
+            Va[pq] = Va[pq] + dx[j3:j4]
+            Vm[pq] = Vm[pq] + dx[j5:j6]
+        V = Vm * exp(1j * Va)
+        Vm = abs(V)            ## update Vm and Va again in case
+        Va = angle(V)          ## we wrapped around with a negative Vm
+
+        ## evalute F(x)
+        mis = V * conj(Ybus * V) - Sbus
+        F = r_[  mis[pv].real,
+                 mis[pq].real,
+                 mis[pq].imag  ]
+
+        ## check for convergence
+        normF = linalg.norm(F, inf)
+        if verbose > 1:
+            sys.stdout.write('\n%3d        %10.3e' % (i, normF))
+        if normF < tol:
+            converged = 1
+            if verbose:
+                sys.stdout.write("\nNewton's method power flow converged in "
+                                 "%d iterations.\n" % i)
+
+    if verbose:
+        if not converged:
+            sys.stdout.write("\nNewton's method power did not converge in %d "
+                             "iterations.\n" % i)
+
+    return V, converged, i
+

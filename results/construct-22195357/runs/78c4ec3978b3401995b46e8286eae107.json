@@ -1,0 +1,127 @@
+{
+  "run_id": "78c4ec3978b3401995b46e8286eae107",
+  "architecture": "B4",
+  "task": "L3-C__case30__unit_kw",
+  "workflow": "L3-C",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 137.88,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'ENFORCE_Q_LIMS'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 171, in workflow\n    ac_results, ac_success = runpf(copy.deepcopy(trial), ppopt, \"\", \"\")\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 81, in runpf\n    qlim = ppopt[\"ENFORCE_Q_LIMS\"]  ## enforce Q limits on gens?\n           ~~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'ENFORCE_Q_LIMS'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 137.88,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 289.51,
+      "ok": false,
+      "cases": 1,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 293.36,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 193, in workflow\n    ac_results, ac_success = runpf(copy.deepcopy(trial), ppopt, \"\", \"\")\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/runpf.py\", line 185, in runpf\n    V, success, _ = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 293.36,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 439.51,
+      "ok": false,
+      "cases": 1,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 443.6,
+      "ok": false,
+      "feedback": [
+        "runtime error AttributeError: 'Network' object has no attribute '_n'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 200, in workflow\n    lpf(net._n)\n        ^^^^^^\nAttributeError: 'Network' object has no attribute '_n'\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "68b54b7bd7dd3b2fc2ce8db4f8e95553bc0f7b8dba163a032bf49ed3f86d0691",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I, BUS_TYPE, PD, QD = 0, 1, 2, 3\nBR_F, BR_T, BR_PF, BR_PT = 0, 1, 8, 9\nDEG2RAD = math.pi / 180.0\n\n\ndef _load_json(path):\n    with open(path, \"r\") as fh:\n        return json.load(fh)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical tables of a PYPOWER case to float arrays.\"\"\"\n    out = {}\n    for key, value in case.items():\n        if key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\") and isinstance(value, list):\n            out[key] = np.array(value, dtype=float)\n        else:\n            out[key] = value\n    return out\n\n\ndef _scale_demand(case, scale, scale_q):\n    \"\"\"Return a fresh trial case with PD (and optionally QD) scaled.\"\"\"\n    trial = _to_float_arrays(copy.deepcopy(case))\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale\n    trial[\"bus\"] = bus\n    return trial\n\n\ndef _wrap_ppopt(options):\n    \"\"\"Build the ppopt dict for runpf: silent, AC (PF_DC=false).\"\"\"\n    ppopt = dict(options)\n    ppopt[\"PF_DC\"] = False\n    ppopt[\"VERBOSE\"] = 0\n    ppopt[\"OUT_ALL\"] = 0\n    return ppopt\n\n\ndef _wrap_network(path):\n    \"\"\"Load the empty network and wrap it so the unbound import method can be\n    called as import_fn(network, ppc).\"\"\"\n    net = pypsa.Network(path)\n\n    class _Wrapper(object):\n        def __init__(self, n):\n            self._n = n\n\n        def import_from_pypower_ppc(self, ppc, overwrite_zero_s_nom=None):\n            self._n.import_from_pypower_ppc(ppc, overwrite_zero_s_nom)\n            return self._n\n\n    return _Wrapper(net)\n\n\ndef _ac_bus_angles_rad(results):\n    \"\"\"AC bus angles in radians, keyed by external bus number.\"\"\"\n    bus = np.asarray(results[\"bus\"], dtype=float)\n    return {int(bus[i, BUS_I]): float(bus[i, 8]) * DEG2RAD for i in range(bus.shape[0])}\n\n\ndef _ac_branch_pf_mw(results):\n    \"\"\"AC branch active flow (from-side, MW), keyed by (fbus, tbus).\"\"\"\n    branch = np.asarray(results[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        out[(int(branch[i, BR_F]), int(branch[i, BR_T]))] = float(branch[i, BR_PF])\n    return out\n\n\ndef _dc_bus_angles_rad(net):\n    \"\"\"DC bus angles in radians, keyed by bus name (external bus number).\"\"\"\n    angles = net.c.buses.static[\"v_ang_pu\"]\n    return {int(name): float(angles.loc[name]) for name in angles.index}\n\n\ndef _dc_branch_pf_mw(net):\n    \"\"\"DC branch active flow (from-side, MW), keyed by (bus0, bus1).\"\"\"\n    out = {}\n    for comp in (\"lines\", \"transformers\"):\n        table = net.c[comp].static\n        for name in table.index:\n            out[(int(table.loc[name, \"bus0\"]), int(table.loc[name, \"bus1\"]))] = (\n                float(table.loc[name, \"p\"])\n            )\n    return out\n\n\ndef _compare(ac_results, net, tol):\n    \"\"\"Align identities/units/reference angles and compute max differences.\"\"\"\n    ac_ang = _ac_bus_angles_rad(ac_results)\n    dc_ang = _dc_bus_angles_rad(net)\n\n    # align reference angles: shift DC so the reference (slack) bus matches AC\n    ref_bus = None\n    for name in net.c.buses.static.index:\n        if net.c.buses.static.loc[name, \"control\"] == \"Slack\":\n            ref_bus = int(name)\n            break\n    if ref_bus is not None and ref_bus in ac_ang and ref_bus in dc_ang:\n        shift = ac_ang[ref_bus] - dc_ang[ref_bus]\n        dc_ang = {k: v + shift for k, v in dc_ang.items()}\n\n    common = [b for b in ac_ang if b in dc_ang]\n    max_angle = 0.0\n    for b in common:\n        d = abs(ac_ang[b] - dc_ang[b])\n        if d > max_angle:\n            max_angle = d\n\n    ac_pf = _ac_branch_pf_mw(ac_results)\n    dc_pf = _dc_branch_pf_mw(net)\n    common_br = [k for k in ac_pf if k in dc_pf]\n    max_flow = 0.0\n    for k in common_br:\n        d = abs(ac_pf[k] - dc_pf[k])\n        if d > max_flow:\n            max_flow = d\n\n    within = (\n        max_angle <= tol[\"max_bus_angle_difference_rad\"]\n        and max_flow <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": float(max_angle),\n        \"max_branch_active_flow_difference_MW\": float(max_flow),\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    case = _load_json(inputs[\"case\"][\"path\"])\n    options = _load_json(inputs[\"ac_options\"][\"path\"])\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n    scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    ppopt = _wrap_ppopt(options)\n    wrapper = _wrap_network(inputs[\"empty_network\"][\"path\"])\n\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case, demand scaled\n        trial = _scale_demand(case, scale, scale_q)\n\n        # AC power flow (independent copy of the trial case)\n        ac_results, ac_success = runpf(copy.deepcopy(trial), ppopt, \"\", \"\")\n\n        # DC: fresh empty network, import an independent copy, run lpf\n        net = wrapper.import_from_pypower_ppc(copy.deepcopy(trial))\n        lpf(net._n)\n\n        comparison = _compare(ac_results, net._n, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce demand scale if bounds allow another trial\n        next_scale = scale * reduction\n        if next_scale < min_scale:\n            break\n        scale = next_scale\n\n    return {\"comparison\": comparison}\n"
+    },
+    {
+      "sha256": "db345bcf72ce897f71aa409ff5ef1dac743b8d798a9ff5b5e179c7dba7abb813",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I, BUS_TYPE, PD, QD = 0, 1, 2, 3\nBR_F, BR_T, BR_PF, BR_PT = 0, 1, 8, 9\nDEG2RAD = math.pi / 180.0\n\n# The supplied ac_options file is a *selected subset* of the full PYPOWER\n# ppoption dictionary (see schemas/payloads/pypower-options.schema.json).\n# runpf() reads several further keys (ENFORCE_Q_LIMS, OPF_VIOLATION, ...),\n# so the glue code merges the supplied subset with the standard PYPOWER\n# defaults before handing it to runpf.\n_PPOPT_DEFAULTS = {\n    \"PF_DC\": False,\n    \"PF_ALG\": 1,\n    \"PF_TOL\": 1e-8,\n    \"PF_MAX_IT\": 10,\n    \"VERBOSE\": 0,\n    \"OUT_ALL\": 0,\n    \"ENFORCE_Q_LIMS\": False,\n    \"OPF_VIOLATION\": 1e-8,\n}\n\n\ndef _load_json(path):\n    with open(path, \"r\") as fh:\n        return json.load(fh)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical tables of a PYPOWER case to float arrays.\"\"\"\n    out = {}\n    for key, value in case.items():\n        if key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\") and isinstance(value, list):\n            out[key] = np.array(value, dtype=float)\n        else:\n            out[key] = value\n    return out\n\n\ndef _scale_demand(case, scale, scale_q):\n    \"\"\"Return a fresh trial case with PD (and optionally QD) scaled.\n\n    The delivered case stores PD in kW and QD in kvar (see input_units);\n    PYPOWER expects MW / Mvar, so the unit conversion is applied here in\n    the glue code before the trial is handed to runpf / the importer.\n    \"\"\"\n    trial = _to_float_arrays(copy.deepcopy(case))\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale / 1000.0\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale / 1000.0\n    trial[\"bus\"] = bus\n    return trial\n\n\ndef _wrap_ppopt(options):\n    \"\"\"Build the ppopt dict for runpf: silent, AC (PF_DC=false).\"\"\"\n    ppopt = dict(_PPOPT_DEFAULTS)\n    ppopt.update(options)\n    ppopt[\"PF_DC\"] = False\n    ppopt[\"VERBOSE\"] = 0\n    ppopt[\"OUT_ALL\"] = 0\n    return ppopt\n\n\ndef _wrap_network(path):\n    \"\"\"Load the empty network and wrap it so the unbound import method can be\n    called as import_fn(network, ppc).\"\"\"\n    net = pypsa.Network(path)\n\n    class _Wrapper(object):\n        def __init__(self, n):\n            self._n = n\n\n        def import_from_pypower_ppc(self, ppc, overwrite_zero_s_nom=None):\n            self._n.import_from_pypower_ppc(ppc, overwrite_zero_s_nom)\n            return self._n\n\n    return _Wrapper(net)\n\n\ndef _ac_bus_angles_rad(results):\n    \"\"\"AC bus angles in radians, keyed by external bus number.\"\"\"\n    bus = np.asarray(results[\"bus\"], dtype=float)\n    return {int(bus[i, BUS_I]): float(bus[i, 8]) * DEG2RAD for i in range(bus.shape[0])}\n\n\ndef _ac_branch_pf_mw(results):\n    \"\"\"AC branch active flow (from-side, MW), keyed by (fbus, tbus).\"\"\"\n    branch = np.asarray(results[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        out[(int(branch[i, BR_F]), int(branch[i, BR_T]))] = float(branch[i, BR_PF])\n    return out\n\n\ndef _dc_bus_angles_rad(net):\n    \"\"\"DC bus angles in radians, keyed by bus name (external bus number).\"\"\"\n    angles = net.c.buses.static[\"v_ang_pu\"]\n    return {int(name): float(angles.loc[name]) for name in angles.index}\n\n\ndef _dc_branch_pf_mw(net):\n    \"\"\"DC branch active flow (from-side, MW), keyed by (bus0, bus1).\"\"\"\n    out = {}\n    for comp in (\"lines\", \"transformers\"):\n        table = net.c[comp].static\n        for name in table.index:\n            out[(int(table.loc[name, \"bus0\"]), int(table.loc[name, \"bus1\"]))] = (\n                float(table.loc[name, \"p\"])\n            )\n    return out\n\n\ndef _compare(ac_results, net, tol):\n    \"\"\"Align identities/units/reference angles and compute max differences.\"\"\"\n    ac_ang = _ac_bus_angles_rad(ac_results)\n    dc_ang = _dc_bus_angles_rad(net)\n\n    # align reference angles: shift DC so the reference (slack) bus matches AC\n    ref_bus = None\n    for name in net.c.buses.static.index:\n        if net.c.buses.static.loc[name, \"control\"] == \"Slack\":\n            ref_bus = int(name)\n            break\n    if ref_bus is not None and ref_bus in ac_ang and ref_bus in dc_ang:\n        shift = ac_ang[ref_bus] - dc_ang[ref_bus]\n        dc_ang = {k: v + shift for k, v in dc_ang.items()}\n\n    common = [b for b in ac_ang if b in dc_ang]\n    max_angle = 0.0\n    for b in common:\n        d = abs(ac_ang[b] - dc_ang[b])\n        if d > max_angle:\n            max_angle = d\n\n    ac_pf = _ac_branch_pf_mw(ac_results)\n    dc_pf = _dc_branch_pf_mw(net)\n    common_br = [k for k in ac_pf if k in dc_pf]\n    max_flow = 0.0\n    for k in common_br:\n        d = abs(ac_pf[k] - dc_pf[k])\n        if d > max_flow:\n            max_flow = d\n\n    within = (\n        max_angle <= tol[\"max_bus_angle_difference_rad\"]\n        and max_flow <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": float(max_angle),\n        \"max_branch_active_flow_difference_MW\": float(max_flow),\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    case = _load_json(inputs[\"case\"][\"path\"])\n    options = _load_json(inputs[\"ac_options\"][\"path\"])\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n    scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    ppopt = _wrap_ppopt(options)\n    wrapper = _wrap_network(inputs[\"empty_network\"][\"path\"])\n\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case, demand scaled\n        trial = _scale_demand(case, scale, scale_q)\n\n        # AC power flow (independent copy of the trial case)\n        ac_results, ac_success = runpf(copy.deepcopy(trial), ppopt, \"\", \"\")\n\n        # DC: fresh empty network, import an independent copy, run lpf\n        net = wrapper.import_from_pypower_ppc(copy.deepcopy(trial))\n        lpf(net._n)\n\n        comparison = _compare(ac_results, net._n, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce demand scale if bounds allow another trial\n        next_scale = scale * reduction\n        if next_scale < min_scale:\n            break\n        scale = next_scale\n\n    return {\"comparison\": comparison}\n"
+    },
+    {
+      "sha256": "e37f31df8b9efadc0475bf5dd5bcd036d07351ecc2448e0ecdba85327f4409c3",
+      "source": "\"\"\"Glue code for workflow L3-C: adjust demand until AC and linear-model\ndisagreement meets a tolerance (cyclic structure).\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER column indices (idx_bus / idx_branch)\nBUS_I, BUS_TYPE, PD, QD = 0, 1, 2, 3\nBR_F, BR_T, BR_PF, BR_PT = 0, 1, 8, 9\nDEG2RAD = math.pi / 180.0\n\n# The supplied ac_options file is a *selected subset* of the full PYPOWER\n# ppoption dictionary (see schemas/payloads/pypower-options.schema.json).\n# runpf() reads several further keys (ENFORCE_Q_LIMS, OPF_VIOLATION, ...),\n# so the glue code merges the supplied subset with the standard PYPOWER\n# defaults before handing it to runpf.\n_PPOPT_DEFAULTS = {\n    \"PF_DC\": False,\n    \"PF_ALG\": 1,\n    \"PF_TOL\": 1e-8,\n    \"PF_MAX_IT\": 10,\n    \"PF_LIN_SOLVER_NR\": 1,\n    \"PF_LIN_SOLVER_FD\": 1,\n    \"PF_LIN_SOLVER_GS\": 1,\n    \"VERBOSE\": 0,\n    \"OUT_ALL\": 0,\n    \"ENFORCE_Q_LIMS\": False,\n    \"OPF_VIOLATION\": 1e-8,\n}\n\n\ndef _load_json(path):\n    with open(path, \"r\") as fh:\n        return json.load(fh)\n\n\ndef _to_float_arrays(case):\n    \"\"\"Convert the numerical tables of a PYPOWER case to float arrays.\"\"\"\n    out = {}\n    for key, value in case.items():\n        if key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\") and isinstance(value, list):\n            out[key] = np.array(value, dtype=float)\n        else:\n            out[key] = value\n    return out\n\n\ndef _scale_demand(case, scale, scale_q):\n    \"\"\"Return a fresh trial case with PD (and optionally QD) scaled.\n\n    The delivered case stores PD in kW and QD in kvar (see input_units);\n    PYPOWER expects MW / Mvar, so the unit conversion is applied here in\n    the glue code before the trial is handed to runpf / the importer.\n    \"\"\"\n    trial = _to_float_arrays(copy.deepcopy(case))\n    bus = trial[\"bus\"]\n    bus[:, PD] = bus[:, PD] * scale / 1000.0\n    if scale_q:\n        bus[:, QD] = bus[:, QD] * scale / 1000.0\n    trial[\"bus\"] = bus\n    return trial\n\n\ndef _wrap_ppopt(options):\n    \"\"\"Build the ppopt dict for runpf: silent, AC (PF_DC=false).\"\"\"\n    ppopt = dict(_PPOPT_DEFAULTS)\n    ppopt.update(options)\n    ppopt[\"PF_DC\"] = False\n    ppopt[\"VERBOSE\"] = 0\n    ppopt[\"OUT_ALL\"] = 0\n    return ppopt\n\n\ndef _wrap_network(path):\n    \"\"\"Load the empty network and wrap it so the unbound import method can be\n    called as import_fn(network, ppc).\"\"\"\n    net = pypsa.Network(path)\n\n    class _Wrapper(object):\n        def __init__(self, n):\n            self._n = n\n\n        def import_from_pypower_ppc(self, ppc, overwrite_zero_s_nom=None):\n            self._n.import_from_pypower_ppc(ppc, overwrite_zero_s_nom)\n            return self._n\n\n    return _Wrapper(net)\n\n\ndef _ac_bus_angles_rad(results):\n    \"\"\"AC bus angles in radians, keyed by external bus number.\"\"\"\n    bus = np.asarray(results[\"bus\"], dtype=float)\n    return {int(bus[i, BUS_I]): float(bus[i, 8]) * DEG2RAD for i in range(bus.shape[0])}\n\n\ndef _ac_branch_pf_mw(results):\n    \"\"\"AC branch active flow (from-side, MW), keyed by (fbus, tbus).\"\"\"\n    branch = np.asarray(results[\"branch\"], dtype=float)\n    out = {}\n    for i in range(branch.shape[0]):\n        out[(int(branch[i, BR_F]), int(branch[i, BR_T]))] = float(branch[i, BR_PF])\n    return out\n\n\ndef _dc_bus_angles_rad(net):\n    \"\"\"DC bus angles in radians, keyed by bus name (external bus number).\"\"\"\n    angles = net.c.buses.static[\"v_ang_pu\"]\n    return {int(name): float(angles.loc[name]) for name in angles.index}\n\n\ndef _dc_branch_pf_mw(net):\n    \"\"\"DC branch active flow (from-side, MW), keyed by (bus0, bus1).\"\"\"\n    out = {}\n    for comp in (\"lines\", \"transformers\"):\n        table = net.c[comp].static\n        for name in table.index:\n            out[(int(table.loc[name, \"bus0\"]), int(table.loc[name, \"bus1\"]))] = (\n                float(table.loc[name, \"p\"])\n            )\n    return out\n\n\ndef _compare(ac_results, net, tol):\n    \"\"\"Align identities/units/reference angles and compute max differences.\"\"\"\n    ac_ang = _ac_bus_angles_rad(ac_results)\n    dc_ang = _dc_bus_angles_rad(net)\n\n    # align reference angles: shift DC so the reference (slack) bus matches AC\n    ref_bus = None\n    for name in net.c.buses.static.index:\n        if net.c.buses.static.loc[name, \"control\"] == \"Slack\":\n            ref_bus = int(name)\n            break\n    if ref_bus is not None and ref_bus in ac_ang and ref_bus in dc_ang:\n        shift = ac_ang[ref_bus] - dc_ang[ref_bus]\n        dc_ang = {k: v + shift for k, v in dc_ang.items()}\n\n    common = [b for b in ac_ang if b in dc_ang]\n    max_angle = 0.0\n    for b in common:\n        d = abs(ac_ang[b] - dc_ang[b])\n        if d > max_angle:\n            max_angle = d\n\n    ac_pf = _ac_branch_pf_mw(ac_results)\n    dc_pf = _dc_branch_pf_mw(net)\n    common_br = [k for k in ac_pf if k in dc_pf]\n    max_flow = 0.0\n    for k in common_br:\n        d = abs(ac_pf[k] - dc_pf[k])\n        if d > max_flow:\n            max_flow = d\n\n    within = (\n        max_angle <= tol[\"max_bus_angle_difference_rad\"]\n        and max_flow <= tol[\"max_branch_active_flow_difference_MW\"]\n    )\n    return {\n        \"max_bus_angle_difference_rad\": float(max_angle),\n        \"max_branch_active_flow_difference_MW\": float(max_flow),\n        \"within_tolerance\": bool(within),\n    }\n\n\ndef workflow(inputs):\n    runpf = get_function(\"pypower.runpf\")\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    case = _load_json(inputs[\"case\"][\"path\"])\n    options = _load_json(inputs[\"ac_options\"][\"path\"])\n    tol = inputs[\"comparison_tolerances\"]\n    policy = inputs[\"trial_policy\"]\n\n    scale_q = bool(policy.get(\"scale_active_and_reactive_demand_together\", True))\n    scale = float(policy[\"initial_scale\"])\n    reduction = float(policy[\"reduction_factor\"])\n    min_scale = float(policy[\"minimum_scale\"])\n    max_iter = int(policy[\"max_iterations\"])\n\n    ppopt = _wrap_ppopt(options)\n    wrapper = _wrap_network(inputs[\"empty_network\"][\"path\"])\n\n    comparison = None\n    for _ in range(max_iter):\n        # fresh trial from the original external case, demand scaled\n        trial = _scale_demand(case, scale, scale_q)\n\n        # AC power flow (independent copy of the trial case)\n        ac_results, ac_success = runpf(copy.deepcopy(trial), ppopt, \"\", \"\")\n\n        # DC: fresh empty network, import an independent copy, run lpf\n        net = wrapper.import_from_pypower_ppc(copy.deepcopy(trial))\n        lpf(net._n)\n\n        comparison = _compare(ac_results, net._n, tol)\n        if comparison[\"within_tolerance\"]:\n            break\n\n        # tolerance exceeded: reduce demand scale if bounds allow another trial\n        next_scale = scale * reduction\n        if next_scale < min_scale:\n            break\n        scale = next_scale\n\n    return {\"comparison\": comparison}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f7136309264dbc7e29368054dd3f98dda1f202699334aebb6ca02403607c0277"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "angle_difference_value": false,
+      "flow_difference_value": false,
+      "tolerance_decision": false
+    },
+    "errors": 3,
+    "runtime_error": "AttributeError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 447.67,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 317214,
+      "output_tokens": 6817,
+      "tool_calls": 42
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "run_id": "3ffb1f4109d04e85912005052baadf32",
+  "architecture": "B4",
+  "task": "L1-B__case118__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 78.47,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "7e7672c39702911068eb0ec4f1a62a6879b45eb8b58053152ae6103462070d68",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node: snapshots (pypsa.Network.set_snapshots) ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n\n    raw_snapshots = list(inputs[\"snapshots\"])\n    # The input labels are ISO-8601 datetime strings; use datetime mode so the\n    # network snapshot index is a pd.DatetimeIndex (timezone-naive).\n    snapshot_index = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n    set_snapshots(network, snapshot_index)\n\n    # --- Node: load (pypsa.Network.add) ---\n    add = get_function(\"pypsa.add\")\n\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    # Unpack the typed attributes except the component tag.\n    class_name = load_attributes.pop(\"component\", \"Load\")\n    add(network, class_name, load_name, **load_attributes)\n\n    # --- Node: linear_flow (pypsa.Network.lpf) ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "e9b7248510b983a0ecf5e68a4744601bc69f8c146bc7330821d37f234b72c89f"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 82.72,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 6,
+      "input_tokens": 56617,
+      "output_tokens": 854,
+      "tool_calls": 7
+    }
+  }
+}

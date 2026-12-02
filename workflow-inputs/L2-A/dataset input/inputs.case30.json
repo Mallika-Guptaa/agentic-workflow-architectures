@@ -1,0 +1,7 @@
+{
+  "case": {
+    "class": "File",
+    "path": "dataset input/case30.json",
+    "format": "https://example.org/power-function-catalog/v1#PPC_external"
+  }
+}

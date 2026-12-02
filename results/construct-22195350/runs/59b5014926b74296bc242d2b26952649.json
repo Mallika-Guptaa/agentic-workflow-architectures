@@ -1,0 +1,97 @@
+{
+  "run_id": "59b5014926b74296bc242d2b26952649",
+  "architecture": "B4",
+  "task": "L1-B__case118__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 72.1,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Values must be a subset of the network attribute 'snapshots'. Pass force_subset=False to disable this check.",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 34, in workflow\n    lpf(network, snapshot_labels)\n  File \".../PyPSA/pypsa/network/power_flow.py\", line 884, in lpf\n    sns = as_index(n, snapshots, \"snapshots\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PyPSA/pypsa/common.py\", line 284, in as_index\n    raise ValueError(msg)\nValueError: Values must be a subset of the network attribute 'snapshots'. Pass force_subset=False to disable this check.\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 72.1,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 168.71,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "execution",
+      "t": 172.94,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "014e76805aa1bd03b94f71fa01ef187c69cf2076b53269cbc2dfa384ddebaa39",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Node \"snapshots\": pypsa.Network.set_snapshots\n    # The input snapshots are ISO-8601 datetime strings, so convert them to a\n    # timezone-naive pd.DatetimeIndex (snapshot_kind=datetime) as required by\n    # the adapter contract.\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    snapshot_labels = list(inputs[\"snapshots\"])\n    snapshot_index = pd.DatetimeIndex(\n        pd.to_datetime(snapshot_labels, utc=True).tz_convert(None)\n    )\n    set_snapshots(network, snapshot_index)\n\n    # Node \"load\": pypsa.Network.add\n    # class_name=Load; unpack the typed attributes except the component tag.\n    add = get_function(\"pypsa.add\")\n    load_attributes = dict(inputs[\"load_attributes\"])\n    load_attributes.pop(\"component\", None)\n    add(network, \"Load\", inputs[\"load_name\"], **load_attributes)\n\n    # Node \"linear_flow\": pypsa.Network.lpf\n    # Run the linear power flow over the (single) snapshot.\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network, snapshot_labels)\n\n    return {\"network\": network}\n"
+    },
+    {
+      "sha256": "c13e0c61839cb932c45664f25fe29a5d3a7f0bf996ba25a3c83462829ed4a1f0",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load an independent network copy from the input file.\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Node \"snapshots\": pypsa.Network.set_snapshots\n    # The input snapshots are ISO-8601 datetime strings, so convert them to a\n    # timezone-naive pd.DatetimeIndex (snapshot_kind=datetime) as required by\n    # the adapter contract.\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    snapshot_index = pd.DatetimeIndex(\n        pd.to_datetime(list(inputs[\"snapshots\"]), utc=True).tz_convert(None)\n    )\n    set_snapshots(network, snapshot_index)\n\n    # Node \"load\": pypsa.Network.add\n    # class_name=Load; unpack the typed attributes except the component tag.\n    add = get_function(\"pypsa.add\")\n    load_attributes = dict(inputs[\"load_attributes\"])\n    load_attributes.pop(\"component\", None)\n    add(network, \"Load\", inputs[\"load_name\"], **load_attributes)\n\n    # Node \"linear_flow\": pypsa.Network.lpf\n    # Run the linear power flow over the network's (single) snapshot.\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "e9b7248510b983a0ecf5e68a4744601bc69f8c146bc7330821d37f234b72c89f"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 177.19,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 15,
+      "input_tokens": 140181,
+      "output_tokens": 2587,
+      "tool_calls": 16
+    }
+  }
+}

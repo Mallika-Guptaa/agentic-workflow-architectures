@@ -1,0 +1,97 @@
+{
+  "run_id": "d21e64fc325a4c0da56a92cc0d7e7651",
+  "architecture": "B4",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 93.32,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 79, in workflow\n    _set_snapshots(n, snap_idx)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 93.32,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 163.35,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "execution",
+      "t": 167.52,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "27d100e98dd42552ba4cea1af7dbf8acb0e84656e6c2ca10064e307fa8aa8568",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\nimport math\n\nimport numpy as np\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n_set_snapshots = get_function(\"pypsa.set_snapshots\")\n_determine_topology = get_function(\"pypsa.determine_network_topology\")\n_lpf = get_function(\"pypsa.lpf\")\n\n\ndef _to_mw(value):\n    \"\"\"Convert a scalar power value to MW (input flow limits are in kW).\"\"\"\n    if value is None:\n        return None\n    try:\n        return float(value) / 1000.0\n    except (TypeError, ValueError):\n        return None\n\n\ndef _flow_limit_map(flow_limits):\n    \"\"\"Map branch name -> MW limit (input units are kW).\"\"\"\n    limits = {}\n    for name, value in flow_limits.items():\n        mw = _to_mw(value)\n        if mw is not None:\n            limits[str(name)] = mw\n    return limits\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        p0 = n.c[c].dynamic.p0\n        if p0 is None or p0.empty:\n            continue\n        p0 = p0.loc[sns]\n        for name in p0.columns:\n            col = p0[name].abs()\n            col = col.dropna()\n            if col.empty:\n                continue\n            flows[str(name)] = float(col.max())\n    return flows\n\n\ndef _loads_at_floor(n, sns, minimum_scale):\n    \"\"\"True if every existing load's p_set is at or below minimum_scale * base.\"\"\"\n    p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n    base = n.c.loads.static[\"p_set\"]\n    for name in p_set.columns:\n        if name not in base.index:\n            continue\n        b = base[name]\n        if b is None or (isinstance(b, float) and math.isnan(b)) or b == 0:\n            continue\n        floor = minimum_scale * b\n        if float(p_set[name].min()) > floor + 1e-12:\n            return False\n    return True\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(network, snapshots) ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n    except Exception:\n        snap_idx = pd.Index(snap_list)\n    _set_snapshots(n, snap_idx)\n    sns = list(n.snapshots)\n\n    # --- topology node: determine_network_topology(network) ---\n    _determine_topology(n)\n\n    # --- prepare feedback parameters ---\n    policy = inputs.get(\"load_update_policy\", {})\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n    limits = _flow_limit_map(inputs.get(\"flow_limits\", {}))\n\n    # base (original) load p_set for the floor test\n    base_p_set = n.c.loads.static[\"p_set\"].copy()\n\n    # --- solve node: lpf(network, snapshots) ---\n    _lpf(n, sns)\n\n    satisfied = False\n    iterations = 0\n    for _ in range(max_iterations):\n        iterations += 1\n        flows = _branch_flows(n, sns)\n        violated = [\n            name\n            for name, limit in limits.items()\n            if name in flows and flows[name] > limit + 1e-9\n        ]\n        if not violated:\n            satisfied = True\n            break\n        # demand/iteration bounds: stop if all loads already at the floor\n        if _loads_at_floor(n, sns, minimum_scale):\n            break\n\n        # copy network and update only selected existing load p_set values\n        n2 = copy.deepcopy(n)\n        p_set = n2.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n        for name in p_set.columns:\n            if name not in base_p_set.index:\n                continue\n            p_set[name] = p_set[name] * reduction_factor\n        n2.c.loads.dynamic[\"p_set\"] = p_set\n\n        # rerun lpf before accepting any changed state\n        _lpf(n2, sns)\n        n = n2\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iterations,\n    }\n"
+    },
+    {
+      "sha256": "99cfbff2bd1b25fea20cf477f0236ed133413676a904f5955f1b1debae675416",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\nimport math\n\nimport numpy as np\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n_set_snapshots = get_function(\"pypsa.set_snapshots\")\n_determine_topology = get_function(\"pypsa.determine_network_topology\")\n_lpf = get_function(\"pypsa.lpf\")\n\n\ndef _to_mw(value):\n    \"\"\"Convert a scalar power value to MW (input flow limits are in kW).\"\"\"\n    if value is None:\n        return None\n    try:\n        return float(value) / 1000.0\n    except (TypeError, ValueError):\n        return None\n\n\ndef _flow_limit_map(flow_limits):\n    \"\"\"Map branch name -> MW limit (input units are kW).\"\"\"\n    limits = {}\n    for name, value in flow_limits.items():\n        mw = _to_mw(value)\n        if mw is not None:\n            limits[str(name)] = mw\n    return limits\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        p0 = n.c[c].dynamic.p0\n        if p0 is None or p0.empty:\n            continue\n        p0 = p0.loc[sns]\n        for name in p0.columns:\n            col = p0[name].abs()\n            col = col.dropna()\n            if col.empty:\n                continue\n            flows[str(name)] = float(col.max())\n    return flows\n\n\ndef _loads_at_floor(n, sns, minimum_scale):\n    \"\"\"True if every existing load's p_set is at or below minimum_scale * base.\"\"\"\n    p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n    base = n.c.loads.static[\"p_set\"]\n    for name in p_set.columns:\n        if name not in base.index:\n            continue\n        b = base[name]\n        if b is None or (isinstance(b, float) and math.isnan(b)) or b == 0:\n            continue\n        floor = minimum_scale * b\n        if float(p_set[name].min()) > floor + 1e-12:\n            return False\n    return True\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(network, snapshots) ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n    except Exception:\n        snap_idx = pd.Index(snap_list)\n    # set_snapshots rejects timezone-aware DatetimeIndex; convert to naive\n    if isinstance(snap_idx, pd.DatetimeIndex) and snap_idx.tz is not None:\n        snap_idx = snap_idx.tz_localize(None)\n    _set_snapshots(n, snap_idx)\n    sns = list(n.snapshots)\n\n    # --- topology node: determine_network_topology(network) ---\n    _determine_topology(n)\n\n    # --- prepare feedback parameters ---\n    policy = inputs.get(\"load_update_policy\", {})\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n    limits = _flow_limit_map(inputs.get(\"flow_limits\", {}))\n\n    # base (original) load p_set for the floor test\n    base_p_set = n.c.loads.static[\"p_set\"].copy()\n\n    # --- solve node: lpf(network, snapshots) ---\n    _lpf(n, sns)\n\n    satisfied = False\n    iterations = 0\n    for _ in range(max_iterations):\n        iterations += 1\n        flows = _branch_flows(n, sns)\n        violated = [\n            name\n            for name, limit in limits.items()\n            if name in flows and flows[name] > limit + 1e-9\n        ]\n        if not violated:\n            satisfied = True\n            break\n        # demand/iteration bounds: stop if all loads already at the floor\n        if _loads_at_floor(n, sns, minimum_scale):\n            break\n\n        # copy network and update only selected existing load p_set values\n        n2 = copy.deepcopy(n)\n        p_set = n2.get_switchable_as_dense(\"Load\", \"p_set\", sns)\n        for name in p_set.columns:\n            if name not in base_p_set.index:\n                continue\n            p_set[name] = p_set[name] * reduction_factor\n        n2.c.loads.dynamic[\"p_set\"] = p_set\n\n        # rerun lpf before accepting any changed state\n        _lpf(n2, sns)\n        n = n2\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iterations,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 171.69,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 10,
+      "input_tokens": 94428,
+      "output_tokens": 2599,
+      "tool_calls": 15
+    }
+  }
+}

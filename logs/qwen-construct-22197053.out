@@ -1,0 +1,71 @@
+Missing or modified packaged files:
+hpc/site.env
+Restore the archive. For intentional site.env edits use verify_package.py --site-config-edited.
+Verified 2133 packaged files.
+{
+  "ok": true,
+  "errors": [],
+  "python": "3.12.13",
+  "system": "Linux",
+  "machine": "x86_64",
+  "slurm_job_id": "22197053",
+  "versions": {
+    "transformers": "5.23.0",
+    "torch": "2.15.0",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.4.0",
+    "safetensors": "0.8.0",
+    "jinja2": "3.1.6",
+    "matplotlib": "3.11.2"
+  },
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA H100 80GB HBM3",
+      "memory_gib": 79.22
+    }
+  ],
+  "model_cache": {
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "total_bytes": 55586040151,
+    "missing_files": [],
+    "download_bytes": 0,
+    "required_free_bytes": 0,
+    "available_bytes": 1570656894976,
+    "sufficient_disk": true,
+    "cache": "/nfs/hpc/share/guptamal/hpc-workflow-experiment/runtime/models/37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  },
+  "scope": "existing analytical pilot; nine workflow bundles supplied separately, not executed"
+}
+references ready in 4s
+{"task": "L2-B__case30__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 485.74, "requests": 30}
+{"task": "L2-B__case30__unit_kw", "architecture": "B3", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 472.92, "requests": 4}
+{"task": "L2-B__case30__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 354.92, "requests": 30}
+{"task": "L2-B__case30__unit_kw", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 382.87, "requests": 28}
+{"task": "L2-B__case118__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 472.81, "requests": 32}
+{"task": "L2-B__case118__clean", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 428.18, "requests": 30}
+{"task": "L2-B__case118__unit_kw", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 3, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 48.4, "requests": 8}
+{"task": "L2-B__case118__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 341.29, "requests": 29}
+{"task": "L2-B__case118__unit_kw", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 5, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 263.07, "requests": 24}
+{"task": "L2-B__case30__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 389.02, "requests": 32}
+{"task": "L2-B__case30__clean", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 360.42, "requests": 26}
+{"task": "L2-B__case30__unit_kw", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 329.14, "requests": 28}
+{"task": "L2-B__case30__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 615.8, "requests": 32}
+{"task": "L2-B__case118__clean", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 4, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 153.37, "requests": 16}
+{"task": "L2-B__case118__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 3, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 47.73, "requests": 8}
+{"task": "L2-B__case118__clean", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 473.4, "requests": 32}
+{"task": "L2-B__case118__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 335.22, "requests": 29}
+{"task": "L2-B__case118__unit_kw", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 323.01, "requests": 28}
+{"task": "L2-B__case30__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 348.17, "requests": 31}
+{"task": "L2-B__case30__clean", "architecture": "P", "executed": 0, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 412.03, "requests": 32}
+{"task": "L2-B__case30__unit_kw", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 3, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 46.75, "requests": 8}
+{"task": "L2-B__case30__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent round budget exhausted", "elapsed_seconds": 338.95, "requests": 31}
+{"task": "L2-B__case30__unit_kw", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 373.74, "requests": 31}
+{"task": "L2-B__case118__clean", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 326.76, "requests": 29}
+{"task": "L2-B__case118__clean", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 368.01, "requests": 30}
+{"task": "L2-B__case118__clean", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 419.14, "requests": 32}
+{"task": "L2-B__case118__unit_kw", "architecture": "B4", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "", "elapsed_seconds": 399.24, "requests": 32}
+{"task": "L2-B__case118__unit_kw", "architecture": "B5", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 350.41, "requests": 31}
+{"task": "L2-B__case118__unit_kw", "architecture": "P", "executed": 1, "validated": 0, "errors": 3, "repairs": 6, "agent_failure": "agent tool budget exhausted", "elapsed_seconds": 408.01, "requests": 32}
+Completed 29 runs in 10073s; results: /nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22197053

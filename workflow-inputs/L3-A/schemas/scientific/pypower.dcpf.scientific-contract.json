@@ -1,0 +1,116 @@
+{
+  "units_and_base": {
+    "/inputs/B": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/inputs/Pbus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/inputs/Va0": {
+      "unit": "rad"
+    },
+    "/outputs/Va": {
+      "unit": "rad"
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/B": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/Pbus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/Va0": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/ref": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/pv": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/pq": {
+      "ordering": "internal_zero_based"
+    },
+    "/outputs/Va": {
+      "ordering": "internal_zero_based"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/B": {
+      "meaning": "dc_nodal_susceptance"
+    },
+    "/inputs/Pbus": {
+      "meaning": "dc_effective_bus_injection",
+      "sign": "net active injection minus phase-shift injection and applicable shunt active demand"
+    },
+    "/inputs/Va0": {
+      "meaning": "initial_bus_angle"
+    },
+    "/inputs/ref": {
+      "meaning": "ref_bus_indices"
+    },
+    "/inputs/pv": {
+      "meaning": "pv_bus_indices"
+    },
+    "/inputs/pq": {
+      "meaning": "pq_bus_indices"
+    },
+    "/outputs/Va": {
+      "meaning": "solved_bus_angle"
+    }
+  },
+  "dimensions": {
+    "/inputs/B": [
+      "nb",
+      "nb"
+    ],
+    "/inputs/Pbus": [
+      "nb"
+    ],
+    "/inputs/Va0": [
+      "nb"
+    ],
+    "/inputs/ref": [
+      "ref_count"
+    ],
+    "/inputs/pv": [
+      "pv_count"
+    ],
+    "/inputs/pq": [
+      "pq_count"
+    ],
+    "/outputs/Va": [
+      "nb"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/ref": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/inputs/pv": {
+        "unique": true,
+        "minimum": 0
+      },
+      "/inputs/pq": {
+        "unique": true,
+        "minimum": 0
+      }
+    },
+    "before": [
+      "ref/PV/PQ sets disjoint and cover all buses; exactly one reference in initial supported profile; reduced B nonsingular"
+    ],
+    "after": [
+      "finite radians; non-reference linear residual within independent tolerance"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+# Original PYPOWER numerical dependencies, pinned to the tested versions.
+numpy==2.4.6
+scipy==1.18.1

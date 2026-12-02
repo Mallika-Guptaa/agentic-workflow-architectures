@@ -1,0 +1,72 @@
+{
+  "run_id": "9c76ae0972014408800261e6d69bfd99",
+  "architecture": "B4",
+  "task": "L1-A__case118__unit_kw",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 88.22,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "f7aebf7f9a5d1361e96251b4a71840db5cff59e89093d9594ab16a2bf9e9a419",
+      "source": "\"\"\"L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int -> pypower.makeYbus -> output.admittance_matrices\n\"\"\"\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus table column indices (idx_bus)\n_BUS_GS = 4\n_BUS_BS = 5\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLES:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _apply_input_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER native units (MW / Mvar).\n\n    input_units maps dotted paths such as \"case.bus.GS\" to a unit string.\n    Only the documented \"kW_at_1pu\" / \"kvar_at_1pu\" conversions are applied;\n    everything else is already in the native PYPOWER units.\n    \"\"\"\n    if not input_units:\n        return ppc\n    for dotted, unit in input_units.items():\n        parts = dotted.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc:\n            continue\n        arr = ppc[table]\n        if not isinstance(arr, np.ndarray):\n            continue\n        if column == \"GS\" and unit == \"kW_at_1pu\":\n            arr[:, _BUS_GS] = arr[:, _BUS_GS] / 1000.0  # kW -> MW\n        elif column == \"BS\" and unit == \"kvar_at_1pu\":\n            arr[:, _BUS_BS] = arr[:, _BUS_BS] / 1000.0  # kvar -> Mvar\n    return ppc\n\n\ndef workflow(inputs):\n    # --- input.case -> index.ppc -------------------------------------------\n    case = inputs[\"case\"]\n    ppc = _load_ppc(case[\"path\"])\n    ppc = _apply_input_units(ppc, inputs.get(\"input_units\"))\n\n    # --- index: pypower.ext2int --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- index.return.{baseMVA,bus,branch} -> admittance.{baseMVA,bus,branch}\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- admittance: pypower.makeYbus --------------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # --- admittance.return -> output.admittance_matrices --------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": Ybus,\n            \"Yf\": Yf,\n            \"Yt\": Yt,\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "eac73e451745cbd82b3588b61256e274cb774fa361a625fa7c7318a16dd6e89b"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": true,
+      "independent_bus_admittance": true,
+      "independent_branch_admittance": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 89.24,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 92225,
+      "output_tokens": 1262,
+      "tool_calls": 15
+    }
+  }
+}

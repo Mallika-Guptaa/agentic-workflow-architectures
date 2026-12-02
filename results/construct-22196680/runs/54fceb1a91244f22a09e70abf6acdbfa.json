@@ -1,0 +1,122 @@
+{
+  "run_id": "54fceb1a91244f22a09e70abf6acdbfa",
+  "architecture": "B4",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 108.45,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 90, in workflow\n    set_snapshots(network, snapshots)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 108.45,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 671.02,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "execution",
+      "t": 675.25,
+      "ok": false,
+      "feedback": [
+        "black-box: 2 of 3 independent output checks failed: reference_final_flows, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 675.25,
+      "attempt": 2
+    },
+    {
+      "stage": "regression",
+      "t": 770.55,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "execution",
+      "t": 774.76,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "b684fe8da1c9be74e755816cc757ea65d206aaca760a5688035573da8d7a46d4",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n\ndef _branch_flows(n):\n    \"\"\"Return a dict {branch_name: active power (MW)} for all passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        df = n.c[c].dynamic.p0\n        if df is None or df.empty:\n            continue\n        for name in df.columns:\n            flows[name] = float(df.iloc[0, df.columns.get_loc(name)])\n    return flows\n\n\ndef _check_limits(flows, limits):\n    \"\"\"Return list of (branch, flow, limit) for branches exceeding their limit.\"\"\"\n    violations = []\n    for name, flow in flows.items():\n        if name in limits:\n            if abs(flow) > limits[name]:\n                violations.append((name, flow, limits[name]))\n    return violations\n\n\ndef _loads_on_bus(n, bus):\n    \"\"\"Return list of load names connected to a bus.\"\"\"\n    loads = []\n    for name in n.loads.index:\n        if n.loads.at[name, \"bus\"] == bus:\n            loads.append(name)\n    return loads\n\n\ndef _get_load_p_set(n, load_name, snapshot):\n    \"\"\"Get the p_set value for a load at a given snapshot.\"\"\"\n    try:\n        val = n.loads_t.p_set.at[snapshot, load_name]\n        if pd.isna(val):\n            val = n.loads.at[load_name, \"p_set\"]\n        return float(val)\n    except (KeyError, TypeError):\n        return float(n.loads.at[load_name, \"p_set\"])\n\n\ndef _set_load_p_set(n, load_name, snapshot, value):\n    \"\"\"Set the p_set value for a load at a given snapshot.\"\"\"\n    n.loads_t.p_set.at[snapshot, load_name] = value\n\n\ndef _reduce_loads_on_bus(n, bus, snapshot, factor):\n    \"\"\"Reduce p_set of all loads on a bus by the given factor.\"\"\"\n    for load_name in _loads_on_bus(n, bus):\n        current = _get_load_p_set(n, load_name, snapshot)\n        new_val = current * factor\n        _set_load_p_set(n, load_name, snapshot, new_val)\n\n\ndef _reduce_all_loads(n, snapshot, factor):\n    \"\"\"Reduce p_set of all loads by the given factor.\"\"\"\n    for load_name in n.loads.index:\n        current = _get_load_p_set(n, load_name, snapshot)\n        new_val = current * factor\n        _set_load_p_set(n, load_name, snapshot, new_val)\n\n\ndef workflow(inputs):\n    # Load the network\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Parse snapshots\n    raw_snapshots = inputs[\"snapshots\"]\n    if isinstance(raw_snapshots, list):\n        snapshots = pd.DatetimeIndex(raw_snapshots)\n    else:\n        snapshots = pd.DatetimeIndex(raw_snapshots)\n\n    # Step 1: set_snapshots\n    set_snapshots(network, snapshots)\n\n    # Step 2: determine_network_topology\n    determine_network_topology(network)\n\n    # Step 3: lpf (first iteration)\n    lpf(network)\n\n    # Get policy parameters\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = policy[\"reduction_factor\"]\n    minimum_scale = policy[\"minimum_scale\"]\n    max_iterations = policy[\"max_iterations\"]\n\n    # Convert flow limits from kW to MW\n    flow_limits = {k: v / 1000.0 for k, v in inputs[\"flow_limits\"].items()}\n\n    # Get the snapshot label\n    snapshot = snapshots[0]\n\n    # Track cumulative scale factor\n    cumulative_scale = 1.0\n\n    # Iteration loop\n    for iteration in range(max_iterations):\n        # Check flow limits\n        flows = _branch_flows(network)\n        violations = _check_limits(flows, flow_limits)\n\n        if not violations:\n            # All flow limits satisfied\n            return {\"network\": network}\n\n        # Check if we can still reduce loads\n        if cumulative_scale * reduction_factor < minimum_scale:\n            # Cannot reduce further; report bounded failure\n            return {\"network\": network}\n\n        # Copy the network before making changes\n        candidate = copy.deepcopy(network)\n\n        # Reduce loads\n        if len(violations) > 0:\n            # Reduce loads on buses connected to violating branches\n            for branch_name, flow, limit in violations:\n                # Find the branch component\n                for c in candidate.passive_branch_components:\n                    if branch_name in candidate.c[c].static.index:\n                        bus0 = candidate.c[c].static.at[branch_name, \"bus0\"]\n                        bus1 = candidate.c[c].static.at[branch_name, \"bus1\"]\n                        _reduce_loads_on_bus(candidate, bus0, snapshot, reduction_factor)\n                        _reduce_loads_on_bus(candidate, bus1, snapshot, reduction_factor)\n                        break\n\n        # Rerun lpf on the candidate\n        lpf(candidate)\n\n        # Check if the candidate satisfies flow limits\n        candidate_flows = _branch_flows(candidate)\n        candidate_violations = _check_limits(candidate_flows, flow_limits)\n\n        if not candidate_violations:\n            # Accept the candidate\n            network = candidate\n            cumulative_scale *= reduction_factor\n        else:\n            # Candidate still has violations; try reducing all loads\n            candidate2 = copy.deepcopy(network)\n            _reduce_all_loads(candidate2, snapshot, reduction_factor)\n            lpf(candidate2)\n            candidate2_flows = _branch_flows(candidate2)\n            candidate2_violations = _check_limits(candidate2_flows, flow_limits)\n            if not candidate2_violations:\n                network = candidate2\n                cumulative_scale *= reduction_factor\n            else:\n                # Cannot fix; report bounded failure\n                return {\"network\": network}\n\n    # Max iterations reached\n    return {\"network\": network}\n"
+    },
+    {
+      "sha256": "a39a2d29f684888c1d5c73f8237f8b4c0b926b24f8823218a184b5a2577e5fbb",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n\ndef _branch_flows(n):\n    \"\"\"Return a dict {branch_name: active power (MW)} for all passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        df = n.c[c].dynamic.p0\n        if df is None or df.empty:\n            continue\n        for name in df.columns:\n            flows[name] = float(df.iloc[0, df.columns.get_loc(name)])\n    return flows\n\n\ndef _check_limits(flows, limits):\n    \"\"\"Return list of (branch, flow, limit) for branches exceeding their limit.\"\"\"\n    violations = []\n    for name, flow in flows.items():\n        if name in limits:\n            if abs(flow) > limits[name]:\n                violations.append((name, flow, limits[name]))\n    return violations\n\n\ndef _loads_on_bus(n, bus):\n    \"\"\"Return list of load names connected to a bus.\"\"\"\n    loads = []\n    for name in n.loads.index:\n        if n.loads.at[name, \"bus\"] == bus:\n            loads.append(name)\n    return loads\n\n\ndef _get_load_p_set(n, load_name, snapshot):\n    \"\"\"Get the p_set value for a load at a given snapshot.\"\"\"\n    try:\n        val = n.loads_t.p_set.at[snapshot, load_name]\n        if pd.isna(val):\n            val = n.loads.at[load_name, \"p_set\"]\n        return float(val)\n    except (KeyError, TypeError):\n        return float(n.loads.at[load_name, \"p_set\"])\n\n\ndef _set_load_p_set(n, load_name, snapshot, value):\n    \"\"\"Set the p_set value for a load at a given snapshot.\"\"\"\n    n.loads_t.p_set.at[snapshot, load_name] = value\n\n\ndef _reduce_loads_on_bus(n, bus, snapshot, factor):\n    \"\"\"Reduce p_set of all loads on a bus by the given factor.\"\"\"\n    for load_name in _loads_on_bus(n, bus):\n        current = _get_load_p_set(n, load_name, snapshot)\n        new_val = current * factor\n        _set_load_p_set(n, load_name, snapshot, new_val)\n\n\ndef _reduce_all_loads(n, snapshot, factor):\n    \"\"\"Reduce p_set of all loads by the given factor.\"\"\"\n    for load_name in n.loads.index:\n        current = _get_load_p_set(n, load_name, snapshot)\n        new_val = current * factor\n        _set_load_p_set(n, load_name, snapshot, new_val)\n\n\ndef workflow(inputs):\n    # Load the network\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Parse snapshots - must be timezone-naive\n    raw_snapshots = inputs[\"snapshots\"]\n    if isinstance(raw_snapshots, list):\n        snapshots = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n    else:\n        snapshots = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n\n    # Step 1: set_snapshots\n    set_snapshots(network, snapshots)\n\n    # Step 2: determine_network_topology\n    determine_network_topology(network)\n\n    # Step 3: lpf (first iteration)\n    lpf(network)\n\n    # Get policy parameters\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = policy[\"reduction_factor\"]\n    minimum_scale = policy[\"minimum_scale\"]\n    max_iterations = policy[\"max_iterations\"]\n\n    # Convert flow limits from kW to MW\n    flow_limits = {k: v / 1000.0 for k, v in inputs[\"flow_limits\"].items()}\n\n    # Get the snapshot label\n    snapshot = snapshots[0]\n\n    # Track cumulative scale factor\n    cumulative_scale = 1.0\n\n    # Iteration loop\n    for iteration in range(max_iterations):\n        # Check flow limits\n        flows = _branch_flows(network)\n        violations = _check_limits(flows, flow_limits)\n\n        if not violations:\n            # All flow limits satisfied\n            return {\"network\": network}\n\n        # Check if we can still reduce loads\n        if cumulative_scale * reduction_factor < minimum_scale:\n            # Cannot reduce further; report bounded failure\n            return {\"network\": network}\n\n        # Copy the network before making changes\n        candidate = copy.deepcopy(network)\n\n        # Reduce loads\n        if len(violations) > 0:\n            # Reduce loads on buses connected to violating branches\n            for branch_name, flow, limit in violations:\n                # Find the branch component\n                for c in candidate.passive_branch_components:\n                    if branch_name in candidate.c[c].static.index:\n                        bus0 = candidate.c[c].static.at[branch_name, \"bus0\"]\n                        bus1 = candidate.c[c].static.at[branch_name, \"bus1\"]\n                        _reduce_loads_on_bus(candidate, bus0, snapshot, reduction_factor)\n                        _reduce_loads_on_bus(candidate, bus1, snapshot, reduction_factor)\n                        break\n\n        # Rerun lpf on the candidate\n        lpf(candidate)\n\n        # Check if the candidate satisfies flow limits\n        candidate_flows = _branch_flows(candidate)\n        candidate_violations = _check_limits(candidate_flows, flow_limits)\n\n        if not candidate_violations:\n            # Accept the candidate\n            network = candidate\n            cumulative_scale *= reduction_factor\n        else:\n            # Candidate still has violations; try reducing all loads\n            candidate2 = copy.deepcopy(network)\n            _reduce_all_loads(candidate2, snapshot, reduction_factor)\n            lpf(candidate2)\n            candidate2_flows = _branch_flows(candidate2)\n            candidate2_violations = _check_limits(candidate2_flows, flow_limits)\n            if not candidate2_violations:\n                network = candidate2\n                cumulative_scale *= reduction_factor\n            else:\n                # Cannot fix; report bounded failure\n                return {\"network\": network}\n\n    # Max iterations reached\n    return {\"network\": network}\n"
+    },
+    {
+      "sha256": "f320e621f145790120833b450bee11aa484207750b2d74487d4a47e8e2807765",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n\ndef _branch_flows(n):\n    \"\"\"Return a dict {branch_name: active power (MW)} for all passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        df = n.c[c].dynamic.p0\n        if df is None or df.empty:\n            continue\n        for name in df.columns:\n            flows[name] = float(df.iloc[0, df.columns.get_loc(name)])\n    return flows\n\n\ndef _check_limits(flows, limits):\n    \"\"\"Return list of (branch, flow, limit) for branches exceeding their limit.\"\"\"\n    violations = []\n    for name, flow in flows.items():\n        if name in limits:\n            if abs(flow) > limits[name]:\n                violations.append((name, flow, limits[name]))\n    return violations\n\n\ndef _get_load_p_set(n, load_name, snapshot):\n    \"\"\"Get the p_set value for a load at a given snapshot.\"\"\"\n    try:\n        val = n.loads_t.p_set.at[snapshot, load_name]\n        if pd.isna(val):\n            val = n.loads.at[load_name, \"p_set\"]\n        return float(val)\n    except (KeyError, TypeError):\n        return float(n.loads.at[load_name, \"p_set\"])\n\n\ndef _set_load_p_set(n, load_name, snapshot, value):\n    \"\"\"Set the p_set value for a load at a given snapshot.\"\"\"\n    n.loads_t.p_set.at[snapshot, load_name] = value\n\n\ndef _reduce_all_loads(n, snapshot, factor):\n    \"\"\"Reduce p_set of all loads by the given factor.\"\"\"\n    for load_name in n.loads.index:\n        current = _get_load_p_set(n, load_name, snapshot)\n        new_val = current * factor\n        _set_load_p_set(n, load_name, snapshot, new_val)\n\n\ndef workflow(inputs):\n    # Load the network\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # Parse snapshots - must be timezone-naive\n    raw_snapshots = inputs[\"snapshots\"]\n    snapshots = pd.DatetimeIndex(raw_snapshots).tz_localize(None)\n\n    # Step 1: set_snapshots\n    set_snapshots(network, snapshots)\n\n    # Step 2: determine_network_topology\n    determine_network_topology(network)\n\n    # Step 3: lpf (first iteration)\n    lpf(network)\n\n    # Get policy parameters\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = policy[\"reduction_factor\"]\n    minimum_scale = policy[\"minimum_scale\"]\n    max_iterations = policy[\"max_iterations\"]\n\n    # Convert flow limits from kW to MW\n    flow_limits = {k: v / 1000.0 for k, v in inputs[\"flow_limits\"].items()}\n\n    # Get the snapshot label\n    snapshot = snapshots[0]\n\n    # Track cumulative scale factor\n    cumulative_scale = 1.0\n\n    # Iteration loop\n    for iteration in range(max_iterations):\n        # Check flow limits\n        flows = _branch_flows(network)\n        violations = _check_limits(flows, flow_limits)\n\n        if not violations:\n            # All flow limits satisfied\n            return {\"network\": network}\n\n        # Check if we can still reduce loads\n        if cumulative_scale * reduction_factor < minimum_scale:\n            # Cannot reduce further; report bounded failure\n            return {\"network\": network}\n\n        # Copy the network before making changes\n        candidate = copy.deepcopy(network)\n\n        # Uniformly reduce all existing loads by the reduction factor\n        _reduce_all_loads(candidate, snapshot, reduction_factor)\n\n        # Rerun lpf on the candidate\n        lpf(candidate)\n\n        # Check if the candidate satisfies flow limits\n        candidate_flows = _branch_flows(candidate)\n        candidate_violations = _check_limits(candidate_flows, flow_limits)\n\n        if not candidate_violations:\n            # Accept the candidate\n            network = candidate\n            cumulative_scale *= reduction_factor\n        else:\n            # Candidate still has violations; report bounded failure\n            return {\"network\": network}\n\n    # Max iterations reached\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 778.96,
+    "repairs": 2,
+    "executions": 3,
+    "usage": {
+      "requests": 24,
+      "input_tokens": 262931,
+      "output_tokens": 13110,
+      "tool_calls": 36
+    }
+  }
+}

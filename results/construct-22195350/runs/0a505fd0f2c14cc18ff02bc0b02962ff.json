@@ -1,0 +1,87 @@
+{
+  "run_id": "0a505fd0f2c14cc18ff02bc0b02962ff",
+  "architecture": "B5",
+  "task": "L1-B__case30__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input load_attributes.p_set is declared in kW but pypsa.add attributes.LoadAttributes.p_set expects MW; convert with factor 0.001 before the call",
+        "UNIT MISMATCH: input load_attributes.q_set is declared in kvar but pypsa.add attributes.LoadAttributes.q_set expects Mvar; convert with factor 0.001 before the call"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 74.61,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 78.74,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "01c2e075c5f11b97dc49bfa964fd57a33a55198173d6f07b1bb177b9d39b37b2",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (node \"snapshots\")\n  2. pypsa.Network.add            (node \"load\")\n  3. pypsa.Network.lpf            (node \"linear_flow\")\n\"\"\"\n\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts) ---\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots ---\n    # Adapter selector: the input snapshot labels are ISO-8601 datetime strings,\n    # so convert them to a timezone-naive pd.DatetimeIndex (snapshot_kind=datetime).\n    snapshot_labels = list(inputs[\"snapshots\"])\n    snapshots_index = pd.DatetimeIndex(\n        pd.to_datetime(snapshot_labels, utc=True).tz_convert(None)\n    )\n\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    set_snapshots(\n        network,\n        snapshots_index,\n        default_snapshot_weightings=1.0,\n        weightings_from_timedelta=False,\n    )\n\n    # --- Node \"load\": pypsa.Network.add ---\n    # class_name comes from the component tag; unpack the remaining typed\n    # attributes as keyword arguments.\n    load_attributes = dict(inputs[\"load_attributes\"])\n    class_name = load_attributes.pop(\"component\")  # \"Load\"\n\n    # Unit conversion: input_units declare p_set in kW and q_set in kvar,\n    # while pypsa.add LoadAttributes expect MW and Mvar (factor 0.001).\n    input_units = inputs.get(\"input_units\", {})\n    for key, unit in input_units.items():\n        # key is of the form \"load_attributes.<field>\"\n        if not key.startswith(\"load_attributes.\"):\n            continue\n        field = key.split(\".\", 1)[1]\n        if field not in load_attributes:\n            continue\n        if unit in (\"kW\", \"kvar\"):\n            load_attributes[field] = load_attributes[field] * 0.001\n\n    add = get_function(\"pypsa.add\")\n    add(\n        network,\n        class_name,\n        inputs[\"load_name\"],\n        suffix=\"\",\n        overwrite=False,\n        return_names=None,\n        **load_attributes,\n    )\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network, snapshots=None, skip_pre=False)\n\n    # --- Output: the network after lpf modifies it ---\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "0262b8fdc86161d9fb0de7396658353ace08175b9c0f07bb18fbe5fbb5463b90"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 82.84,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 6,
+      "input_tokens": 57344,
+      "output_tokens": 873,
+      "tool_calls": 8
+    }
+  }
+}

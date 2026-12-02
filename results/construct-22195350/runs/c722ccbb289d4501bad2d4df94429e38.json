@@ -1,0 +1,53 @@
+{
+  "run_id": "c722ccbb289d4501bad2d4df94429e38",
+  "architecture": "B1",
+  "task": "L1-B__case118__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": null,
+  "events": [
+    {
+      "stage": "compose",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 4.46,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "be2b283356bbdd1d8d62b632e7222e6fea1187acf7f72180ebb7fbcd2c6e4763",
+      "source": "from functions import get_function\nimport json\nimport numpy as np\nimport pypsa\n\n\ndef _load(entry):\n    if isinstance(entry, dict) and entry.get(\"class\") == \"File\":\n        if entry.get(\"format\", \"\").endswith(\"NetCDF\"):\n            return pypsa.Network(entry[\"path\"])\n        with open(entry[\"path\"]) as f:\n            raw = json.load(f)\n        return {k: (np.array(v, dtype=float) if isinstance(v, list) else v) for k, v in raw.items()}\n    return entry\n\n\ndef _field(value, name, order):\n    if isinstance(value, dict):\n        return value[name]\n    if isinstance(value, tuple):\n        return value[order.index(name)]\n    return getattr(value, name)\n\n\ndef workflow(inputs):\n    v = {}\n    loaded = {}\n    v[\"snapshots.return\"] = get_function(\"pypsa.set_snapshots\")(loaded.setdefault(\"network\", _load(inputs[\"network\"])), snapshots=loaded.setdefault(\"snapshots\", _load(inputs[\"snapshots\"])))\n    v[\"snapshots.self\"] = loaded.setdefault(\"network\", _load(inputs[\"network\"]))\n    rec_load = dict(loaded.setdefault(\"load_attributes\", _load(inputs[\"load_attributes\"])))\n    cls_load = rec_load.pop(\"component\", None)\n    v[\"load.return\"] = get_function(\"pypsa.add\")(v[\"snapshots.self\"], cls_load, name=loaded.setdefault(\"load_name\", _load(inputs[\"load_name\"])), **rec_load)\n    v[\"load.self\"] = v[\"snapshots.self\"]\n    v[\"linear_flow.return\"] = get_function(\"pypsa.lpf\")(v[\"load.self\"])\n    v[\"linear_flow.self\"] = v[\"load.self\"]\n    return {\"network\": v[\"linear_flow.self\"]}\n"
+    }
+  ],
+  "provenance": {
+    "agent": null,
+    "max_repairs": 2,
+    "public_context_sha256": "e9b7248510b983a0ecf5e68a4744601bc69f8c146bc7330821d37f234b72c89f"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 8.9,
+    "repairs": 0,
+    "executions": 1,
+    "usage": null
+  }
+}

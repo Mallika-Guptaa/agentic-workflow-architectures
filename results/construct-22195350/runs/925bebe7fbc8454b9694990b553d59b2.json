@@ -1,0 +1,72 @@
+{
+  "run_id": "925bebe7fbc8454b9694990b553d59b2",
+  "architecture": "B3",
+  "task": "L1-B__case118__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 34.33,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "552ffbbf1452211c35901710e5754199d16d1b48d71d3abdf52d96e152217c32",
+      "source": "import pypsa\nimport pandas as pd\nimport numpy as np\nimport json\nimport math\nimport copy\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the file path\n    network_path = inputs[\"network\"][\"path\"]\n    network = pypsa.Network(network_path)\n\n    # Get the functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    add_fn = get_function(\"pypsa.add\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: Set snapshots\n    # The input snapshots is a list of strings like [\"2019-01-01T00:00:00Z\"]\n    # We need to convert to a proper pandas DatetimeIndex or Index\n    snapshots_input = inputs[\"snapshots\"]\n    \n    # Convert the snapshot strings to pandas DatetimeIndex\n    # The strings are ISO format with Z (UTC)\n    try:\n        # Try to parse as datetime\n        if isinstance(snapshots_input, list) and len(snapshots_input) > 0:\n            # Check if they look like datetime strings\n            first = snapshots_input[0]\n            if isinstance(first, str) and ('T' in first or '-' in first):\n                # Parse as datetime\n                dt_index = pd.to_datetime(snapshots_input, utc=True)\n                # Convert to timezone-naive as required by set_snapshots\n                dt_index = dt_index.tz_localize(None)\n                snapshots_to_use = dt_index\n            else:\n                snapshots_to_use = pd.Index(snapshots_input, name=\"snapshot\")\n        else:\n            snapshots_to_use = pd.Index(snapshots_input, name=\"snapshot\")\n    except Exception:\n        snapshots_to_use = pd.Index(snapshots_input, name=\"snapshot\")\n\n    # Call set_snapshots\n    set_snapshots_fn(network, snapshots_to_use)\n\n    # Step 2: Add a load\n    load_name = inputs[\"load_name\"]\n    load_attributes = inputs[\"load_attributes\"]\n    \n    # Extract attributes, excluding the \"component\" tag\n    # The component tag is \"Load\"\n    kwargs = {}\n    for key, value in load_attributes.items():\n        if key != \"component\":\n            kwargs[key] = value\n\n    # Call add with class_name=\"Load\"\n    add_fn(network, \"Load\", load_name, **kwargs)\n\n    # Step 3: Run linear power flow\n    lpf_fn(network)\n\n    # Return the network\n    return {\n        \"network\": network\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "e9b7248510b983a0ecf5e68a4744601bc69f8c146bc7330821d37f234b72c89f"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 38.6,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6675,
+      "output_tokens": 577,
+      "tool_calls": 0
+    }
+  }
+}

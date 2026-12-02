@@ -1,0 +1,9 @@
+{
+  "source_url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/USW00094728.dly",
+  "retrieved_utc": "2026-11-18T08:50:53.724094+00:00",
+  "consumed_bytes": 4810320,
+  "consumed_stream_sha256": "7fb0dc46b5a1222b8b3066e191decea93a2f993f783654ec7b6a4787e506d2ca",
+  "complete_source_consumed": true,
+  "saved_subset_sha256": "0777a13d57df45c836777abc22316ad58d2953296664b0423c71ca56c372bc6a",
+  "selection": "station USW00094728, year 2019, all elements"
+}

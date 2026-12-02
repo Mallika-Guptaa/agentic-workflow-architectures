@@ -1,0 +1,40 @@
+{
+  "workflow_id": "L1-C",
+  "workflow_name": "Import a PYPOWER network into PyPSA and solve it",
+  "structure": "linear",
+  "functions": [
+    {
+      "id": "import",
+      "function": "pypsa.Network.import_from_pypower_ppc",
+      "file": "upstream/PyPSA/pypsa/network/io.py",
+      "definition": "NetworkIOMixin.import_from_pypower_ppc",
+      "line": 2371
+    },
+    {
+      "id": "linear_flow",
+      "function": "pypsa.Network.lpf",
+      "file": "upstream/PyPSA/pypsa/network/power_flow.py",
+      "definition": "NetworkPowerFlowMixin.lpf",
+      "line": 867
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.case",
+      "to": "import.ppc"
+    },
+    {
+      "from": "input.empty_network",
+      "to": "import.self"
+    },
+    {
+      "from": "import.self",
+      "to": "linear_flow.n",
+      "connection_logic": "Pass the network after import modifies it."
+    },
+    {
+      "from": "linear_flow.n",
+      "to": "output.network"
+    }
+  ]
+}

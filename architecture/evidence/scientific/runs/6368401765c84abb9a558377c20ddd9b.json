@@ -1,0 +1,171 @@
+{
+  "run_id": "6368401765c84abb9a558377c20ddd9b",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "524ca17594f5694b7c745989b232bac0bb9c43c349075d0d5022d6abce539531",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "535be603efd4d0234cc0f073ffaabfa58e10896de4efb683c1a29b971f639ad1",
+      "agent.py": "f2d6e8898a4abe186d6e3c0461ee73259d9de2421946d3782c4529ea54441672",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "bc649ee71ea9a3331d5ddffe2f06001bcfe6472289acb0db1f524c5f197524ea",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "dependencies": {
+      "pandapower": "3.5.6",
+      "simbench": "1.6.3",
+      "MetPy": "1.7.1",
+      "xclim": "0.62.0",
+      "numpy": "2.4.6",
+      "pandas": "2.3.3",
+      "xarray": "2026.9.0",
+      "pint": "0.26.2"
+    },
+    "spec": {
+      "id": "climate_linear",
+      "domain": "climate",
+      "structure": "linear",
+      "input": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      },
+      "output": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature"
+      },
+      "required_calls": [
+        "mean_temperature",
+        "temperatures",
+        "to_kelvin"
+      ],
+      "max_iterations": 8,
+      "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K.",
+      "backend": "scientific"
+    },
+    "fixture_hash": "7784d2c72a24031b6f93509c2163a212b3d7388f1ac7513692bd69e742e8b976",
+    "python": "3.12.16"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "k",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "k"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": 293.15,
+      "trace": [
+        {
+          "call": "temperatures",
+          "arguments": {
+            "data": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "call": "to_kelvin",
+          "arguments": {
+            "values": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            283.15,
+            293.15,
+            303.15
+          ]
+        },
+        {
+          "call": "mean_temperature",
+          "arguments": {
+            "values": [
+              283.15,
+              293.15,
+              303.15
+            ]
+          },
+          "output": 293.15
+        }
+      ],
+      "iterations": 0,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "dd95110a86f019acf34c1c47ef15a9600bb7210af843266ed99ae0dd4a6b916d",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "dd95110a86f019acf34c1c47ef15a9600bb7210af843266ed99ae0dd4a6b916d",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 0,
+    "executions": 1,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 1.5942714589982643,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

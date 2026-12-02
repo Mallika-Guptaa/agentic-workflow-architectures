@@ -1,0 +1,5 @@
+# Local environments, model weights, caches (created by setup; tens of GB)
+runtime/
+__pycache__/
+*.pyc
+*.egg-info/

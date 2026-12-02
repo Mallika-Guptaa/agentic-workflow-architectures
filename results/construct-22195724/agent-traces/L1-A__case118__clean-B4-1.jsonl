@@ -1,0 +1,24 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 225, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/makeYbus.py"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "def get_function"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 220, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "upstream/PYPOWER/pypower/ext2int.py"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 192, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "search", "argument": "case118"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 205, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "dataset input/README.md"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "\"baseMVA\""}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 246, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "schemas/payloads/pypower-case.schema.json"}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "schemas/cwl/pypower.makeYbus.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 211, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "inspect", "argument": "schemas/cwl/pypower.ext2int.cwl"}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "todense"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 1842, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "edit", "argument": "<1757 chars>"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 4, "tools": [], "text": "DONE"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "DONE"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "4e59111191cfb5833c0df93971825c4741d0f8cf2ace48adf89b11b49124bf65", "source": "\"\"\"Workflow L1-A: Prepare an AC network admittance matrix.\n\nLinear composition:\n    input.case -> pypower.ext2int -> pypower.makeYbus -> output.admittance_matrices\n\"\"\"\n\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# Numerical tables of a PYPOWER v2 case JSON that must be float arrays.\n_TABLE_KEYS = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in _TABLE_KEYS:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense_complex(matrix):\n    \"\"\"Expand a (possibly sparse) complex matrix to a dense 2-D complex ndarray.\"\"\"\n    if hasattr(matrix, \"toarray\"):\n        matrix = matrix.toarray()\n    return np.asarray(matrix, dtype=complex)\n\n\ndef workflow(inputs):\n    # --- input.case: PYPOWER v2 case JSON file -----------------------------\n    case_entry = inputs[\"case\"]\n    ppc = _load_ppc(case_entry[\"path\"])\n\n    # --- node \"index\": pypower.ext2int -------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    # --- node \"admittance\": pypower.makeYbus --------------------------------\n    makeYbus = get_function(\"pypower.makeYbus\")\n    Ybus, Yf, Yt = makeYbus(\n        float(ppc_int[\"baseMVA\"]),\n        ppc_int[\"bus\"],\n        ppc_int[\"branch\"],\n    )\n\n    # --- output.admittance_matrices -----------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense_complex(Ybus),\n            \"Yf\": _to_dense_complex(Yf),\n            \"Yt\": _to_dense_complex(Yt),\n        }\n    }\n"}

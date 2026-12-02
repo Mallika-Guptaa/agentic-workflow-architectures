@@ -1,0 +1,366 @@
+{
+  "run_id": "5a3a5ad0dd3d43cfa0023745495fb387",
+  "architecture": "P",
+  "agent": "scripted-test-double",
+  "version": "0.1.0",
+  "identity": "9951a49ed6ee8459159265d26d952bfd53a78ada822c73fb1ab8bb0b45059b9d",
+  "provenance": {
+    "code": {
+      "__init__.py": "e6c97aabdcf8f57b0d9cc5e9b422f056de38e935484b88ea712ef10aeccf93cb",
+      "__main__.py": "db79edbbfdf04626b31e954e4deb571ea3b923f16a3ecca053409510b0503d3c",
+      "agent.py": "f2d6e8898a4abe186d6e3c0461ee73259d9de2421946d3782c4529ea54441672",
+      "connectors.py": "24ff841372abd2f0d1bc3993d4590da90d628de92049cbee4723f8af8f0f5c37",
+      "contracts.py": "e9908a6fc1ef09f67234c6b195fb624f4f937c294282d8525f3ad24f112b1232",
+      "engine.py": "4af237cd4c682563076a6c3f9538bc55f9e06d2c0ded8c9514247b9dd0bdb1cb",
+      "evaluator.py": "75f9653d196cbf4841e64bfc4830707f0a184b221c9693bd4cdaa9f332f2aafe",
+      "faults.py": "8480d4af974af6e1906f04edd03c3afcccce3248509ee20156f59f8eda899235",
+      "language.py": "bf6df8a479f74c5644446a84ac66bc89ad7f949324731dfd402da74ec64c15ed",
+      "memory.py": "431a8a9fb9e1908615c651ff30c866fcbe2b2d199c8654c18048de0d923b20fd",
+      "science.py": "1818f5ca9b76b58cfe453a47e3db201e3bc8d41ef59bc79e3bd4a9985c6cad9f",
+      "scientific_backend.py": "66ea37a1db31db11816f02b6bb9b3dbcbec0c20a728fa8ee8d9fb333875e80b6"
+    },
+    "dependencies": {},
+    "spec": {
+      "id": "climate_cyclic",
+      "domain": "climate",
+      "structure": "cyclic",
+      "input": {
+        "type": "number",
+        "shape": [
+          3
+        ],
+        "unit": "degC",
+        "semantic": "temperature"
+      },
+      "output": {
+        "type": "number",
+        "shape": [],
+        "unit": "K",
+        "semantic": "temperature"
+      },
+      "required_calls": [
+        "below",
+        "cool",
+        "mean_temperature",
+        "temperatures",
+        "to_kelvin"
+      ],
+      "max_iterations": 8,
+      "description": "Temperature statistics in Kelvin; DAG returns max-minus-min; cyclic cools toward 273.15 K until maximum <=280 K.",
+      "backend": "analytical"
+    },
+    "fixture_hash": "7784d2c72a24031b6f93509c2163a212b3d7388f1ac7513692bd69e742e8b976",
+    "python": "3.13.7"
+  },
+  "events": [
+    {
+      "stage": "static",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "state",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "state"
+          ]
+        },
+        {
+          "node": "state",
+          "function": "cool",
+          "depends_on": [
+            "state"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "agent"
+    },
+    {
+      "stage": "execution",
+      "ok": false,
+      "white_box": false,
+      "black_box": false,
+      "trace": [
+        {
+          "call": "temperatures",
+          "arguments": {
+            "data": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "call": "to_kelvin",
+          "arguments": {
+            "values": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            283.15,
+            293.15,
+            303.15
+          ]
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              283.15,
+              293.15,
+              303.15
+            ]
+          },
+          "output": [
+            278.15,
+            283.15,
+            288.15
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              278.15,
+              283.15,
+              288.15
+            ]
+          },
+          "output": false
+        }
+      ],
+      "iterations": 1,
+      "feedback": [
+        "execution or contract failure: loop exhausted without convergence"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "ok": true,
+      "cases": 3
+    },
+    {
+      "stage": "static_recheck",
+      "ok": true,
+      "issues": [],
+      "graph": [
+        {
+          "node": "t",
+          "function": "temperatures",
+          "depends_on": []
+        },
+        {
+          "node": "state",
+          "function": "to_kelvin",
+          "depends_on": [
+            "t"
+          ]
+        },
+        {
+          "node": "result",
+          "function": "mean_temperature",
+          "depends_on": [
+            "state"
+          ]
+        },
+        {
+          "node": "state",
+          "function": "cool",
+          "depends_on": [
+            "state"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "execution",
+      "ok": true,
+      "white_box": true,
+      "black_box": true,
+      "output": 275.65,
+      "trace": [
+        {
+          "call": "temperatures",
+          "arguments": {
+            "data": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "call": "to_kelvin",
+          "arguments": {
+            "values": [
+              10,
+              20,
+              30
+            ]
+          },
+          "output": [
+            283.15,
+            293.15,
+            303.15
+          ]
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              283.15,
+              293.15,
+              303.15
+            ]
+          },
+          "output": [
+            278.15,
+            283.15,
+            288.15
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              278.15,
+              283.15,
+              288.15
+            ]
+          },
+          "output": false
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              278.15,
+              283.15,
+              288.15
+            ]
+          },
+          "output": [
+            275.65,
+            278.15,
+            280.65
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              275.65,
+              278.15,
+              280.65
+            ]
+          },
+          "output": false
+        },
+        {
+          "call": "cool",
+          "arguments": {
+            "values": [
+              275.65,
+              278.15,
+              280.65
+            ]
+          },
+          "output": [
+            274.4,
+            275.65,
+            276.9
+          ]
+        },
+        {
+          "call": "below",
+          "arguments": {
+            "values": [
+              274.4,
+              275.65,
+              276.9
+            ]
+          },
+          "output": true
+        },
+        {
+          "call": "mean_temperature",
+          "arguments": {
+            "values": [
+              274.4,
+              275.65,
+              276.9
+            ]
+          },
+          "output": 275.65
+        }
+      ],
+      "iterations": 3,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "hash": "624a7df5a859216ef4daea4e1ee358799de7e6a626257cf8ef0016fd5aad188f",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(1):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "624a7df5a859216ef4daea4e1ee358799de7e6a626257cf8ef0016fd5aad188f",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(1):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    },
+    {
+      "hash": "826e78d0354c18a5d78c4e47c9af4050e896336bcdb2fa7f09900e45a1ef6afc",
+      "candidate": {
+        "source": "t = temperatures(data=data)\nstate = to_kelvin(values=t)\nfor i in range(8):\n    state = cool(values=state)\n    if below(values=state):\n        break\nresult = mean_temperature(values=state)\n",
+        "connectors": []
+      }
+    }
+  ],
+  "success": true,
+  "metrics": {
+    "repairs": 1,
+    "executions": 2,
+    "memory_hits": 0,
+    "memory_revalidated": 0,
+    "elapsed_seconds": 0.0037954590006847866,
+    "api_usage": {}
+  },
+  "status": "validated"
+}

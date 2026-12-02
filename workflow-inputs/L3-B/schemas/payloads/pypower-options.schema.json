@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Selected silent PYPOWER options",
+  "type": "object",
+  "required": [
+    "VERBOSE",
+    "OUT_ALL"
+  ],
+  "properties": {
+    "PF_DC": {
+      "type": "boolean"
+    },
+    "PF_ALG": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "PF_TOL": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "PF_MAX_IT": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "VERBOSE": {
+      "const": 0
+    },
+    "OUT_ALL": {
+      "const": 0
+    }
+  },
+  "additionalProperties": false,
+  "$comment": "Selected option subset, not a raw full ppoption dictionary. Future adapter merges with upstream defaults and returns only this transport subset."
+}

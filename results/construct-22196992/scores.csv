@@ -1,0 +1,10 @@
+run_id,task,workflow,structure,network,variant,architecture,repeat,executed,validated,errors,checks,repairs,agent_failure,elapsed_seconds,requests,input_tokens,output_tokens,tool_calls,cohort,run_kind
+40f77082a3eb45ccb58b4a642fae69da,L3-A__case30__clean,L3-A,cyclic,case30,clean,B4,0,0,0,3,3,6,,697.89,32,386198,7477,86,construct-power-v5-r6c,live_llm
+694061d4f3ab4052959fa80937fdfb70,L3-A__case30__clean,L3-A,cyclic,case30,clean,B5,0,0,0,3,3,6,,599.23,32,402048,8117,81,construct-power-v5-r6c,live_llm
+c298f5b757b64247ab42a7bb1a6dcc45,L3-A__case30__clean,L3-A,cyclic,case30,clean,P,0,0,0,3,3,6,,573.98,32,385230,9122,76,construct-power-v5-r6c,live_llm
+f7d494834bb44848b6595cf40d4f431a,L3-A__case30__clean,L3-A,cyclic,case30,clean,B5,1,0,0,3,3,6,,509.33,32,374783,7339,76,construct-power-v5-r6c,live_llm
+ff26d4ffc56d4de5a18818a021b5e688,L3-A__case30__clean,L3-A,cyclic,case30,clean,P,1,0,0,3,3,6,,426.65,32,346688,5825,68,construct-power-v5-r6c,live_llm
+62375bd85d85425dbcdea8c0b1d576d1,L3-A__case30__unit_kw,L3-A,cyclic,case30,unit_kw,B4,1,0,0,3,3,6,,468.67,32,355495,7198,71,construct-power-v5-r6c,live_llm
+10e6938f9bcd465fa7bf9612664cbbe7,L3-A__case30__clean,L3-A,cyclic,case30,clean,B4,2,0,0,3,3,6,,438.21,32,345122,6284,74,construct-power-v5-r6c,live_llm
+766b9b659fc44cc9a940c8f779f26d26,L3-A__case30__clean,L3-A,cyclic,case30,clean,B5,2,0,0,3,3,6,,516.94,32,387740,8503,75,construct-power-v5-r6c,live_llm
+72ee1944b6ac42f89c06fb38bee414f4,L3-A__case30__clean,L3-A,cyclic,case30,clean,P,2,0,0,3,3,6,,373.25,32,353264,5814,69,construct-power-v5-r6c,live_llm

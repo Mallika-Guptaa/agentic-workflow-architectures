@@ -1,0 +1,973 @@
+{
+  "runs": 504,
+  "by_level": {
+    "L1 B1": {
+      "n": 36,
+      "execution": 100.0,
+      "correctness": 50.0,
+      "repairs": 0.0,
+      "correct_n": 18
+    },
+    "L1 B2": {
+      "n": 36,
+      "execution": 69.44444444444444,
+      "correctness": 36.111111111111114,
+      "repairs": 0.0,
+      "correct_n": 13
+    },
+    "L1 B3": {
+      "n": 36,
+      "execution": 100.0,
+      "correctness": 66.66666666666667,
+      "repairs": 0.2777777777777778,
+      "correct_n": 24
+    },
+    "L1 B4": {
+      "n": 36,
+      "execution": 100.0,
+      "correctness": 91.66666666666667,
+      "repairs": 0.3055555555555556,
+      "correct_n": 33
+    },
+    "L1 B5": {
+      "n": 36,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.027777777777777776,
+      "correct_n": 36
+    },
+    "L1 P": {
+      "n": 36,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 36
+    },
+    "L2 B1": {
+      "n": 30,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2 B2": {
+      "n": 30,
+      "execution": 40.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2 B3": {
+      "n": 30,
+      "execution": 86.66666666666667,
+      "correctness": 3.3333333333333335,
+      "repairs": 0.7666666666666667,
+      "correct_n": 1
+    },
+    "L2 B4": {
+      "n": 30,
+      "execution": 70.0,
+      "correctness": 30.0,
+      "repairs": 1.3666666666666667,
+      "correct_n": 9
+    },
+    "L2 B5": {
+      "n": 30,
+      "execution": 60.0,
+      "correctness": 30.0,
+      "repairs": 1.3666666666666667,
+      "correct_n": 9
+    },
+    "L2 P": {
+      "n": 30,
+      "execution": 66.66666666666667,
+      "correctness": 26.666666666666668,
+      "repairs": 1.4666666666666666,
+      "correct_n": 8
+    },
+    "L3 B1": {
+      "n": 18,
+      "execution": 33.333333333333336,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3 B2": {
+      "n": 18,
+      "execution": 33.333333333333336,
+      "correctness": 16.666666666666668,
+      "repairs": 0.0,
+      "correct_n": 3
+    },
+    "L3 B3": {
+      "n": 18,
+      "execution": 55.55555555555556,
+      "correctness": 16.666666666666668,
+      "repairs": 1.0,
+      "correct_n": 3
+    },
+    "L3 B4": {
+      "n": 18,
+      "execution": 55.55555555555556,
+      "correctness": 44.44444444444444,
+      "repairs": 1.4444444444444444,
+      "correct_n": 8
+    },
+    "L3 B5": {
+      "n": 18,
+      "execution": 44.44444444444444,
+      "correctness": 27.77777777777778,
+      "repairs": 1.5555555555555556,
+      "correct_n": 5
+    },
+    "L3 P": {
+      "n": 18,
+      "execution": 50.0,
+      "correctness": 22.22222222222222,
+      "repairs": 1.6111111111111112,
+      "correct_n": 4
+    }
+  },
+  "by_variant": {
+    "clean B1": {
+      "n": 39,
+      "execution": 53.84615384615385,
+      "correctness": 46.15384615384615,
+      "repairs": 0.0,
+      "correct_n": 18
+    },
+    "clean B2": {
+      "n": 39,
+      "execution": 53.84615384615385,
+      "correctness": 38.46153846153846,
+      "repairs": 0.0,
+      "correct_n": 15
+    },
+    "clean B3": {
+      "n": 39,
+      "execution": 84.61538461538461,
+      "correctness": 53.84615384615385,
+      "repairs": 0.5384615384615384,
+      "correct_n": 21
+    },
+    "clean B4": {
+      "n": 39,
+      "execution": 79.48717948717949,
+      "correctness": 64.1025641025641,
+      "repairs": 0.8461538461538461,
+      "correct_n": 25
+    },
+    "clean B5": {
+      "n": 39,
+      "execution": 76.92307692307692,
+      "correctness": 58.97435897435897,
+      "repairs": 0.8205128205128205,
+      "correct_n": 23
+    },
+    "clean P": {
+      "n": 39,
+      "execution": 76.92307692307692,
+      "correctness": 56.41025641025641,
+      "repairs": 0.8717948717948718,
+      "correct_n": 22
+    },
+    "unit_kw B1": {
+      "n": 39,
+      "execution": 53.84615384615385,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "unit_kw B2": {
+      "n": 39,
+      "execution": 56.41025641025641,
+      "correctness": 2.5641025641025643,
+      "repairs": 0.0,
+      "correct_n": 1
+    },
+    "unit_kw B3": {
+      "n": 39,
+      "execution": 89.74358974358974,
+      "correctness": 15.384615384615385,
+      "repairs": 0.5384615384615384,
+      "correct_n": 6
+    },
+    "unit_kw B4": {
+      "n": 39,
+      "execution": 89.74358974358974,
+      "correctness": 64.1025641025641,
+      "repairs": 0.8461538461538461,
+      "correct_n": 25
+    },
+    "unit_kw B5": {
+      "n": 39,
+      "execution": 82.05128205128206,
+      "correctness": 69.23076923076923,
+      "repairs": 0.6923076923076923,
+      "correct_n": 27
+    },
+    "unit_kw P": {
+      "n": 39,
+      "execution": 84.61538461538461,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6923076923076923,
+      "correct_n": 26
+    }
+  },
+  "by_workflow": {
+    "L1-A clean B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A clean B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A clean B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A clean B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A clean B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A clean P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A unit_kw B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-A unit_kw B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-A unit_kw B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-A unit_kw B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 50.0,
+      "repairs": 1.0,
+      "correct_n": 3
+    },
+    "L1-A unit_kw B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-A unit_kw P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-B clean B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-B clean B2": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-B clean B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.8333333333333334,
+      "correct_n": 6
+    },
+    "L1-B clean B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.8333333333333334,
+      "correct_n": 6
+    },
+    "L1-B clean B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-B clean P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-B unit_kw B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-B unit_kw B2": {
+      "n": 6,
+      "execution": 16.666666666666668,
+      "correctness": 16.666666666666668,
+      "repairs": 0.0,
+      "correct_n": 1
+    },
+    "L1-B unit_kw B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.8333333333333334,
+      "correct_n": 6
+    },
+    "L1-B unit_kw B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-B unit_kw B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.16666666666666666,
+      "correct_n": 6
+    },
+    "L1-B unit_kw P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C clean P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C unit_kw B1": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-C unit_kw B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-C unit_kw B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L1-C unit_kw B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C unit_kw B5": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L1-C unit_kw P": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 6
+    },
+    "L2-A clean B1": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A clean B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A clean B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A clean B4": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6666666666666666,
+      "correct_n": 4
+    },
+    "L2-A clean B5": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 83.33333333333333,
+      "repairs": 0.3333333333333333,
+      "correct_n": 5
+    },
+    "L2-A clean P": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6666666666666666,
+      "correct_n": 4
+    },
+    "L2-A unit_kw B1": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A unit_kw B2": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A unit_kw B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-A unit_kw B4": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 83.33333333333333,
+      "repairs": 0.3333333333333333,
+      "correct_n": 5
+    },
+    "L2-A unit_kw B5": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6666666666666666,
+      "correct_n": 4
+    },
+    "L2-A unit_kw P": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6666666666666666,
+      "correct_n": 4
+    },
+    "L2-B clean B1": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-B clean B2": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-B clean B3": {
+      "n": 6,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 1.0,
+      "correct_n": 0
+    },
+    "L2-B clean B4": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 0.0,
+      "repairs": 1.8333333333333333,
+      "correct_n": 0
+    },
+    "L2-B clean B5": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-B clean P": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-B unit_kw B1": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-B unit_kw B2": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-B unit_kw B3": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 0.0,
+      "repairs": 1.3333333333333333,
+      "correct_n": 0
+    },
+    "L2-B unit_kw B4": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-B unit_kw B5": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-B unit_kw P": {
+      "n": 6,
+      "execution": 83.33333333333333,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-C clean B1": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-C clean B2": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L2-C clean B3": {
+      "n": 6,
+      "execution": 66.66666666666667,
+      "correctness": 16.666666666666668,
+      "repairs": 1.5,
+      "correct_n": 1
+    },
+    "L2-C clean B4": {
+      "n": 6,
+      "execution": 16.666666666666668,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L2-C clean B5": {
+      "n": 6,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 1.8333333333333333,
+      "correct_n": 0
+    },
+    "L2-C clean P": {
+      "n": 6,
+      "execution": 33.333333333333336,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-A clean B1": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-A clean B2": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 3
+    },
+    "L3-A clean B3": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 3
+    },
+    "L3-A clean B4": {
+      "n": 3,
+      "execution": 33.333333333333336,
+      "correctness": 33.333333333333336,
+      "repairs": 1.3333333333333333,
+      "correct_n": 1
+    },
+    "L3-A clean B5": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-A clean P": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-A unit_kw B1": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-A unit_kw B2": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-A unit_kw B3": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-A unit_kw B4": {
+      "n": 3,
+      "execution": 66.66666666666667,
+      "correctness": 66.66666666666667,
+      "repairs": 0.6666666666666666,
+      "correct_n": 2
+    },
+    "L3-A unit_kw B5": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.3333333333333333,
+      "correct_n": 3
+    },
+    "L3-A unit_kw P": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 0.0,
+      "correct_n": 3
+    },
+    "L3-B clean B1": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-B clean B2": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-B clean B3": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-B clean B4": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 66.66666666666667,
+      "repairs": 1.0,
+      "correct_n": 2
+    },
+    "L3-B clean B5": {
+      "n": 3,
+      "execution": 66.66666666666667,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-B clean P": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-B unit_kw B1": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-B unit_kw B2": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-B unit_kw B3": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 0.0,
+      "repairs": 1.3333333333333333,
+      "correct_n": 0
+    },
+    "L3-B unit_kw B4": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 100.0,
+      "repairs": 1.6666666666666667,
+      "correct_n": 3
+    },
+    "L3-B unit_kw B5": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 66.66666666666667,
+      "repairs": 1.0,
+      "correct_n": 2
+    },
+    "L3-B unit_kw P": {
+      "n": 3,
+      "execution": 100.0,
+      "correctness": 33.333333333333336,
+      "repairs": 1.6666666666666667,
+      "correct_n": 1
+    },
+    "L3-C clean B1": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-C clean B2": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-C clean B3": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 1.3333333333333333,
+      "correct_n": 0
+    },
+    "L3-C clean B4": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-C clean B5": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-C clean P": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-C unit_kw B1": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-C unit_kw B2": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 0.0,
+      "correct_n": 0
+    },
+    "L3-C unit_kw B3": {
+      "n": 3,
+      "execution": 33.333333333333336,
+      "correctness": 0.0,
+      "repairs": 1.3333333333333333,
+      "correct_n": 0
+    },
+    "L3-C unit_kw B4": {
+      "n": 3,
+      "execution": 33.333333333333336,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-C unit_kw B5": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    },
+    "L3-C unit_kw P": {
+      "n": 3,
+      "execution": 0.0,
+      "correctness": 0.0,
+      "repairs": 2.0,
+      "correct_n": 0
+    }
+  },
+  "repair_budget": {
+    "correctness": {
+      "L1 B3 2": 66.66666666666667,
+      "L1 B3 6": 66.66666666666667,
+      "L1 B4 2": 91.66666666666667,
+      "L1 B4 6": 91.66666666666667,
+      "L1 B5 2": 100.0,
+      "L1 B5 6": 100.0,
+      "L1 P 2": 100.0,
+      "L1 P 6": 100.0,
+      "L2 B3 2": 3.3333333333333335,
+      "L2 B3 6": 3.3333333333333335,
+      "L2 B4 2": 30.0,
+      "L2 B4 6": 30.0,
+      "L2 B5 2": 30.0,
+      "L2 B5 6": 30.0,
+      "L2 P 2": 26.666666666666668,
+      "L2 P 6": 26.666666666666668,
+      "L3 B3 2": 16.666666666666668,
+      "L3 B3 6": 16.666666666666668,
+      "L3 B4 2": 44.44444444444444,
+      "L3 B4 6": 44.44444444444444,
+      "L3 B5 2": 27.77777777777778,
+      "L3 B5 6": 33.333333333333336,
+      "L3 P 2": 22.22222222222222,
+      "L3 P 6": 22.22222222222222
+    },
+    "continued_runs": {
+      "continued": 99
+    },
+    "completed_jobs": [
+      22196990,
+      22196991,
+      22196992,
+      22196993,
+      22196994,
+      22197053
+    ],
+    "note": "pending continued runs are counted with their 2-repair outcome"
+  }
+}

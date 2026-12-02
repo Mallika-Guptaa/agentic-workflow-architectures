@@ -1,0 +1,1265 @@
+{
+  "kind": "offline_conformance_not_llm_performance",
+  "runs": [
+    {
+      "architecture": "B1",
+      "case": "power_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "6142b5d33be64232a82d375c45a4dcf9"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "97cec9c0344b43b381cfd35ac8cb9dc5"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "7a9c37855cc043cd9938e2f23c142a99"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "52c3710f06284804ac14d0883e7022ff"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "6fd8d6abcec74b89ba49529f62f74d21"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "a9031421fb2d4c168558378f2638069c"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "749c9e8a947149268f1dbbfe1a49e362"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_linear",
+      "flaw": "type",
+      "success": true,
+      "run_id": "872a8609ac974179b3071a107b40491c"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_linear",
+      "flaw": "type",
+      "success": true,
+      "run_id": "647cbcea00ea4bcfa77b879462d212d3"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "a11dc0642cfb4c2bb9474ac1514ca22e"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "d17ac457cb404e9685e0afc63ec6c421"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "e13b599b08774bb69365ce34059877d1"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_linear",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "3c55a4ab90f14826995197d1643a1723"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_linear",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "07c6bd0623cb4a1894bcb188a7ffef90"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "a12364af099d414b8ffb12c8f4faa897"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "bb9d412d4a3743ee847e2c1d9d3f42b2"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "993bf9cc57d74c87a7c707e4076fad9f"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "398b3c0973b0496eb073183e7c30790c"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_linear",
+      "flaw": "units",
+      "success": true,
+      "run_id": "9c061110a7ea46e3869277d8df4f04a2"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "94def30658e64b64a450ea76f86c0ed5"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "93dbe33de2c946389a50e8d501a158ab"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "b14f9448fb98484f80459390b2ce0f0d"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_linear",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "4cc0b8e82eab41cdba3077b4e42f40b2"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_linear",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "e1012ea8e83e490db77e2061e0650d57"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "eb64f24d93fd4a08b3010429a70d497e"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "01fc42437c784f5c9752a75b532d2d9c"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "15cbe5df359d41899c4fd22656aba26c"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "9c5cee538bde46968c5bf2228a9bf3e0"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "71b45f3e7659434d86ec6cc116a9d66c"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "58087af80b2a43de845b345a9a4019b7"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "f5edad122acb4f58aa9279e7c9416813"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "e9a8407c33cf40f09a204e1a4dd44987"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "type",
+      "success": true,
+      "run_id": "69f70eec4d1a44569e704965c8960e3b"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "type",
+      "success": true,
+      "run_id": "ea9f686e304848f9b0720cd327592aaa"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "79846caf06d04a8c9f8eb776b386b2da"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "bb7bae011ec342e08c899e7b6335d624"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "856d204957854537a8b2caf95b2bc85a"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "795a0686399445f989ab915331544c99"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "6d9b1c04b6984311a06bf7d6df9c3cd0"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "bf2e6f54be33480b8837d92c4011f5ce"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "units",
+      "success": false,
+      "run_id": "5e4bc8181cd14ec6bd2d80a6db7358e1"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "units",
+      "success": false,
+      "run_id": "412d5d698c674075b0d0d7077316b306"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "units",
+      "success": false,
+      "run_id": "c9709709d5f04f2e8add50222dac6a2c"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "units",
+      "success": true,
+      "run_id": "17a7f00072784fac9abf5de48da095cc"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "units",
+      "success": false,
+      "run_id": "ed5e3df987ba46848f8bde254fb691b5"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "35e4a189ea624933ad1dc304226987e5"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "b98b42954826405190c388117a551f8a"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "6491415748764165ae4d02fbb17656ac"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "bf96e39a4984427181b4ccdcb4080d1f"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "f378a6d142f34767bde3ab60524078e5"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "5c9891159ec6436f9ebbbb0562ced96c"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "92d2de5470b749199b5565a13d483e5b"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "semantic",
+      "success": true,
+      "run_id": "00a7396a4b3140d097df6900392b2578"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "semantic",
+      "success": true,
+      "run_id": "0976373a6c5641a3b284d8ed12c17d17"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "3491a58295ad4db2b513c1443bf5f9e2"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "117af7d8cc6745ac9328fbbd9fed80dc"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "de35d91c569746c3b744a084927955f6"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_dag",
+      "flaw": "branch",
+      "success": true,
+      "run_id": "ef1874a45f3d4cbb9c7e075fa30cc093"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_dag",
+      "flaw": "branch",
+      "success": true,
+      "run_id": "8d730e62d5f243d7b84b5ff8aba7a1e6"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "635c736d88c84a85a31f43af26e18dbd"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "d3ec48163a6f4b9796233edc5ef76452"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "10f8c55b16dc485cad6979efec3f8975"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "70b6aab7b5fa40be9850851260619351"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "50d7776201164f9f8b4001ca592c3856"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "52ddc2870c4844d4a09ad0946bbeead1"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "1aa4144c6af74fb0a6201e813dcbfa9c"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "a92b21a5fd6c4e20a54cebcff93aeb81"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "type",
+      "success": true,
+      "run_id": "98224135844943ff9d625f43134e507c"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "type",
+      "success": true,
+      "run_id": "e51e302d40464ef3ae1d5c13feb60940"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "72ad903e146d4442b9c464de6d91c2c6"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "c401f07dcbd34bb7a4e7a7e405cdd1a6"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "2f2812010c3645b7865a8760dc02ef3e"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "457cd088279543ee83c53bbe29b698c4"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "26d1dc47d530443394ba570980c009e2"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "775b8cf7eda94014a23f51ced1227cab"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "fe9f9c854d6b4660bd17243c1b8470c7"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "42f6949254ec4b9db6358a8346d8939e"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "d10e4d58cc6a4bbe86d25252bcb9d3ab"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "units",
+      "success": true,
+      "run_id": "59f128d768044b0f906911410b678d2a"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "918651dbccbf429090ec58c2e4e196c3"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "e0d74abcd05640809b1e1b3999a14868"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "0a08b66289284dc285aea7293eba47ce"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "e22db3d8b8a247aea50c78b79c5a778e"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "ef2b3699723c4a3e9ce9a2b9cc8a2bc2"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "2513504a5c19459ba4ef85dd7b5b8645"
+    },
+    {
+      "architecture": "B1",
+      "case": "power_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "bcf0430423cd45f3be6e5fe0f2fca147"
+    },
+    {
+      "architecture": "B2",
+      "case": "power_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "58aa76c3217f4c00915cacce39ce50ff"
+    },
+    {
+      "architecture": "B3",
+      "case": "power_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "dfa8c0665c2a4baba3f5da836f47f25c"
+    },
+    {
+      "architecture": "B4",
+      "case": "power_cyclic",
+      "flaw": "loop",
+      "success": true,
+      "run_id": "f921467d36c6403caa87776cf21af4ca"
+    },
+    {
+      "architecture": "B5",
+      "case": "power_cyclic",
+      "flaw": "loop",
+      "success": true,
+      "run_id": "d2790355628d43e8831aba4eba551337"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "408f9bb97b944ca4adbdc134ef774d70"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "2afec1dbda294301bced4519df5c71ed"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "69f7d5f7403c437f9b9aaf049e86714a"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "45b8a66240e14b1986022f32868c6a33"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_linear",
+      "flaw": "none",
+      "success": true,
+      "run_id": "7522eaeefcfd47e6b7fac19abd0eef25"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "54cde93c37aa47718fee781a6cc612ec"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "358677ef51254996b92b3cd26e8681eb"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_linear",
+      "flaw": "type",
+      "success": true,
+      "run_id": "2460eafb1b114717bd60669c9fa99331"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_linear",
+      "flaw": "type",
+      "success": true,
+      "run_id": "2245c06f6b22461ea9a5b1943512fb19"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_linear",
+      "flaw": "type",
+      "success": false,
+      "run_id": "a40f99f8b95c457c9441d42a72006089"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "a23e6bafaa40433081b40682de6a0cf7"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "9417a88649c748cd99a7c98660f482ac"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_linear",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "a6419e0d6b914f6d8d5a0465b08c166c"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_linear",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "ecf9f069de44493d9c07c9708edb6061"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_linear",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "e3df351e3a3c498ba39061c4667a3430"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "da2d053bda6140df8e37fd0ff4e99228"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "611f87a27f654bc799d96867ef937770"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "ff63c4c0d9164667bfb771f56131fcfb"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_linear",
+      "flaw": "units",
+      "success": true,
+      "run_id": "137828f0201e40b099386883bb2c8282"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_linear",
+      "flaw": "units",
+      "success": false,
+      "run_id": "0df66c215a1c42a6901e766ad2e465f3"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "3b23501a55d94c0682ad5937808af0c9"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "d505aa0a17ca42aebea5da97bed2011f"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_linear",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "301adbcbc179454797998f94a19eedec"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_linear",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "ae480fd2fd214aa699997fe6d0deda6a"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_linear",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "b63122fdbb13411ab8205760fc22dc15"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "5aa3c51dd51d435cb56228905f7ea69d"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "a657a6f4317042a49e99ff8ecaa20924"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "3f26d0653bee462ab70a2e6bb63aaa5c"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "a3a2a5f2fc3b42439a47896bd466bd1a"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "none",
+      "success": true,
+      "run_id": "1bb8d0212ccf4c46ac2dde67abf85918"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "1da01f11d21f4acd8e33d956b1cdcc38"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "d0fc7d10006c47e6b1573dd15ee24679"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "type",
+      "success": true,
+      "run_id": "154db69d70474dfb89fa2253c3e657a7"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "type",
+      "success": true,
+      "run_id": "baa12ab99e10463c9b53dfab5e36a2f8"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "type",
+      "success": false,
+      "run_id": "e8d9b7dbc7f441048e21258b1bd431fe"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "f7677bc1ad104c31be70d3bae2b8b416"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "3144b7e92c6f452fb116e7eadba2ea73"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "b32f063eb0224cbcbebbc8ec9d75ee3f"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "860400a7899a4ee5ae0a6e44339c723f"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "8d0b882cb41b463ab246da85918c5bf5"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "units",
+      "success": true,
+      "run_id": "b8615db9a4194fb28dff25c7e8789899"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "units",
+      "success": true,
+      "run_id": "9fabf1e1342540de907ce61f91f2747f"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "units",
+      "success": true,
+      "run_id": "e1f1ed30430740479ae6bef5375f382c"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "units",
+      "success": true,
+      "run_id": "e769e76245504907b98dedbcfbf00c87"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "units",
+      "success": false,
+      "run_id": "39d067c93a4b4706803ce3bf6dfa681a"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "c1c846a64d224c3a93c842474e9c2268"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "f2354b692b8c445b8e754527c7165fd9"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "a395ae71227d4a189c96e4e9c14f4d85"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "5f0c02ad9d934651a11b0f5199b1e64c"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "39200aba105345ca890acb6940b84d48"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "5737cbb58a7e40b4ad294a5942c156fd"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "81a63747276f4235b46b22014710b584"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "ee8d7546805749c8aa677237c341ecd2"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "semantic",
+      "success": true,
+      "run_id": "bb403beb8b224909b0da6d32f64547da"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "semantic",
+      "success": false,
+      "run_id": "255e9f9cb60c49289116fa2217e68abf"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "50c9400ed7df42beba56289dd33be0e4"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "7399f54b636043f2830c1e687ac15a5c"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "dd907cfc82414187bc40966fabce2994"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_dag",
+      "flaw": "branch",
+      "success": true,
+      "run_id": "7ba7a016c7f84d0496af671a90c98abb"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_dag",
+      "flaw": "branch",
+      "success": false,
+      "run_id": "63ad4e04a44a413abd0ce3376e4edfb7"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "acdcd029318644d8b24a0274bd532de3"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "88aa8c54f5e343f282e1f30752c2a517"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "e9bb6a86137948d3857476b4a9ffb841"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "0009ac1707ac49648e8f399cb11c6a2e"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "none",
+      "success": true,
+      "run_id": "754623da5de84dbba525aaf8649e2f20"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "2fd00655d35e44948f7ac726c4d8b822"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "f3f109fd9e3a4f42bc00e3002bc9ea0a"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "type",
+      "success": true,
+      "run_id": "1ade5ad1ece9402d8248fd1e6fda0789"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "type",
+      "success": true,
+      "run_id": "27654c132bc64d40a7dfbd6fb12c1556"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "type",
+      "success": false,
+      "run_id": "3aa833b7a0ca48c9ab16aa9f6caf3509"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "8c7d1dd3a8b64b81842bb514dca5d460"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "b032301d2e174c97908f3daa398fb6ed"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "49653e5e9cc04d538103a91b9735e427"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "shape",
+      "success": true,
+      "run_id": "1f8afe9abd0341ae8c0897ba8680a4a1"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "shape",
+      "success": false,
+      "run_id": "e00d78d0f08e4736b0d96ccaef0132d0"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "25ef619a1d844db98b145866b306680c"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "fc474a301270437f87764a38acd2e3b5"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "4b5d0f6653114f679e5584e151186cc6"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "units",
+      "success": true,
+      "run_id": "cd4e52e562404fcca2f11290dbc82fcf"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "units",
+      "success": false,
+      "run_id": "fd25ffe06e0e473495203f7cebcdb25c"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "466d6683424149c9b39cc54f14dbce03"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "bdc593e5232f4cdabd0d2171a40e2a89"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "cb8f33db2e464a59adc559e1a8fc12e8"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "argument",
+      "success": true,
+      "run_id": "6364ee0ff22245068aa28d1fc4f8c3b5"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "argument",
+      "success": false,
+      "run_id": "a156a98abda8422d90546c45dc2c1af4"
+    },
+    {
+      "architecture": "B1",
+      "case": "climate_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "d6cf7789ecb040f39678e1f5f5e17366"
+    },
+    {
+      "architecture": "B2",
+      "case": "climate_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "e508362f70a34579bbc0a9d8569130b6"
+    },
+    {
+      "architecture": "B3",
+      "case": "climate_cyclic",
+      "flaw": "loop",
+      "success": false,
+      "run_id": "b027e65cde81469f88481dcdbe693c01"
+    },
+    {
+      "architecture": "B4",
+      "case": "climate_cyclic",
+      "flaw": "loop",
+      "success": true,
+      "run_id": "9a73aaeb55784b45ad3a56618529fe6a"
+    },
+    {
+      "architecture": "B5",
+      "case": "climate_cyclic",
+      "flaw": "loop",
+      "success": true,
+      "run_id": "e0953204b5454b4aa08f433c6512f96a"
+    }
+  ]
+}

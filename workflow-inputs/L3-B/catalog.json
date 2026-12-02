@@ -1,0 +1,103 @@
+{
+  "format_version": 2,
+  "sources": {
+    "PyPSA": {
+      "url": "https://github.com/PyPSA/PyPSA",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "tag": "v1.4.0",
+      "upstream_changes": 0
+    }
+  },
+  "functions": [
+    {
+      "id": "pypsa.set_snapshots",
+      "repository": "PyPSA",
+      "module": "pypsa",
+      "attribute": "Network.set_snapshots",
+      "signature": "(self, snapshots: 'Sequence', default_snapshot_weightings: 'float' = 1.0, weightings_from_timedelta: 'bool' = False) -> 'None'",
+      "source_path": "pypsa/network/index.py",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "definition_line": 48,
+      "end_line": 169,
+      "source_sha256": "6c75d637d678dbf907ce1aaf0224c2412ec802f514a3ce7ab54aef536615df03",
+      "function_sha256": "7b3313b1521e31ea34567543f76a753acc5f3d297d58c9a230a5aae902733812",
+      "upstream_url": "https://github.com/PyPSA/PyPSA/blob/6c45594596cbc5612511ee9202a9e269e5001d88/pypsa/network/index.py#L48",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "unique_flat_snapshots",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {
+          "network": "self",
+          "snapshots": "snapshots (pd.DatetimeIndex if snapshot_kind=datetime)",
+          "snapshot_kind": "adapter selector, not upstream parameter"
+        },
+        "python_return": "Writes snapshots, weightings and dynamic component tables.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypsa.set_snapshots.cwl",
+      "scientific_contract": "schemas/scientific/pypsa.set_snapshots.scientific-contract.json"
+    },
+    {
+      "id": "pypsa.determine_network_topology",
+      "repository": "PyPSA",
+      "module": "pypsa",
+      "attribute": "Network.determine_network_topology",
+      "signature": "(self, investment_period: 'int | str | None' = None, skip_isolated_buses: 'bool' = False, cycle_basis_method: 'str' = 'bfs-refined') -> 'Network'",
+      "source_path": "pypsa/networks.py",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "definition_line": 1240,
+      "end_line": 1353,
+      "source_sha256": "93605ec54e9b835158d6c3939be62ad2aca4ccc2756d37e12c1e1f1abfe36f30",
+      "function_sha256": "0de4df9dda3dc286a5b3da564a350aa739a957f48f4d6a3cbce99aef56376026",
+      "upstream_url": "https://github.com/PyPSA/PyPSA/blob/6c45594596cbc5612511ee9202a9e269e5001d88/pypsa/networks.py#L1240",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "single_network_topology",
+        "scope": "Selected upstream overload; unlisted overloads/parameters are not exposed.",
+        "argument_mapping": {
+          "network": "self"
+        },
+        "python_return": "Writes subnetwork assignments and objects.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypsa.determine_network_topology.cwl",
+      "scientific_contract": "schemas/scientific/pypsa.determine_network_topology.scientific-contract.json"
+    },
+    {
+      "id": "pypsa.lpf",
+      "repository": "PyPSA",
+      "module": "pypsa",
+      "attribute": "Network.lpf",
+      "signature": "(n: 'Network', snapshots: 'Sequence | None' = None, skip_pre: 'bool' = False) -> 'None'",
+      "source_path": "pypsa/network/power_flow.py",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "definition_line": 867,
+      "end_line": 885,
+      "source_sha256": "32a5454ae64092d841c56db718ecf9039728f6d53d61174b8ad4076aee700a89",
+      "function_sha256": "b884723e6c34a48cb2b101a1c869d767d9fc076ba6cd7dd20bf48e3b6c09f526",
+      "upstream_url": "https://github.com/PyPSA/PyPSA/blob/6c45594596cbc5612511ee9202a9e269e5001d88/pypsa/network/power_flow.py#L867",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "linear_pf",
+        "scope": "skip_pre=False fixed; scalar flat snapshot labels only; output is changed network, upstream returns None.",
+        "argument_mapping": {
+          "network": "n",
+          "snapshots": "aligned index labels"
+        },
+        "python_return": "Writes bus angles, branch flows and dispatch result tables.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypsa.lpf.cwl",
+      "scientific_contract": "schemas/scientific/pypsa.lpf.scientific-contract.json"
+    }
+  ]
+}

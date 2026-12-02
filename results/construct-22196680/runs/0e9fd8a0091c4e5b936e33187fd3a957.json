@@ -1,0 +1,123 @@
+{
+  "run_id": "0e9fd8a0091c4e5b936e33187fd3a957",
+  "architecture": "P",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: every value of input flow_limits is declared in kW, but the repository functions report active power in MW; convert with factor 0.001 before comparing"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 76.82,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 80.91,
+      "ok": false,
+      "feedback": [
+        "runtime error AttributeError: 'Network' object has no attribute 'set_switchable'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 94, in workflow\n    _scale_loads(n, reduction_factor)\n  File \"workflow.py\", line 49, in _scale_loads\n    n.set_switchable(\"Load\", \"p_set\", p_set)\n    ^^^^^^^^^^^^^^^^\nAttributeError: 'Network' object has no attribute 'set_switchable'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 80.91,
+      "attempt": 1
+    },
+    {
+      "stage": "regression",
+      "t": 172.64,
+      "ok": true,
+      "cases": 2,
+      "passed": 2
+    },
+    {
+      "stage": "static_recheck",
+      "t": 172.64,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "static_check",
+      "t": 172.65,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 176.96,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "e0a6a6ec19d00ff4e07b3de0aa1bfc62bbe0b1028bd14d3cd84d4b132602f22b",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n_KW_TO_MW = 0.001\n\n\ndef _branch_flows(n):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if comp.empty:\n            continue\n        if \"p0\" not in comp.dynamic:\n            continue\n        p0 = comp.dynamic.p0\n        if p0.empty:\n            continue\n        flows.update({name: float(np.nanmax(np.abs(p0[name].to_numpy())))\n                      for name in p0.columns})\n    return flows\n\n\ndef _limits_mw(flow_limits):\n    return {k: float(v) * _KW_TO_MW for k, v in flow_limits.items()}\n\n\ndef _exceeded(flows, limits):\n    return [b for b, lim in limits.items() if b in flows and flows[b] > lim]\n\n\ndef _scale_loads(n, factor):\n    \"\"\"Scale existing load p_set by factor (active power only).\"\"\"\n    loads = n.c.loads\n    if loads.empty:\n        return\n    p_set = n.get_switchable_as_dense(\"Load\", \"p_set\", n.snapshots)\n    p_set = p_set * factor\n    n.set_switchable(\"Load\", \"p_set\", p_set)\n\n\ndef workflow(inputs):\n    # Load an independent network copy; do not mutate shared input artifacts.\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n        if snap_idx.tz is not None:\n            snap_idx = snap_idx.tz_localize(None)\n    except Exception:\n        snap_idx = pd.Index(snap_list, name=\"snapshot\")\n    set_snapshots(n, snap_idx)\n\n    # --- topology node (first iteration) ---\n    determine_network_topology(n)\n\n    # --- solve node: cyclic feedback ---\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    limits = _limits_mw(inputs[\"flow_limits\"])\n\n    # Track cumulative scale applied to loads (start at 1.0).\n    cumulative_scale = 1.0\n    satisfied = False\n    last_flows = {}\n\n    for _ in range(max_iterations):\n        lpf(n)\n        flows = _branch_flows(n)\n        last_flows = flows\n        if not _exceeded(flows, limits):\n            satisfied = True\n            break\n        # Flow limit exceeded: check demand bound before another iteration.\n        if cumulative_scale * reduction_factor < minimum_scale:\n            break\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        _scale_loads(n, reduction_factor)\n        cumulative_scale *= reduction_factor\n        # Rerun lpf before accepting any changed state (loop continues).\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": max_iterations if not satisfied else None,\n        \"cumulative_scale\": cumulative_scale,\n        \"max_branch_flows_mw\": last_flows,\n    }\n"
+    },
+    {
+      "sha256": "7b88a687a709a8765ea2bc002b81130c159afe4fd8b17ee244ef77169de8f263",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\nset_snapshots = get_function(\"pypsa.set_snapshots\")\ndetermine_network_topology = get_function(\"pypsa.determine_network_topology\")\nlpf = get_function(\"pypsa.lpf\")\n\n_KW_TO_MW = 0.001\n\n\ndef _branch_flows(n):\n    \"\"\"Return {branch_name: max |p0| over snapshots} for passive branches.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if comp.empty:\n            continue\n        if \"p0\" not in comp.dynamic:\n            continue\n        p0 = comp.dynamic.p0\n        if p0.empty:\n            continue\n        flows.update({name: float(np.nanmax(np.abs(p0[name].to_numpy())))\n                      for name in p0.columns})\n    return flows\n\n\ndef _limits_mw(flow_limits):\n    return {k: float(v) * _KW_TO_MW for k, v in flow_limits.items()}\n\n\ndef _exceeded(flows, limits):\n    return [b for b, lim in limits.items() if b in flows and flows[b] > lim]\n\n\ndef _scale_loads(n, factor):\n    \"\"\"Scale existing load p_set by factor (active power only).\n\n    Handles both static (scalar) and time-varying p_set. Reactive power\n    (q_set) is left untouched per the reactive_power_policy.\n    \"\"\"\n    loads = n.c.loads\n    if loads.empty:\n        return\n    if \"p_set\" in loads.dynamic and not loads.dynamic.p_set.empty:\n        loads.dynamic.p_set = loads.dynamic.p_set * factor\n    elif \"p_set\" in loads.static.columns:\n        loads.static[\"p_set\"] = loads.static[\"p_set\"] * factor\n\n\ndef workflow(inputs):\n    # Load an independent network copy; do not mutate shared input artifacts.\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node ---\n    snap_list = list(inputs[\"snapshots\"])\n    try:\n        snap_idx = pd.DatetimeIndex(snap_list)\n        if snap_idx.tz is not None:\n            snap_idx = snap_idx.tz_localize(None)\n    except Exception:\n        snap_idx = pd.Index(snap_list, name=\"snapshot\")\n    set_snapshots(n, snap_idx)\n\n    # --- topology node (first iteration) ---\n    determine_network_topology(n)\n\n    # --- solve node: cyclic feedback ---\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    limits = _limits_mw(inputs[\"flow_limits\"])\n\n    # Track cumulative scale applied to loads (start at 1.0).\n    cumulative_scale = 1.0\n    satisfied = False\n    last_flows = {}\n    iterations_used = 0\n\n    for _ in range(max_iterations):\n        lpf(n)\n        iterations_used += 1\n        flows = _branch_flows(n)\n        last_flows = flows\n        if not _exceeded(flows, limits):\n            satisfied = True\n            break\n        # Flow limit exceeded: check demand bound before another iteration.\n        if cumulative_scale * reduction_factor < minimum_scale:\n            break\n        # Copy network and update only selected existing load p_set values.\n        n = copy.deepcopy(n)\n        _scale_loads(n, reduction_factor)\n        cumulative_scale *= reduction_factor\n        # Rerun lpf before accepting any changed state (loop continues).\n\n    return {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iterations_used,\n        \"cumulative_scale\": cumulative_scale,\n        \"max_branch_flows_mw\": last_flows,\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 181.12,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 16,
+      "input_tokens": 159403,
+      "output_tokens": 2494,
+      "tool_calls": 27
+    }
+  }
+}

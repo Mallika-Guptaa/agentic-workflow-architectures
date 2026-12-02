@@ -1,0 +1,72 @@
+{
+  "run_id": "25f8923a8e5c4b27bdfb180e74f8d0b9",
+  "architecture": "B4",
+  "task": "L1-C__case30__unit_kw",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 73.77,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "70bc0e115c9f0a5a4d49b00a465571211604c3ade660fac17ac3649ff177cf42",
+      "source": "\"\"\"L1-C: Import a PYPOWER network into PyPSA and solve it (linear power flow).\"\"\"\n\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER v2 column indices (0-based)\n_BUS_PD = 2\n_BUS_QD = 3\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for table in _TABLES:\n        if table in ppc and ppc[table] is not None:\n            ppc[table] = np.asarray(ppc[table], dtype=float)\n    return ppc\n\n\ndef _apply_units(ppc, input_units):\n    \"\"\"Convert declared input units to the PYPOWER native units (MW / Mvar).\"\"\"\n    if not input_units:\n        return ppc\n    for key, unit in input_units.items():\n        # keys look like \"case.bus.PD\" -> table \"bus\", field \"PD\"\n        parts = key.split(\".\")\n        if len(parts) < 3:\n            continue\n        table, field = parts[1], parts[2]\n        if table not in ppc or ppc[table] is None:\n            continue\n        arr = np.asarray(ppc[table], dtype=float)\n        if unit == \"kW\":\n            arr[:, _BUS_PD] = arr[:, _BUS_PD] / 1000.0\n        elif unit == \"kvar\":\n            arr[:, _BUS_QD] = arr[:, _BUS_QD] / 1000.0\n        ppc[table] = arr\n    return ppc\n\n\ndef workflow(inputs):\n    # 1) Load the PYPOWER case (input.case -> import.ppc)\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ppc = _apply_units(ppc, inputs.get(\"input_units\"))\n\n    # 2) Load an independent copy of the empty target network (input.empty_network -> import.self)\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # 3) Import the PPC into the network (mutates it in place)\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_fn(network, ppc)\n\n    # 4) Run the linear power flow on the imported network (import.self -> linear_flow.n)\n    lpf_fn = get_function(\"pypsa.lpf\")\n    lpf_fn(network)\n\n    # 5) Expose the resulting network (linear_flow.n -> output.network)\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "1b4a4424dc9d0ec84e0a698a03fb7322688568fbe8ac74546379836bf949a2d3"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 77.78,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 90068,
+      "output_tokens": 1022,
+      "tool_calls": 15
+    }
+  }
+}

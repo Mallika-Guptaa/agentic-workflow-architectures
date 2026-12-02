@@ -1,0 +1,87 @@
+{
+  "run_id": "4f08d4c4bd8b487e83ce44a024bed820",
+  "architecture": "B5",
+  "task": "L1-B__case118__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input load_attributes.p_set is declared in kW but pypsa.add attributes.LoadAttributes.p_set expects MW; convert with factor 0.001 before the call",
+        "UNIT MISMATCH: input load_attributes.q_set is declared in kvar but pypsa.add attributes.LoadAttributes.q_set expects Mvar; convert with factor 0.001 before the call"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 54.31,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 58.59,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "461a73e3803265178fe16d83317ab83a10924fcc6996a415a3d90d6061641f1a",
+      "source": "import pandas as pd\nimport pypsa\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the NetCDF file (independent copy; do not mutate input artifact)\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- Node 1: snapshots (pypsa.Network.set_snapshots) ---\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    snapshots_in = inputs[\"snapshots\"]\n    # ISO-8601 datetime strings -> timezone-naive pd.DatetimeIndex (datetime mode)\n    snapshot_index = pd.DatetimeIndex(\n        pd.to_datetime(snapshots_in, utc=True).tz_convert(None)\n    )\n    set_snapshots(network, snapshot_index)\n\n    # --- Node 2: load (pypsa.Network.add) ---\n    add = get_function(\"pypsa.add\")\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    # component tag maps to class_name; remove it from the unpacked kwargs\n    class_name = load_attributes.pop(\"component\", \"Load\")\n    # Unit conversion: input p_set/q_set are in kW/kvar, add expects MW/Mvar\n    if \"p_set\" in load_attributes:\n        load_attributes[\"p_set\"] = load_attributes[\"p_set\"] * 0.001\n    if \"q_set\" in load_attributes:\n        load_attributes[\"q_set\"] = load_attributes[\"q_set\"] * 0.001\n    add(network, class_name, load_name, **load_attributes)\n\n    # --- Node 3: linear_flow (pypsa.Network.lpf) ---\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f4fc6c3bf91f746db82fe022f35a3626787d83c45fd359f2034d113dd2333f7b"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 62.75,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 6,
+      "input_tokens": 63355,
+      "output_tokens": 844,
+      "tool_calls": 9
+    }
+  }
+}

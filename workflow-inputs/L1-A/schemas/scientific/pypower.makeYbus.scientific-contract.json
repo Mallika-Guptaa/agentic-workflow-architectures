@@ -1,0 +1,104 @@
+{
+  "units_and_base": {
+    "/inputs/baseMVA": {
+      "unit": "MVA"
+    },
+    "/inputs/bus": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/inputs/branch": {
+      "unit": "mixed",
+      "base": "Per-column units/base conventions; see schemas/pypower-columns.json."
+    },
+    "/outputs/Ybus": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/Yf": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    },
+    "/outputs/Yt": {
+      "unit": "pu",
+      "base": "Same PYPOWER baseMVA and corresponding bus voltage bases across connected artifacts."
+    }
+  },
+  "identity_and_ordering": {
+    "/inputs/bus": {
+      "ordering": "internal_zero_based"
+    },
+    "/inputs/branch": {
+      "ordering": "endpoints internal_zero_based"
+    },
+    "/outputs/Ybus": {
+      "ordering": "bus x bus"
+    },
+    "/outputs/Yf": {
+      "ordering": "branch x bus"
+    },
+    "/outputs/Yt": {
+      "ordering": "branch x bus"
+    }
+  },
+  "meaning_and_sign": {
+    "/inputs/baseMVA": {
+      "meaning": "system_power_base"
+    },
+    "/inputs/bus": {
+      "meaning": "pypower_bus_table"
+    },
+    "/inputs/branch": {
+      "meaning": "pypower_branch_table"
+    },
+    "/outputs/Ybus": {
+      "meaning": "nodal_admittance"
+    },
+    "/outputs/Yf": {
+      "meaning": "from_branch_admittance"
+    },
+    "/outputs/Yt": {
+      "meaning": "to_branch_admittance"
+    }
+  },
+  "dimensions": {
+    "/inputs/bus": [
+      "nb",
+      ">=13"
+    ],
+    "/inputs/branch": [
+      "nl",
+      ">=13"
+    ],
+    "/outputs/Ybus": [
+      "nb",
+      "nb"
+    ],
+    "/outputs/Yf": [
+      "nl",
+      "nb"
+    ],
+    "/outputs/Yt": [
+      "nl",
+      "nb"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/baseMVA": {
+        "minimum_exclusive": 0
+      }
+    },
+    "before": [
+      "internal bus numbers equal row indices; branch endpoints valid; finite nonzero required impedances"
+    ],
+    "after": [
+      "all matrix/vector axes align with supplied bus/branch order"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ]
+  }
+}

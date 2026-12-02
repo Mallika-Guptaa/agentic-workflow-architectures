@@ -1,0 +1,204 @@
+{
+  "run_id": "c6a87582c93f44c2bfa0ba35e8d9d69d",
+  "architecture": "B5",
+  "task": "L3-B__case30__clean",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "bbc7bfa604054deaa1f9ef594f8b275b",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "regression",
+      "t": 126.23,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 126.23,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 130.78,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 130.78,
+      "attempt": 4
+    },
+    {
+      "stage": "regression",
+      "t": 251.41,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 251.42,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 255.93,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 255.93,
+      "attempt": 5
+    },
+    {
+      "stage": "regression",
+      "t": 371.49,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 371.5,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 376.03,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 376.03,
+      "attempt": 6
+    },
+    {
+      "stage": "regression",
+      "t": 492.46,
+      "ok": false,
+      "cases": 2,
+      "passed": 1
+    },
+    {
+      "stage": "static_recheck",
+      "t": 492.47,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 497.01,
+      "ok": false,
+      "feedback": [
+        "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "6e8f55938267ed563bedb88d7c54c8c714daefda6cc6da4bde43fb5bbbb5dddd",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\nimport json\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Collect solved active branch flows (p0) for all passive branch components.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" in comp.dynamic and not comp.dynamic.p0.empty:\n            flows[c] = comp.dynamic.p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    \"\"\"Return the maximum absolute active flow across all branches and snapshots.\"\"\"\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by name; fall back to the global max.\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return max(float(v) for v in flow_limits.values())\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    \"\"\"Check that every solved branch flow is within its limit for all snapshots.\"\"\"\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        limit = _limit_for_branch(c, flow_limits)\n        if float(np.nanmax(np.abs(df.to_numpy()))) > limit:\n            return False\n    return True\n\n\ndef _update_load_p_set(n, sns, reduction_factor, minimum_scale, original_p_set):\n    \"\"\"Scale down load p_set values (active power only) for the given snapshots.\n\n    Only existing loads are touched; reactive power (q_set) is left fixed.\n    Returns True if any value was changed.\n    \"\"\"\n    loads = n.c.loads\n    if loads.static.empty:\n        return False\n    changed = False\n    for load_name in loads.static.index:\n        # current p_set for this load at the snapshots\n        cur = loads.dynamic.p_set.loc[sns, load_name]\n        orig = original_p_set.loc[sns, load_name]\n        # scale factor relative to the original (prepared) demand\n        scale = (cur / orig).replace([np.inf, -np.inf], np.nan)\n        # where original is zero, keep current value (no scaling possible)\n        scale = scale.fillna(1.0)\n        new_scale = (scale * reduction_factor).clip(lower=minimum_scale)\n        # only reduce, never increase\n        new_scale = np.minimum(new_scale, scale)\n        if not np.allclose(new_scale.to_numpy(), scale.to_numpy()):\n            loads.dynamic.p_set.loc[sns, load_name] = orig * new_scale\n            changed = True\n    return changed\n\n\ndef _to_naive_datetime_index(labels):\n    \"\"\"Convert ISO-8601 string labels to a timezone-naive DatetimeIndex.\"\"\"\n    ts = [pd.Timestamp(s) for s in labels]\n    # If any timestamp is timezone-aware, convert to UTC then drop tz.\n    if any(t.tzinfo is not None for t in ts):\n        ts = [t.tz_convert(\"UTC\").tz_localize(None) for t in ts]\n    return pd.DatetimeIndex(ts)\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # --- Load the network (independent copy; do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(self, snapshots) ---\n    # Convert the ISO-8601 string labels to a timezone-naive DatetimeIndex.\n    snap_labels = list(inputs[\"snapshots\"])\n    snap_idx = _to_naive_datetime_index(snap_labels)\n    set_snapshots(n, snap_idx)\n\n    # --- topology node: determine_network_topology(self) ---\n    determine_topology(n)\n\n    # --- solve node: lpf(n, snapshots) ---\n    # First iteration: run lpf on the network after topology.\n    lpf(n, snap_idx)\n\n    policy = inputs[\"load_update_policy\"]\n    flow_limits = inputs[\"flow_limits\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Record the original (prepared) load p_set so scaling is relative to it.\n    if not n.c.loads.static.empty:\n        original_p_set = n.c.loads.dynamic.p_set.loc[snap_idx].copy()\n    else:\n        original_p_set = pd.DataFrame(index=snap_idx)\n\n    satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        iteration += 1\n        # Copy the network; update only selected existing load p_set values.\n        n2 = n.copy()\n        changed = _update_load_p_set(\n            n2, snap_idx, reduction_factor, minimum_scale, original_p_set\n        )\n        if not changed:\n            # No further demand reduction possible; stop (bounded failure).\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n2, snap_idx)\n        n = n2\n        satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    # --- output ---\n    result = {\n        \"network\": n,\n        \"converged\": bool(satisfied),\n        \"iterations\": int(iteration),\n    }\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"max_abs_flow\"] = _max_abs_flow(_branch_flows(n, snap_idx))\n    else:\n        result[\"status\"] = \"flow_limits_satisfied\"\n    return result\n"
+    },
+    {
+      "sha256": "e56e67c53120a471bdc5b41ce14fdf9b88a2188199fee913bc56b19d5551ee7f",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Collect solved active branch flows (p0) for all passive branch components.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" in comp.dynamic and not comp.dynamic.p0.empty:\n            flows[c] = comp.dynamic.p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    \"\"\"Return the maximum absolute active flow across all branches and snapshots.\"\"\"\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by name; fall back to the global max.\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return max(float(v) for v in flow_limits.values())\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    \"\"\"Check that every solved branch flow is within its limit for all snapshots.\"\"\"\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        limit = _limit_for_branch(c, flow_limits)\n        if float(np.nanmax(np.abs(df.to_numpy()))) > limit:\n            return False\n    return True\n\n\ndef _update_load_p_set(n, sns, reduction_factor, minimum_scale, original_p_set):\n    \"\"\"Apply a uniform, minimal demand reduction to all existing loads.\n\n    The scale factor is applied uniformly to every load (minimal uniform\n    shedding): each iteration multiplies the current scale by\n    ``reduction_factor`` and floors it at ``minimum_scale``.  Only active\n    power (p_set) is modified; reactive power (q_set) is left fixed.\n    Returns True if any value was changed.\n    \"\"\"\n    loads = n.c.loads\n    if loads.static.empty:\n        return False\n    changed = False\n    for load_name in loads.static.index:\n        cur = loads.dynamic.p_set.loc[sns, load_name]\n        orig = original_p_set.loc[sns, load_name]\n        # current scale relative to the original (prepared) demand\n        scale = (cur / orig).replace([np.inf, -np.inf], np.nan)\n        scale = scale.fillna(1.0)\n        # uniform minimal reduction: multiply by reduction_factor, floor at minimum_scale\n        new_scale = (scale * reduction_factor).clip(lower=minimum_scale)\n        # only reduce, never increase\n        new_scale = np.minimum(new_scale, scale)\n        if not np.allclose(new_scale.to_numpy(), scale.to_numpy()):\n            loads.dynamic.p_set.loc[sns, load_name] = orig * new_scale\n            changed = True\n    return changed\n\n\ndef _to_naive_datetime_index(labels):\n    \"\"\"Convert ISO-8601 string labels to a timezone-naive DatetimeIndex.\"\"\"\n    ts = [pd.Timestamp(s) for s in labels]\n    if any(t.tzinfo is not None for t in ts):\n        ts = [t.tz_convert(\"UTC\").tz_localize(None) for t in ts]\n    return pd.DatetimeIndex(ts)\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # --- Load the network (independent copy; do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(self, snapshots) ---\n    snap_labels = list(inputs[\"snapshots\"])\n    snap_idx = _to_naive_datetime_index(snap_labels)\n    set_snapshots(n, snap_idx)\n\n    # --- topology node: determine_network_topology(self) ---\n    determine_topology(n)\n\n    # --- solve node: lpf(n, snapshots) ---\n    lpf(n, snap_idx)\n\n    policy = inputs[\"load_update_policy\"]\n    flow_limits = inputs[\"flow_limits\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Record the original (prepared) load p_set so scaling is relative to it.\n    if not n.c.loads.static.empty:\n        original_p_set = n.c.loads.dynamic.p_set.loc[snap_idx].copy()\n    else:\n        original_p_set = pd.DataFrame(index=snap_idx)\n\n    satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        iteration += 1\n        # Copy the network; update only selected existing load p_set values.\n        n2 = n.copy()\n        changed = _update_load_p_set(\n            n2, snap_idx, reduction_factor, minimum_scale, original_p_set\n        )\n        if not changed:\n            # No further demand reduction possible; stop (bounded failure).\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n2, snap_idx)\n        n = n2\n        satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    # --- output ---\n    result = {\n        \"network\": n,\n        \"converged\": bool(satisfied),\n        \"iterations\": int(iteration),\n    }\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"max_abs_flow\"] = _max_abs_flow(_branch_flows(n, snap_idx))\n    else:\n        result[\"status\"] = \"flow_limits_satisfied\"\n    return result\n"
+    },
+    {
+      "sha256": "e56e67c53120a471bdc5b41ce14fdf9b88a2188199fee913bc56b19d5551ee7f",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Collect solved active branch flows (p0) for all passive branch components.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" in comp.dynamic and not comp.dynamic.p0.empty:\n            flows[c] = comp.dynamic.p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    \"\"\"Return the maximum absolute active flow across all branches and snapshots.\"\"\"\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by name; fall back to the global max.\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return max(float(v) for v in flow_limits.values())\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    \"\"\"Check that every solved branch flow is within its limit for all snapshots.\"\"\"\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        limit = _limit_for_branch(c, flow_limits)\n        if float(np.nanmax(np.abs(df.to_numpy()))) > limit:\n            return False\n    return True\n\n\ndef _update_load_p_set(n, sns, reduction_factor, minimum_scale, original_p_set):\n    \"\"\"Apply a uniform, minimal demand reduction to all existing loads.\n\n    The scale factor is applied uniformly to every load (minimal uniform\n    shedding): each iteration multiplies the current scale by\n    ``reduction_factor`` and floors it at ``minimum_scale``.  Only active\n    power (p_set) is modified; reactive power (q_set) is left fixed.\n    Returns True if any value was changed.\n    \"\"\"\n    loads = n.c.loads\n    if loads.static.empty:\n        return False\n    changed = False\n    for load_name in loads.static.index:\n        cur = loads.dynamic.p_set.loc[sns, load_name]\n        orig = original_p_set.loc[sns, load_name]\n        # current scale relative to the original (prepared) demand\n        scale = (cur / orig).replace([np.inf, -np.inf], np.nan)\n        scale = scale.fillna(1.0)\n        # uniform minimal reduction: multiply by reduction_factor, floor at minimum_scale\n        new_scale = (scale * reduction_factor).clip(lower=minimum_scale)\n        # only reduce, never increase\n        new_scale = np.minimum(new_scale, scale)\n        if not np.allclose(new_scale.to_numpy(), scale.to_numpy()):\n            loads.dynamic.p_set.loc[sns, load_name] = orig * new_scale\n            changed = True\n    return changed\n\n\ndef _to_naive_datetime_index(labels):\n    \"\"\"Convert ISO-8601 string labels to a timezone-naive DatetimeIndex.\"\"\"\n    ts = [pd.Timestamp(s) for s in labels]\n    if any(t.tzinfo is not None for t in ts):\n        ts = [t.tz_convert(\"UTC\").tz_localize(None) for t in ts]\n    return pd.DatetimeIndex(ts)\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # --- Load the network (independent copy; do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(self, snapshots) ---\n    snap_labels = list(inputs[\"snapshots\"])\n    snap_idx = _to_naive_datetime_index(snap_labels)\n    set_snapshots(n, snap_idx)\n\n    # --- topology node: determine_network_topology(self) ---\n    determine_topology(n)\n\n    # --- solve node: lpf(n, snapshots) ---\n    lpf(n, snap_idx)\n\n    policy = inputs[\"load_update_policy\"]\n    flow_limits = inputs[\"flow_limits\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Record the original (prepared) load p_set so scaling is relative to it.\n    if not n.c.loads.static.empty:\n        original_p_set = n.c.loads.dynamic.p_set.loc[snap_idx].copy()\n    else:\n        original_p_set = pd.DataFrame(index=snap_idx)\n\n    satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        iteration += 1\n        # Copy the network; update only selected existing load p_set values.\n        n2 = n.copy()\n        changed = _update_load_p_set(\n            n2, snap_idx, reduction_factor, minimum_scale, original_p_set\n        )\n        if not changed:\n            # No further demand reduction possible; stop (bounded failure).\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n2, snap_idx)\n        n = n2\n        satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    # --- output ---\n    result = {\n        \"network\": n,\n        \"converged\": bool(satisfied),\n        \"iterations\": int(iteration),\n    }\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"max_abs_flow\"] = _max_abs_flow(_branch_flows(n, snap_idx))\n    else:\n        result[\"status\"] = \"flow_limits_satisfied\"\n    return result\n"
+    },
+    {
+      "sha256": "e56e67c53120a471bdc5b41ce14fdf9b88a2188199fee913bc56b19d5551ee7f",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Collect solved active branch flows (p0) for all passive branch components.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" in comp.dynamic and not comp.dynamic.p0.empty:\n            flows[c] = comp.dynamic.p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    \"\"\"Return the maximum absolute active flow across all branches and snapshots.\"\"\"\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by name; fall back to the global max.\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return max(float(v) for v in flow_limits.values())\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    \"\"\"Check that every solved branch flow is within its limit for all snapshots.\"\"\"\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        limit = _limit_for_branch(c, flow_limits)\n        if float(np.nanmax(np.abs(df.to_numpy()))) > limit:\n            return False\n    return True\n\n\ndef _update_load_p_set(n, sns, reduction_factor, minimum_scale, original_p_set):\n    \"\"\"Apply a uniform, minimal demand reduction to all existing loads.\n\n    The scale factor is applied uniformly to every load (minimal uniform\n    shedding): each iteration multiplies the current scale by\n    ``reduction_factor`` and floors it at ``minimum_scale``.  Only active\n    power (p_set) is modified; reactive power (q_set) is left fixed.\n    Returns True if any value was changed.\n    \"\"\"\n    loads = n.c.loads\n    if loads.static.empty:\n        return False\n    changed = False\n    for load_name in loads.static.index:\n        cur = loads.dynamic.p_set.loc[sns, load_name]\n        orig = original_p_set.loc[sns, load_name]\n        # current scale relative to the original (prepared) demand\n        scale = (cur / orig).replace([np.inf, -np.inf], np.nan)\n        scale = scale.fillna(1.0)\n        # uniform minimal reduction: multiply by reduction_factor, floor at minimum_scale\n        new_scale = (scale * reduction_factor).clip(lower=minimum_scale)\n        # only reduce, never increase\n        new_scale = np.minimum(new_scale, scale)\n        if not np.allclose(new_scale.to_numpy(), scale.to_numpy()):\n            loads.dynamic.p_set.loc[sns, load_name] = orig * new_scale\n            changed = True\n    return changed\n\n\ndef _to_naive_datetime_index(labels):\n    \"\"\"Convert ISO-8601 string labels to a timezone-naive DatetimeIndex.\"\"\"\n    ts = [pd.Timestamp(s) for s in labels]\n    if any(t.tzinfo is not None for t in ts):\n        ts = [t.tz_convert(\"UTC\").tz_localize(None) for t in ts]\n    return pd.DatetimeIndex(ts)\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # --- Load the network (independent copy; do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(self, snapshots) ---\n    snap_labels = list(inputs[\"snapshots\"])\n    snap_idx = _to_naive_datetime_index(snap_labels)\n    set_snapshots(n, snap_idx)\n\n    # --- topology node: determine_network_topology(self) ---\n    determine_topology(n)\n\n    # --- solve node: lpf(n, snapshots) ---\n    lpf(n, snap_idx)\n\n    policy = inputs[\"load_update_policy\"]\n    flow_limits = inputs[\"flow_limits\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Record the original (prepared) load p_set so scaling is relative to it.\n    if not n.c.loads.static.empty:\n        original_p_set = n.c.loads.dynamic.p_set.loc[snap_idx].copy()\n    else:\n        original_p_set = pd.DataFrame(index=snap_idx)\n\n    satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        iteration += 1\n        # Copy the network; update only selected existing load p_set values.\n        n2 = n.copy()\n        changed = _update_load_p_set(\n            n2, snap_idx, reduction_factor, minimum_scale, original_p_set\n        )\n        if not changed:\n            # No further demand reduction possible; stop (bounded failure).\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n2, snap_idx)\n        n = n2\n        satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    # --- output ---\n    result = {\n        \"network\": n,\n        \"converged\": bool(satisfied),\n        \"iterations\": int(iteration),\n    }\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"max_abs_flow\"] = _max_abs_flow(_branch_flows(n, snap_idx))\n    else:\n        result[\"status\"] = \"flow_limits_satisfied\"\n    return result\n"
+    },
+    {
+      "sha256": "e56e67c53120a471bdc5b41ce14fdf9b88a2188199fee913bc56b19d5551ee7f",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Collect solved active branch flows (p0) for all passive branch components.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if \"p0\" in comp.dynamic and not comp.dynamic.p0.empty:\n            flows[c] = comp.dynamic.p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    \"\"\"Return the maximum absolute active flow across all branches and snapshots.\"\"\"\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    \"\"\"Look up the flow limit for a branch by name; fall back to the global max.\"\"\"\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return max(float(v) for v in flow_limits.values())\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    \"\"\"Check that every solved branch flow is within its limit for all snapshots.\"\"\"\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        limit = _limit_for_branch(c, flow_limits)\n        if float(np.nanmax(np.abs(df.to_numpy()))) > limit:\n            return False\n    return True\n\n\ndef _update_load_p_set(n, sns, reduction_factor, minimum_scale, original_p_set):\n    \"\"\"Apply a uniform, minimal demand reduction to all existing loads.\n\n    The scale factor is applied uniformly to every load (minimal uniform\n    shedding): each iteration multiplies the current scale by\n    ``reduction_factor`` and floors it at ``minimum_scale``.  Only active\n    power (p_set) is modified; reactive power (q_set) is left fixed.\n    Returns True if any value was changed.\n    \"\"\"\n    loads = n.c.loads\n    if loads.static.empty:\n        return False\n    changed = False\n    for load_name in loads.static.index:\n        cur = loads.dynamic.p_set.loc[sns, load_name]\n        orig = original_p_set.loc[sns, load_name]\n        # current scale relative to the original (prepared) demand\n        scale = (cur / orig).replace([np.inf, -np.inf], np.nan)\n        scale = scale.fillna(1.0)\n        # uniform minimal reduction: multiply by reduction_factor, floor at minimum_scale\n        new_scale = (scale * reduction_factor).clip(lower=minimum_scale)\n        # only reduce, never increase\n        new_scale = np.minimum(new_scale, scale)\n        if not np.allclose(new_scale.to_numpy(), scale.to_numpy()):\n            loads.dynamic.p_set.loc[sns, load_name] = orig * new_scale\n            changed = True\n    return changed\n\n\ndef _to_naive_datetime_index(labels):\n    \"\"\"Convert ISO-8601 string labels to a timezone-naive DatetimeIndex.\"\"\"\n    ts = [pd.Timestamp(s) for s in labels]\n    if any(t.tzinfo is not None for t in ts):\n        ts = [t.tz_convert(\"UTC\").tz_localize(None) for t in ts]\n    return pd.DatetimeIndex(ts)\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # --- Load the network (independent copy; do not mutate shared artifacts) ---\n    n = pypsa.Network(inputs[\"network\"][\"path\"])\n\n    # --- snapshots node: set_snapshots(self, snapshots) ---\n    snap_labels = list(inputs[\"snapshots\"])\n    snap_idx = _to_naive_datetime_index(snap_labels)\n    set_snapshots(n, snap_idx)\n\n    # --- topology node: determine_network_topology(self) ---\n    determine_topology(n)\n\n    # --- solve node: lpf(n, snapshots) ---\n    lpf(n, snap_idx)\n\n    policy = inputs[\"load_update_policy\"]\n    flow_limits = inputs[\"flow_limits\"]\n    reduction_factor = float(policy.get(\"reduction_factor\", 0.9))\n    minimum_scale = float(policy.get(\"minimum_scale\", 0.1))\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    # Record the original (prepared) load p_set so scaling is relative to it.\n    if not n.c.loads.static.empty:\n        original_p_set = n.c.loads.dynamic.p_set.loc[snap_idx].copy()\n    else:\n        original_p_set = pd.DataFrame(index=snap_idx)\n\n    satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    iteration = 0\n    for _ in range(max_iterations):\n        if satisfied:\n            break\n        iteration += 1\n        # Copy the network; update only selected existing load p_set values.\n        n2 = n.copy()\n        changed = _update_load_p_set(\n            n2, snap_idx, reduction_factor, minimum_scale, original_p_set\n        )\n        if not changed:\n            # No further demand reduction possible; stop (bounded failure).\n            break\n        # Rerun lpf before accepting any changed state.\n        lpf(n2, snap_idx)\n        n = n2\n        satisfied = _all_limits_satisfied(_branch_flows(n, snap_idx), flow_limits)\n\n    # --- output ---\n    result = {\n        \"network\": n,\n        \"converged\": bool(satisfied),\n        \"iterations\": int(iteration),\n    }\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"max_abs_flow\"] = _max_abs_flow(_branch_flows(n, snap_idx))\n    else:\n        result[\"status\"] = \"flow_limits_satisfied\"\n    return result\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "d06f04ddb462c08568ba5f41caab80c66739d303d033ec63f6bd82ba6d6bf686"
+  },
+  "resumed_from": "bbc7bfa604054deaa1f9ef594f8b275b",
+  "final_feedback": [
+    "regression: 1 of 2 private alternate-input cases passed",
+    "black-box: 3 of 3 independent output checks failed: reference_final_flows, flow_limits_satisfied, minimal_uniform_shedding (reference values are private)"
+  ],
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": false,
+      "flow_limits_satisfied": false,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 3,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 501.61,
+    "repairs": 6,
+    "executions": 4,
+    "usage": {
+      "requests": 32,
+      "input_tokens": 323640,
+      "output_tokens": 6931,
+      "tool_calls": 72
+    }
+  }
+}

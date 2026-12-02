@@ -1,0 +1,93 @@
+{
+  "units_and_base": {
+    "/inputs/attributes/type/0/fields/1": {
+      "unit": "kV"
+    },
+    "/inputs/attributes/type/1/fields/3": {
+      "unit": "ohm"
+    },
+    "/inputs/attributes/type/1/fields/4": {
+      "unit": "ohm"
+    },
+    "/inputs/attributes/type/1/fields/5": {
+      "unit": "MVA"
+    },
+    "/inputs/attributes/type/2/fields/2": {
+      "unit": "MW"
+    },
+    "/inputs/attributes/type/2/fields/3": {
+      "unit": "MW"
+    },
+    "/inputs/attributes/type/2/fields/4": {
+      "unit": "Mvar"
+    },
+    "/inputs/attributes/type/3/fields/2": {
+      "unit": "MW"
+    },
+    "/inputs/attributes/type/3/fields/3": {
+      "unit": "Mvar"
+    }
+  },
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/network": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/inputs/name": {
+      "meaning": "One new unique component name."
+    },
+    "/inputs/attributes": {
+      "meaning": "Discriminated single-component attribute record."
+    },
+    "/outputs/network_out": {
+      "meaning": "PyPSANetworkNetCDF"
+    },
+    "/outputs/added_names": {
+      "meaning": "Upstream returned index normalized to strings."
+    }
+  },
+  "dimensions": {
+    "/outputs/added_names": [
+      "one"
+    ]
+  },
+  "scientific_conditions": {
+    "ports": {
+      "/inputs/attributes/type/0/fields/1": {
+        "minimum_exclusive": 0
+      },
+      "/inputs/attributes/type/1/fields/3": {
+        "minimum": 0
+      },
+      "/inputs/attributes/type/1/fields/5": {
+        "minimum_exclusive": 0
+      },
+      "/inputs/attributes/type/2/fields/2": {
+        "minimum": 0
+      },
+      "/inputs/suffix": {
+        "fixed": ""
+      },
+      "/inputs/overwrite": {
+        "fixed": false
+      },
+      "/inputs/return_names": {
+        "fixed": true
+      }
+    },
+    "before": [
+      "attributes.component equals class_name; referenced buses exist; name not already present; no unsupported kwargs"
+    ],
+    "after": [
+      "exactly one named component added; all other existing components preserved"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Catalog-pinned PyPSA network artifact; component references and snapshot axes internally consistent.",
+      "Referenced buses already exist; component name is new; typed component profile matches class_name."
+    ],
+    "handling": "Load an independent network copy; expose the resulting network explicitly. Do not mutate shared input artifacts.",
+    "changes": "One component row and its configured attributes."
+  }
+}

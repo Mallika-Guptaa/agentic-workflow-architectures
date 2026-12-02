@@ -1,0 +1,72 @@
+{
+  "run_id": "601478bd416c449abbb6ddf01c8f3e8c",
+  "architecture": "B3",
+  "task": "L1-B__case30__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 45.84,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "dacbf281d3c0b009d99960c586e29f83b2cb644e35c4cb0656bca27a94ac5892",
+      "source": "import pypsa\nimport pandas as pd\nimport numpy as np\nimport copy\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the file path\n    network_path = inputs[\"network\"][\"path\"]\n    n = pypsa.Network(network_path)\n\n    # Get the functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    add_fn = get_function(\"pypsa.add\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: Set snapshots\n    # The input snapshots are a list of ISO 8601 strings\n    snapshots_input = inputs[\"snapshots\"]\n    \n    # Convert to pandas DatetimeIndex if they look like datetimes\n    # The function signature accepts Sequence, but the docstring and logic suggest\n    # DatetimeIndex is preferred for datetime-like inputs.\n    # The input is [\"2019-01-01T00:00:00Z\"]\n    # We should convert to a pandas DatetimeIndex to be safe, as set_snapshots\n    # handles DatetimeIndex specifically for weightings etc.\n    # However, the contract says \"snapshots: array<string>\".\n    # Let's try passing the list directly first, or convert to DatetimeIndex.\n    # Looking at the code: `if isinstance(snapshots, pd.DatetimeIndex) ...`\n    # If we pass a list of strings, it becomes a pd.Index of strings.\n    # The input manifest says \"snapshots\": [\"2019-01-01T00:00:00Z\"].\n    # Let's convert to pd.DatetimeIndex to ensure proper handling if the network\n    # expects datetime snapshots, or just pass the list.\n    # The `set_snapshots` function creates `pd.Index(snapshots, name=\"snapshot\")` if not DatetimeIndex/MultiIndex.\n    # So passing the list of strings is valid.\n    \n    # But wait, the input units note says \"Quantities listed in input_units use those units... all other power quantities are in MW / Mvar.\"\n    # The load_attributes p_set and q_set are in kW and kvar.\n    # We need to convert them to MW and Mvar before passing to `add`.\n    \n    # Step 1: Set snapshots\n    # Pass the network and the snapshots list\n    set_snapshots_fn(n, snapshots_input)\n\n    # Step 2: Add load\n    load_name = inputs[\"load_name\"]\n    load_attributes = inputs[\"load_attributes\"]\n    \n    # Extract attributes, excluding the 'component' key\n    # The 'component' key is \"Load\", which matches class_name.\n    # We need to unpack the rest as kwargs.\n    kwargs = {k: v for k, v in load_attributes.items() if k != \"component\"}\n    \n    # Unit conversion:\n    # p_set is in kW, needs to be in MW.\n    # q_set is in kvar, needs to be in Mvar.\n    if \"p_set\" in kwargs:\n        kwargs[\"p_set\"] = kwargs[\"p_set\"] / 1000.0\n    if \"q_set\" in kwargs:\n        kwargs[\"q_set\"] = kwargs[\"q_set\"] / 1000.0\n\n    # Call add\n    # class_name is \"Load\"\n    add_fn(n, \"Load\", load_name, **kwargs)\n\n    # Step 3: Linear power flow\n    # Call lpf\n    lpf_fn(n)\n\n    # The output is the network\n    return {\n        \"network\": n\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "0262b8fdc86161d9fb0de7396658353ace08175b9c0f07bb18fbe5fbb5463b90"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 49.96,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6717,
+      "output_tokens": 810,
+      "tool_calls": 0
+    }
+  }
+}

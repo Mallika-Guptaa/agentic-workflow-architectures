@@ -1,0 +1,154 @@
+{
+  "cohort": "construct-power-v5-r6c",
+  "run_kind": "live_llm",
+  "task_kind": "construction",
+  "domain": "power",
+  "settings": {
+    "agent_rounds": 8,
+    "repairs": 6,
+    "tool_call_limit": 100,
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "decoding": "greedy",
+    "memory": "cold: new empty store per P trial",
+    "repeats": 1
+  },
+  "model": {
+    "provider": "local-transformers",
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+    "device": "auto",
+    "dtype": "bfloat16",
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "do_sample": false,
+    "enable_thinking": false
+  },
+  "tasks": [
+    "L3-A:case30:clean",
+    "L3-A:case30:unit_kw"
+  ],
+  "runs": [
+    {
+      "report": "runs/40f77082a3eb45ccb58b4a642fae69da.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/694061d4f3ab4052959fa80937fdfb70.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/c298f5b757b64247ab42a7bb1a6dcc45.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/f7d494834bb44848b6595cf40d4f431a.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/ff26d4ffc56d4de5a18818a021b5e688.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/62375bd85d85425dbcdea8c0b1d576d1.json",
+      "task": "L3-A__case30__unit_kw",
+      "architecture": "B4",
+      "repeat": 1
+    },
+    {
+      "report": "runs/10e6938f9bcd465fa7bf9612664cbbe7.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "B4",
+      "repeat": 2
+    },
+    {
+      "report": "runs/766b9b659fc44cc9a940c8f779f26d26.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/72ee1944b6ac42f89c06fb38bee414f4.json",
+      "task": "L3-A__case30__clean",
+      "architecture": "P",
+      "repeat": 2
+    }
+  ],
+  "complete": true,
+  "expected_runs": 9,
+  "continuation": {
+    "sources": [
+      "/nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22195355"
+    ],
+    "old_repairs": 2,
+    "new_repairs": 6,
+    "resumed": [
+      {
+        "from_run": "703ad781c4744a81905fd13044ac4e82",
+        "task": "L3-A__case30__clean",
+        "architecture": "B4",
+        "repeat": 0
+      },
+      {
+        "from_run": "25c046a33af24979a72def75c49c9444",
+        "task": "L3-A__case30__clean",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "8330175f7dad49d584cec412ba480256",
+        "task": "L3-A__case30__clean",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "5e8ada8dbb234b9790496f001866115a",
+        "task": "L3-A__case30__clean",
+        "architecture": "B5",
+        "repeat": 1
+      },
+      {
+        "from_run": "3dee1c5edaf2462dbbc4150d829ef2ce",
+        "task": "L3-A__case30__clean",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "40abd66679d34af1a104ca7228bfabf0",
+        "task": "L3-A__case30__unit_kw",
+        "architecture": "B4",
+        "repeat": 1
+      },
+      {
+        "from_run": "41285d5589f14144adc3d873335340e0",
+        "task": "L3-A__case30__clean",
+        "architecture": "B4",
+        "repeat": 2
+      },
+      {
+        "from_run": "866d71e75000423eae8c509f416f72fe",
+        "task": "L3-A__case30__clean",
+        "architecture": "B5",
+        "repeat": 2
+      },
+      {
+        "from_run": "060a9834cf2641d49d344404b2a6dd41",
+        "task": "L3-A__case30__clean",
+        "architecture": "P",
+        "repeat": 2
+      }
+    ]
+  },
+  "elapsed_seconds": 4611.0
+}

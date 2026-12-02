@@ -1,0 +1,75 @@
+{
+  "run_id": "93a21bebb5474e6e9501623b331933d3",
+  "architecture": "B2",
+  "task": "L2-B__case30__unit_kw",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 50.08,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 76, in workflow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "95906ae779ef5659afbfcbad15bfe52cdb48b5621624fedbbedbd14753abef54",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\ndef workflow(inputs):\n    # Load the case file\n    case_path = inputs[\"case\"][\"path\"]\n    with open(case_path, 'r') as f:\n        ppc = json.load(f)\n    \n    # Convert numerical tables to float NumPy arrays\n    for key in ['bus', 'gen', 'branch', 'gencost', 'areas']:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    \n    # Load solver options\n    solver_options_path = inputs[\"solver_options\"][\"path\"]\n    with open(solver_options_path, 'r') as f:\n        ppopt = json.load(f)\n    \n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    newtonpf = get_function(\"pypower.newtonpf\")\n    \n    # Step 1: Convert external to internal indexing\n    ppc_int = ext2int(ppc)\n    \n    # Extract required fields\n    baseMVA = ppc_int[\"baseMVA\"]\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n    \n    # Step 2: Build bus admittance matrix\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n    \n    # Step 3: Build complex bus power injection vector\n    Sbus = makeSbus(baseMVA, bus, gen)\n    \n    # Step 4: Determine bus types\n    ref, pv, pq = bustypes(bus, gen)\n    \n    # Step 5: Build initial voltage vector V0\n    # V0 is built from VM (magnitude) and VA (angle in degrees)\n    # For generator buses, use the generator voltage setpoint\n    nb = bus.shape[0]\n    V0 = np.ones(nb, dtype=complex)\n    \n    # Initialize with bus VM and VA\n    # BUS columns: BUS_I=0, BUS_TYPE=1, PD=2, QD=3, GS=4, BS=5, BUS_AREA=6,\n    #              VM=7, VA=8, BASE_KV=9, ZONE=10, VMAX=11, VMIN=12\n    VM = bus[:, 7]  # VM column\n    VA = bus[:, 8]  # VA column (in degrees)\n    \n    # Convert VA from degrees to radians\n    VA_rad = np.deg2rad(VA)\n    \n    # Initial V0 from bus data\n    V0 = VM * np.exp(1j * VA_rad)\n    \n    # Apply in-service generator voltage setpoints\n    # GEN columns: GEN_BUS=0, PG=1, QG=2, QMAX=3, QMIN=4, VG=5, MB_BASE=6, GEN_STATUS=7\n    for i in range(gen.shape[0]):\n        if gen[i, 7] > 0:  # GEN_STATUS > 0 means in-service\n            gbus = int(gen[i, 0])  # GEN_BUS\n            vg = gen[i, 5]  # VG (voltage setpoint)\n            # Use the generator's voltage setpoint for the magnitude\n            # Keep the angle from the bus data\n            V0[gbus] = vg * np.exp(1j * VA_rad[gbus])\n    \n    # Step 6: Solve the power flow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n    \n    # Return the output\n    return {\n        \"voltage_convergence_iterations\": iterations\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "b45b149ffef22d9fd69ee5a0270a533818bc9f2262e125ddfc7c03d4453ac8b0"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": "KeyError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 53.58,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 7903,
+      "output_tokens": 893,
+      "tool_calls": 0
+    }
+  }
+}

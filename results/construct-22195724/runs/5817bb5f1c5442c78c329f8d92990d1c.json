@@ -1,0 +1,87 @@
+{
+  "run_id": "5817bb5f1c5442c78c329f8d92990d1c",
+  "architecture": "P",
+  "task": "L1-A__case30__unit_kw",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.GS is declared in kW_at_1pu but PYPOWER bus[:, GS] must be in MW_at_1pu; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.BS is declared in kvar_at_1pu but PYPOWER bus[:, BS] must be in Mvar_at_1pu; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 70.27,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 71.01,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "543d1d7d21c45086bbc5edb07c184e91be391110ccc7bdfa6a6ac8dfc91d9864",
+      "source": "\"\"\"Workflow L1-A: Prepare an AC network admittance matrix.\n\nLinear workflow:\n  input.case -> pypower.ext2int (index) -> pypower.makeYbus (admittance)\n  output: admittance_matrices (Ybus, Yf, Yt)\n\"\"\"\nimport json\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER bus column indices (from idx_bus.py)\nBUS_I = 0\nGS = 4\nBS = 5\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER v2 case JSON file and convert numeric tables to\n    float NumPy arrays as required by PYPOWER.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense_complex(matrix):\n    \"\"\"Convert a (possibly sparse) complex matrix to a dense 2-D list of\n    complex numbers for transport.\"\"\"\n    if hasattr(matrix, \"toarray\"):\n        dense = matrix.toarray()\n    else:\n        dense = np.asarray(matrix)\n    return [[complex(v) for v in row] for row in dense]\n\n\ndef workflow(inputs):\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n\n    # --- Load the external case file -------------------------------------\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- Unit conversions declared in the input manifest -----------------\n    # bus.GS is delivered in kW_at_1pu but PYPOWER expects MW_at_1pu\n    # bus.BS is delivered in kvar_at_1pu but PYPOWER expects Mvar_at_1pu\n    ppc[\"bus\"] = copy.deepcopy(ppc[\"bus\"])\n    ppc[\"bus\"][:, GS] = ppc[\"bus\"][:, GS] * 0.001\n    ppc[\"bus\"][:, BS] = ppc[\"bus\"][:, BS] * 0.001\n\n    # --- Node 1: index (ext2int) -----------------------------------------\n    ppc_int = ext2int(ppc)\n\n    # --- Node 2: admittance (makeYbus) -----------------------------------\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    branch = ppc_int[\"branch\"]\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # --- Output: admittance_matrices -------------------------------------\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": _to_dense_complex(Ybus),\n            \"Yf\": _to_dense_complex(Yf),\n            \"Yt\": _to_dense_complex(Yt),\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "abbcbbdb73b1ebe8dd7521942ada5e5ca66ed371cb7fc79ed9c4ce6f87cb883c"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": true,
+      "independent_bus_admittance": true,
+      "independent_branch_admittance": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 71.78,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 83056,
+      "output_tokens": 1054,
+      "tool_calls": 12
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "run_id": "1fc7b0d4fcab47ff97e7ce0c0c0e20e9",
+  "architecture": "B2",
+  "task": "L3-B__case30__unit_kw",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 46.56,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 26, in workflow\n    set_snapshots(n, snapshots_idx)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "035f94e4aa3220d8261da58fd79a4e0443919f7553411b0271f01c323e554166",
+      "source": "import copy\nimport json\nimport math\nimport numpy as np\nimport pandas as pd\nimport pypsa\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network\n    network_path = inputs[\"network\"][\"path\"]\n    n = pypsa.Network(network_path)\n\n    # Get functions\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    determine_network_topology = get_function(\"pypsa.determine_network_topology\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # Parse snapshots\n    snapshots_list = inputs[\"snapshots\"]\n    # Convert to DatetimeIndex\n    snapshots_idx = pd.DatetimeIndex(snapshots_list)\n\n    # Set snapshots on the network\n    set_snapshots(n, snapshots_idx)\n\n    # Determine network topology\n    determine_network_topology(n)\n\n    # Get flow limits\n    flow_limits = inputs[\"flow_limits\"]\n    # Convert flow limits from kW to MW (since PyPSA uses MW)\n    flow_limits_mw = {k: v / 1000.0 for k, v in flow_limits.items()}\n\n    # Get load update policy\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = policy[\"reduction_factor\"]\n    minimum_scale = policy[\"minimum_scale\"]\n    max_iterations = policy[\"max_iterations\"]\n\n    # Get the snapshot to run LPF on\n    snapshot = snapshots_idx[0]\n\n    # Track the scale factor applied to loads\n    current_scale = 1.0\n\n    # Store the original p_set values for loads\n    # We need to track which loads exist and their original values\n    original_p_set = {}\n    for load_name in n.loads.index:\n        # Get the p_set for the specific snapshot\n        if load_name in n.loads_t.p_set.columns:\n            original_p_set[load_name] = n.loads_t.p_set.at[snapshot, load_name]\n        else:\n            original_p_set[load_name] = 0.0\n\n    # Cyclic workflow: iterate until flow limits are satisfied or max iterations reached\n    success = False\n    for iteration in range(max_iterations):\n        # Run LPF\n        lpf(n, snapshots=[snapshot])\n\n        # Check if flow limits are satisfied\n        # Check branch active power flows\n        flow_violated = False\n        for branch_name in n.branches.index:\n            # Get the active power flow for this branch at the snapshot\n            # Branches have p_t attribute\n            if branch_name in n.branches_t.p.columns:\n                p_flow = n.branches_t.p.at[snapshot, branch_name]\n                # Check against flow limit\n                if branch_name in flow_limits_mw:\n                    limit = flow_limits_mw[branch_name]\n                    if abs(p_flow) > limit:\n                        flow_violated = True\n                        break\n\n        if not flow_violated:\n            success = True\n            break\n\n        # If flow limits are violated, update loads\n        # Check if we can still reduce loads\n        if current_scale <= minimum_scale:\n            # Cannot reduce further, report bounded failure\n            break\n\n        # Reduce loads by the reduction factor\n        new_scale = current_scale * reduction_factor\n        if new_scale < minimum_scale:\n            new_scale = minimum_scale\n\n        # Update load p_set values\n        for load_name in n.loads.index:\n            if load_name in n.loads_t.p_set.columns:\n                original_val = original_p_set[load_name]\n                n.loads_t.p_set.at[snapshot, load_name] = original_val * new_scale\n\n        current_scale = new_scale\n\n    # Return the network\n    return {\n        \"network\": n\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "61f3404dd2031a6d9976f22e8a61eebb110dfc42135be75a17ace3f5c4ef6ce1"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_final_flows": false,
+      "flow_limits_satisfied": false,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 50.46,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 4966,
+      "output_tokens": 814,
+      "tool_calls": 0
+    }
+  }
+}

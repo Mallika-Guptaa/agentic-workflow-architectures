@@ -1,0 +1,60 @@
+{
+  "network": {
+    "class": "File",
+    "path": "dataset input/case30.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "snapshots": [
+    "2019-01-01T00:00:00Z"
+  ],
+  "flow_limits": {
+    "L0": 123.5,
+    "L1": 123.5,
+    "L2": 61.75,
+    "L3": 123.5,
+    "L4": 123.5,
+    "L5": 61.75,
+    "L6": 85.5,
+    "L7": 66.5,
+    "L8": 123.5,
+    "L9": 30.4,
+    "L10": 61.75,
+    "L11": 30.4,
+    "L12": 61.75,
+    "L13": 61.75,
+    "L14": 61.75,
+    "L15": 61.75,
+    "L16": 30.4,
+    "L17": 30.4,
+    "L18": 30.4,
+    "L19": 15.2,
+    "L20": 15.2,
+    "L21": 15.2,
+    "L22": 15.2,
+    "L23": 30.4,
+    "L24": 30.4,
+    "L25": 30.4,
+    "L26": 30.4,
+    "L27": 30.4,
+    "L28": 30.4,
+    "L29": 15.2,
+    "L30": 15.2,
+    "L31": 15.2,
+    "L32": 15.2,
+    "L33": 15.2,
+    "L34": 15.2,
+    "L35": 61.75,
+    "L36": 15.2,
+    "L37": 15.2,
+    "L38": 15.2,
+    "L39": 30.4,
+    "L40": 30.4
+  },
+  "load_update_policy": {
+    "reduction_factor": 0.9,
+    "minimum_scale": 0.1,
+    "max_iterations": 20,
+    "loads": "all existing loads",
+    "reactive_power_policy": "Keep prepared QD/q_set fixed during DC/LPF feedback; update active PD/p_set only."
+  }
+}

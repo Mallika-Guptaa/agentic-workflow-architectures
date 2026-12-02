@@ -1,0 +1,9 @@
+{
+  "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M&community=AG&longitude=-73.97&latitude=40.78&start=20190101&end=20190107&format=JSON",
+  "retrieved_utc": "2026-11-18T08:50:53.994057+00:00",
+  "consumed_bytes": 573,
+  "consumed_stream_sha256": "865a253d0a0e5802fb1ef64a21433bef329a3ba0cf2f28ee3b8546e8cfa88ad8",
+  "complete_source_consumed": true,
+  "saved_subset_sha256": "865a253d0a0e5802fb1ef64a21433bef329a3ba0cf2f28ee3b8546e8cfa88ad8",
+  "selection": "T2M, 2019-01-01 through 2019-01-07, point 40.78/-73.97"
+}

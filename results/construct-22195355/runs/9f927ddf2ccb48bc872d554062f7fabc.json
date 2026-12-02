@@ -1,0 +1,72 @@
+{
+  "run_id": "9f927ddf2ccb48bc872d554062f7fabc",
+  "architecture": "B2",
+  "task": "L3-A__case30__unit_kw",
+  "workflow": "L3-A",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 64.31,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "be4fb3c7dffe9d4f0cedbeffd413525a79dd2f3416b3571c7f5728ee43b6f62e",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nVA = 5\nGEN_BUS = 1\nGEN_STATUS = 2\nPG = 3\nQG = 4\nBR_STATUS = 0\nBR_X = 2\nTAP = 3\nSHIFT = 4\nF_BUS = 1\nT_BUS = 2\n\n\ndef _load_ppc(path):\n    with open(path, \"r\") as f:\n        data = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in data and data[key] is not None:\n            data[key] = np.array(data[key], dtype=float)\n    return data\n\n\ndef workflow(inputs):\n    # Load case\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # Convert bus PD/QD from kW/kvar to MW/Mvar\n    ppc[\"bus\"][:, PD] = ppc[\"bus\"][:, PD] / 1000.0\n    ppc[\"bus\"][:, QD] = ppc[\"bus\"][:, QD] / 1000.0\n\n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeBdc = get_function(\"pypower.makeBdc\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    # ext2int\n    ppc_int = ext2int(ppc)\n    baseMVA = ppc_int[\"baseMVA\"]\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # makeBdc\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # bustypes\n    ref, pv, pq = bustypes(bus, gen)\n\n    # Va0: convert bus[:, VA] from degrees to radians\n    Va0 = bus[:, VA] * np.pi / 180.0\n\n    # flow_limits: dict with string keys \"0\"..\"40\"\n    flow_limits_dict = inputs[\"flow_limits\"]\n    # Convert to array indexed by branch index\n    n_branches = branch.shape[0]\n    flow_limits = np.zeros(n_branches)\n    for k, v in flow_limits_dict.items():\n        idx = int(k)\n        if idx < n_branches:\n            flow_limits[idx] = v\n\n    # load_update_policy\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = policy[\"reduction_factor\"]\n    minimum_scale = policy[\"minimum_scale\"]\n    max_iterations = policy[\"max_iterations\"]\n\n    # Save original PD for scaling\n    PD_original = bus[:, PD].copy()\n\n    # Cyclic loop: reduce demand until flow limits met or bounds exhausted\n    scale = 1.0\n    iteration = 0\n    Va = None\n    satisfied = False\n\n    while iteration < max_iterations:\n        # Update bus PD with current scale\n        bus[:, PD] = PD_original * scale\n\n        # makeSbus\n        Sbus = makeSbus(baseMVA, bus, gen)\n\n        # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n        # GS is column 6 in PYPOWER bus matrix\n        GS = 6\n        Pbus = np.real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n\n        # dcpf\n        Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n        # Compute branch MW flows: (Bf @ Va + Pfinj) * baseMVA\n        branch_flows = (Bf @ Va + Pfinj) * baseMVA\n\n        # Check if all flow limits are satisfied\n        if np.all(np.abs(branch_flows) <= flow_limits):\n            satisfied = True\n            break\n\n        # Reduce demand\n        scale *= reduction_factor\n        if scale < minimum_scale:\n            scale = minimum_scale\n            # One more attempt at minimum scale\n            bus[:, PD] = PD_original * scale\n            Sbus = makeSbus(baseMVA, bus, gen)\n            Pbus = np.real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n            Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n            branch_flows = (Bf @ Va + Pfinj) * baseMVA\n            if np.all(np.abs(branch_flows) <= flow_limits):\n                satisfied = True\n            break\n\n        iteration += 1\n\n    # Output\n    if satisfied:\n        output = {\n            \"angles\": Va.tolist()\n        }\n    else:\n        output = {\n            \"angles\": Va.tolist() if Va is not None else []\n        }\n\n    return output\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "187c3c41102caa900606c55ce31ae84f18d4ea31de2a6ad9cdb9e2c752395071"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_angles": false,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 67.74,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 7386,
+      "output_tokens": 1160,
+      "tool_calls": 0
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 204, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "get_function"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "pypsa.set_snapshots"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 197, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "functions.py"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 383, "tools": ["inspect", "inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.set_snapshots.cwl"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/scientific/pypsa.set_snapshots.scientific-contract.json"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/cwl/pypsa.lpf.cwl"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 251, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/cwl/pypsa.add.cwl"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "inspect", "argument": "schemas/scientific/pypsa.add.scientific-contract.json"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 202, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "search", "argument": "def as_index"}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "search", "argument": "def as_components"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 194, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "as_index"}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "search", "argument": "as_components"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 116, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "inspect", "argument": "upstream/PyPSA/pypsa/common.py"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 2037, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<1952 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "f90935149bdcdb2552cd46f7830f50cbb55e91585b44308ef2066ad63df4291d", "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\"\"\"\nimport copy\n\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _to_mw(value, unit):\n    \"\"\"Convert a power quantity to MW / Mvar (the PyPSA base units).\"\"\"\n    if unit is None:\n        return value\n    unit = str(unit).strip().lower()\n    if unit in (\"mw\", \"mvar\", \"mva\"):\n        return value\n    if unit in (\"kw\", \"kvar\", \"kva\"):\n        return value / 1000.0\n    if unit in (\"gw\", \"gvar\", \"gva\"):\n        return value * 1000.0\n    return value\n\n\ndef workflow(inputs):\n    # --- Load an independent network copy (do not mutate shared input artifacts)\n    network = pypsa.Network(inputs[\"network\"][\"path\"])\n    network = copy.deepcopy(network)\n\n    # --- Node \"snapshots\": pypsa.Network.set_snapshots\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    raw_snapshots = list(inputs[\"snapshots\"])\n    # ISO-8601 datetime strings -> timezone-naive pd.DatetimeIndex\n    parsed = pd.to_datetime(raw_snapshots)\n    if getattr(parsed, \"tz\", None) is not None:\n        parsed = parsed.tz_localize(None)\n    snapshot_index = pd.DatetimeIndex(parsed)\n    set_snapshots(network, snapshot_index)\n\n    # --- Node \"load\": pypsa.Network.add (class_name=Load)\n    add = get_function(\"pypsa.add\")\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    load_attributes.pop(\"component\", None)  # drop the component tag\n\n    # Convert power quantities to the PyPSA base units (MW / Mvar)\n    input_units = inputs.get(\"input_units\", {}) or {}\n    for key in list(load_attributes.keys()):\n        unit = input_units.get(\"load_attributes.\" + key)\n        if unit is not None:\n            load_attributes[key] = _to_mw(load_attributes[key], unit)\n\n    add(network, \"Load\", load_name, **load_attributes)\n\n    # --- Node \"linear_flow\": pypsa.Network.lpf\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"}

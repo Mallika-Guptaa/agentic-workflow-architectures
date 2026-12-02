@@ -1,0 +1,72 @@
+{
+  "run_id": "4178ebc0c38b49899ded989577b65121",
+  "architecture": "B4",
+  "task": "L3-B__case30__clean",
+  "workflow": "L3-B",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 121.33,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "2338a18b5ec046945549d654cf9f0f01473da17d377dd3f8589c58fb79538ca3",
+      "source": "\"\"\"L3-B: Adjust PyPSA demand using repeated linear power-flow feedback.\"\"\"\nimport copy\nimport json\n\nimport numpy as np\nimport pandas as pd\nimport pypsa\n\nfrom functions import get_function\n\n\ndef _parse_snapshots(raw):\n    \"\"\"Convert the input snapshot list to a timezone-naive pd.DatetimeIndex.\"\"\"\n    if isinstance(raw, pd.DatetimeIndex):\n        idx = raw\n    else:\n        idx = pd.DatetimeIndex(list(raw))\n    if idx.tz is not None:\n        idx = idx.tz_localize(None)\n    return idx\n\n\ndef _branch_flows(n, sns):\n    \"\"\"Return {branch_name: flow_series} for passive branches with a p0 column.\"\"\"\n    flows = {}\n    for c in n.passive_branch_components:\n        comp = n.c[c]\n        if comp.empty:\n            continue\n        if \"p0\" not in comp.dynamic:\n            continue\n        p0 = comp.dynamic.p0\n        if p0.empty:\n            continue\n        flows[c] = p0.loc[sns]\n    return flows\n\n\ndef _max_abs_flow(flows):\n    worst = 0.0\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        m = float(np.nanmax(np.abs(df.to_numpy())))\n        if m > worst:\n            worst = m\n    return worst\n\n\ndef _limit_for_branch(name, flow_limits):\n    if name in flow_limits:\n        return float(flow_limits[name])\n    return None\n\n\ndef _all_limits_satisfied(flows, flow_limits):\n    for c, df in flows.items():\n        if df is None or df.empty:\n            continue\n        for branch in df.columns:\n            lim = _limit_for_branch(branch, flow_limits)\n            if lim is None:\n                continue\n            vals = df[branch].to_numpy()\n            if np.nanmax(np.abs(vals)) > lim:\n                return False\n    return True\n\n\ndef _update_loads(n, sns, policy):\n    \"\"\"Scale down existing load p_set values in place on the given network copy.\"\"\"\n    factor = float(policy.get(\"reduction_factor\", 0.9))\n    min_scale = float(policy.get(\"minimum_scale\", 0.1))\n    loads_spec = policy.get(\"loads\", \"all existing loads\")\n\n    comp = n.c.loads\n    if comp.empty:\n        return 0.0\n\n    # Determine which loads to update\n    if loads_spec == \"all existing loads\":\n        selected = comp.static.index\n    elif isinstance(loads_spec, (list, tuple, set)):\n        selected = [l for l in loads_spec if l in comp.static.index]\n    else:\n        selected = comp.static.index\n\n    if len(selected) == 0:\n        return 0.0\n\n    # Track cumulative scale per load to respect minimum_scale\n    if not hasattr(n, \"_load_scale_state\"):\n        n._load_scale_state = {}\n\n    # Get current p_set (static or dynamic)\n    # p_set may be a static column or a dynamic column\n    if \"p_set\" in comp.static.columns:\n        # Static p_set\n        for load in selected:\n            current_scale = n._load_scale_state.get(load, 1.0)\n            new_scale = current_scale * factor\n            if new_scale < min_scale:\n                new_scale = min_scale\n            n._load_scale_state[load] = new_scale\n            # We need the original value; store it on first update\n            if not hasattr(n, \"_load_original_p_set\"):\n                n._load_original_p_set = {}\n            if load not in n._load_original_p_set:\n                n._load_original_p_set[load] = float(comp.static.at[load, \"p_set\"])\n            comp.static.at[load, \"p_set\"] = n._load_original_p_set[load] * new_scale\n    elif \"p_set\" in comp.dynamic:\n        # Dynamic p_set\n        p_set_df = comp.dynamic.p_set\n        for load in selected:\n            if load not in p_set_df.columns:\n                continue\n            current_scale = n._load_scale_state.get(load, 1.0)\n            new_scale = current_scale * factor\n            if new_scale < min_scale:\n                new_scale = min_scale\n            n._load_scale_state[load] = new_scale\n            if not hasattr(n, \"_load_original_p_set\"):\n                n._load_original_p_set = {}\n            if load not in n._load_original_p_set:\n                n._load_original_p_set[load] = p_set_df[load].copy()\n            p_set_df[load] = n._load_original_p_set[load] * new_scale\n    else:\n        return 0.0\n\n    return len(selected)\n\n\ndef workflow(inputs):\n    # Load the network\n    network_path = inputs[\"network\"][\"path\"]\n    n = pypsa.Network(network_path)\n\n    # Parse snapshots\n    raw_snapshots = inputs[\"snapshots\"]\n    snap_idx = _parse_snapshots(raw_snapshots)\n\n    # Get the selected functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    determine_topology_fn = get_function(\"pypsa.determine_network_topology\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: set snapshots\n    set_snapshots_fn(n, snap_idx)\n\n    # Step 2: determine network topology\n    n = determine_topology_fn(n)\n\n    # Step 3: run LPF (first iteration)\n    lpf_fn(n, snap_idx)\n\n    # Step 4: cyclic feedback loop\n    flow_limits = inputs[\"flow_limits\"]\n    policy = inputs[\"load_update_policy\"]\n    max_iterations = int(policy.get(\"max_iterations\", 20))\n\n    satisfied = False\n    for iteration in range(max_iterations):\n        # Inspect solved active flows\n        flows = _branch_flows(n, snap_idx)\n        if _all_limits_satisfied(flows, flow_limits):\n            satisfied = True\n            break\n\n        # Flow limit exceeded: update loads and rerun\n        # Copy network to avoid mutating shared state\n        n_copy = copy.deepcopy(n)\n        _update_loads(n_copy, snap_idx, policy)\n\n        # Rerun lpf before accepting any changed state\n        lpf_fn(n_copy, snap_idx)\n\n        # Check if the new state satisfies limits\n        new_flows = _branch_flows(n_copy, snap_idx)\n        if _all_limits_satisfied(new_flows, flow_limits):\n            n = n_copy\n            satisfied = True\n            break\n        else:\n            # Accept the changed state and continue iterating\n            n = n_copy\n\n    # Build output\n    result = {\n        \"network\": n,\n        \"satisfied\": satisfied,\n        \"iterations\": iteration + 1 if 'iteration' in dir() else 0,\n    }\n\n    if not satisfied:\n        result[\"status\"] = \"bounded_failure\"\n        result[\"message\"] = (\n            f\"Flow limits not satisfied after {max_iterations} iterations.\"\n        )\n    else:\n        result[\"status\"] = \"success\"\n\n    return result\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "d06f04ddb462c08568ba5f41caab80c66739d303d033ec63f6bd82ba6d6bf686"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_final_flows": true,
+      "flow_limits_satisfied": true,
+      "minimal_uniform_shedding": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 125.52,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 78681,
+      "output_tokens": 2001,
+      "tool_calls": 14
+    }
+  }
+}

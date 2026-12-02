@@ -1,0 +1,106 @@
+{
+  "format_version": 2,
+  "sources": {
+    "PYPOWER": {
+      "url": "https://github.com/rwl/PYPOWER",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "tag": null,
+      "upstream_changes": 0
+    },
+    "PyPSA": {
+      "url": "https://github.com/PyPSA/PyPSA",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "tag": "v1.4.0",
+      "upstream_changes": 0
+    }
+  },
+  "functions": [
+    {
+      "id": "pypower.runpf",
+      "repository": "PYPOWER",
+      "module": "pypower.runpf",
+      "attribute": "runpf",
+      "signature": "(casedata=None, ppopt=None, fname='', solvedcase='')",
+      "source_path": "pypower/runpf.py",
+      "commit": "c7f1cf50bedd34012b92fae4f092ec55617546a8",
+      "definition_line": 40,
+      "end_line": 322,
+      "source_sha256": "3367a51438e79eb601d4bf79891cea1fa7bd184532a3280f4bc918ec20ec7229",
+      "function_sha256": "fdcc5f371cb4dd75f46a6fac902b68ff522075b2a12b966e32b19b3db80735bc",
+      "upstream_url": "https://github.com/rwl/PYPOWER/blob/c7f1cf50bedd34012b92fae4f092ec55617546a8/pypower/runpf.py#L40",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "case_only_no_file_output",
+        "scope": "Restricts upstream file/module features; no arbitrary filesystem writes admitted. Result dictionaries may include solver metadata.",
+        "argument_mapping": {},
+        "python_return": "Returns result case and success; can print/write when enabled.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypower.runpf.cwl",
+      "scientific_contract": "schemas/scientific/pypower.runpf.scientific-contract.json"
+    },
+    {
+      "id": "pypsa.import_from_pypower_ppc",
+      "repository": "PyPSA",
+      "module": "pypsa",
+      "attribute": "Network.import_from_pypower_ppc",
+      "signature": "(self, ppc: 'dict', overwrite_zero_s_nom: 'float | None' = None) -> 'None'",
+      "source_path": "pypsa/network/io.py",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "definition_line": 2371,
+      "end_line": 2622,
+      "source_sha256": "6bebd51fb39cdceaa1561a84d277b0e6af8abbb940317a727c05d876b5fdcd5c",
+      "function_sha256": "bd73e5bc66c40117fcaaf3101c666b94968b45095f66c3a756fba96b79565604",
+      "upstream_url": "https://github.com/PyPSA/PyPSA/blob/6c45594596cbc5612511ee9202a9e269e5001d88/pypsa/network/io.py#L2371",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "supported_ppc_v2",
+        "scope": "Original importer has unsupported areas/gencost/component status; requires explicit supported-case admission. Transformer model conventions require review.",
+        "argument_mapping": {
+          "network": "self",
+          "ppc": "load safe JSON to dict/NumPy arrays"
+        },
+        "python_return": "Writes network components; converts base power to 1 MVA.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypsa.import_from_pypower_ppc.cwl",
+      "scientific_contract": "schemas/scientific/pypsa.import_from_pypower_ppc.scientific-contract.json"
+    },
+    {
+      "id": "pypsa.lpf",
+      "repository": "PyPSA",
+      "module": "pypsa",
+      "attribute": "Network.lpf",
+      "signature": "(n: 'Network', snapshots: 'Sequence | None' = None, skip_pre: 'bool' = False) -> 'None'",
+      "source_path": "pypsa/network/power_flow.py",
+      "commit": "6c45594596cbc5612511ee9202a9e269e5001d88",
+      "definition_line": 867,
+      "end_line": 885,
+      "source_sha256": "32a5454ae64092d841c56db718ecf9039728f6d53d61174b8ad4076aee700a89",
+      "function_sha256": "b884723e6c34a48cb2b101a1c869d767d9fc076ba6cd7dd20bf48e3b6c09f526",
+      "upstream_url": "https://github.com/PyPSA/PyPSA/blob/6c45594596cbc5612511ee9202a9e269e5001d88/pypsa/network/power_flow.py#L867",
+      "original_modified": false,
+      "validation_status": "callable_identity_verified; limited_readiness_exercised; phase3_validation_pending",
+      "admission": "schema_defined_scientific_admission_pending",
+      "schema_status": "standard_CWL_v1.2_Operation_plus_separate_scientific_contract; executable_binding_pending",
+      "interface_profile": {
+        "profile": "linear_pf",
+        "scope": "skip_pre=False fixed; scalar flat snapshot labels only; output is changed network, upstream returns None.",
+        "argument_mapping": {
+          "network": "n",
+          "snapshots": "aligned index labels"
+        },
+        "python_return": "Writes bus angles, branch flows and dispatch result tables.",
+        "execution_binding": "abstract Operation; no executable adapter supplied"
+      },
+      "cwl_document": "schemas/cwl/pypsa.lpf.cwl",
+      "scientific_contract": "schemas/scientific/pypsa.lpf.scientific-contract.json"
+    }
+  ]
+}

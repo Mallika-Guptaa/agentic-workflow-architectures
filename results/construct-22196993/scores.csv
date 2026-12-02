@@ -1,0 +1,14 @@
+run_id,task,workflow,structure,network,variant,architecture,repeat,executed,validated,errors,checks,repairs,agent_failure,elapsed_seconds,requests,input_tokens,output_tokens,tool_calls,cohort,run_kind
+9adca800ee31410a859bacd46ffe7b8a,L3-B__case30__clean,L3-B,cyclic,case30,clean,B3,0,0,0,3,3,6,,401.06,4,24672,4868,0,construct-power-v5-r6c,live_llm
+ab2a46e89ec64d4db3b2e65d6ebb8f28,L3-B__case30__clean,L3-B,cyclic,case30,clean,B4,0,1,0,3,3,4,agent round budget exhausted,197.22,16,160359,1701,71,construct-power-v5-r6c,live_llm
+d2151059eeed46f9bad7a1abbf1297d4,L3-B__case30__clean,L3-B,cyclic,case30,clean,B5,0,1,0,3,3,6,,486.23,32,320130,5327,89,construct-power-v5-r6c,live_llm
+f6b955ec5ede4665a0b4b639f28dbc15,L3-B__case30__clean,L3-B,cyclic,case30,clean,P,0,1,0,3,3,6,,463.04,32,306929,5932,89,construct-power-v5-r6c,live_llm
+32994a78f277459780d3ca7895984c10,L3-B__case30__unit_kw,L3-B,cyclic,case30,unit_kw,P,0,1,0,3,3,6,,461.66,32,317204,6056,95,construct-power-v5-r6c,live_llm
+33a66da395064c75880592e69114a520,L3-B__case30__clean,L3-B,cyclic,case30,clean,B3,1,0,0,3,3,6,,260.44,4,24191,4340,0,construct-power-v5-r6c,live_llm
+c6a87582c93f44c2bfa0ba35e8d9d69d,L3-B__case30__clean,L3-B,cyclic,case30,clean,B5,1,1,0,3,3,6,,501.61,32,323640,6931,72,construct-power-v5-r6c,live_llm
+f07cb2832ac74d2395a3d81237baf411,L3-B__case30__clean,L3-B,cyclic,case30,clean,P,1,1,0,3,3,6,agent tool budget exhausted,342.51,31,318820,4329,101,construct-power-v5-r6c,live_llm
+7b8e076bc4574576bd63a9f0d37fe732,L3-B__case30__unit_kw,L3-B,cyclic,case30,unit_kw,B5,1,1,0,3,3,3,agent round budget exhausted,59.07,8,74185,390,44,construct-power-v5-r6c,live_llm
+73594ae8976f4a1abeecc0fd1e29bd64,L3-B__case30__clean,L3-B,cyclic,case30,clean,B3,2,0,0,3,3,6,,289.36,4,24728,4928,0,construct-power-v5-r6c,live_llm
+e0be41e468524824bc0e6885577c72b2,L3-B__case30__clean,L3-B,cyclic,case30,clean,B5,2,1,1,0,3,3,,121.13,8,69370,1337,42,construct-power-v5-r6c,live_llm
+44ca321694b74a568914372a87c8a973,L3-B__case30__clean,L3-B,cyclic,case30,clean,P,2,1,0,3,3,6,,516.87,32,324913,6150,94,construct-power-v5-r6c,live_llm
+76af1d0296df45f6ac3b1093721791a2,L3-B__case30__unit_kw,L3-B,cyclic,case30,unit_kw,P,2,1,0,3,3,6,,387.91,32,316860,4684,84,construct-power-v5-r6c,live_llm

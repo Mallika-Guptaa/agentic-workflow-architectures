@@ -1,0 +1,84 @@
+{
+  "run_id": "5abf8428b7714f8c885beb5ceb6b21be",
+  "architecture": "P",
+  "task": "L1-B__case30__clean",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 77.39,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 81.55,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "0de0faa168adbe32a82d512c79690010250facc8dc5655b8d8ca33b1be45a9ff",
+      "source": "\"\"\"Workflow L1-B: Add a load and calculate linear power flow.\n\nGlue code composing the selected, individually tested repository functions:\n  1. pypsa.Network.set_snapshots  (id \"pypsa.set_snapshots\")\n  2. pypsa.Network.add            (id \"pypsa.add\")\n  3. pypsa.Network.lpf            (id \"pypsa.lpf\")\n\nStructure: linear (snapshots -> load -> linear_flow).\n\"\"\"\n\nimport pandas as pd\n\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_network(inputs):\n    \"\"\"Load the PyPSA NetCDF network file declared in the input manifest.\"\"\"\n    network_entry = inputs[\"network\"]\n    path = network_entry[\"path\"]\n    return pypsa.Network(path)\n\n\ndef _snapshots_index(snapshots):\n    \"\"\"Convert the snapshot label list to a pd.DatetimeIndex when the labels\n    are ISO-8601 datetime strings (snapshot_kind=datetime), otherwise a plain\n    pd.Index of labels.\"\"\"\n    if isinstance(snapshots, pd.Index):\n        return snapshots\n    try:\n        parsed = pd.to_datetime(list(snapshots), utc=True)\n    except (ValueError, TypeError):\n        return pd.Index(list(snapshots), name=\"snapshot\")\n    # Timezone-aware timestamps are not supported by set_snapshots; drop tz.\n    if parsed.tz is not None:\n        parsed = parsed.tz_localize(None)\n    return parsed\n\n\ndef workflow(inputs):\n    set_snapshots = get_function(\"pypsa.set_snapshots\")\n    add = get_function(\"pypsa.add\")\n    lpf = get_function(\"pypsa.lpf\")\n\n    # Load an independent network copy; do not mutate shared input artifacts.\n    network = _load_network(inputs)\n\n    # --- Node 1: snapshots (pypsa.Network.set_snapshots) ---\n    snapshot_labels = inputs[\"snapshots\"]\n    snapshot_index = _snapshots_index(snapshot_labels)\n    set_snapshots(network, snapshot_index)\n\n    # --- Node 2: load (pypsa.Network.add) ---\n    load_name = inputs[\"load_name\"]\n    load_attributes = dict(inputs[\"load_attributes\"])\n    # The component tag selects the class; unpack the remaining typed\n    # attributes as keyword arguments.\n    class_name = load_attributes.pop(\"component\", \"Load\")\n    add(network, class_name, load_name, **load_attributes)\n\n    # --- Node 3: linear_flow (pypsa.Network.lpf) ---\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "dec75dbd8c62beb9f3e4cc2e644b3a6a44498b2dd0a6cc6b388b4b6661decbc3"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "nodal_power_balance": true,
+      "restored_load_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 85.69,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 7,
+      "input_tokens": 73751,
+      "output_tokens": 1084,
+      "tool_calls": 9
+    }
+  }
+}

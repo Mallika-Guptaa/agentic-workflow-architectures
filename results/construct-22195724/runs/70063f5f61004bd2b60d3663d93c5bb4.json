@@ -1,0 +1,72 @@
+{
+  "run_id": "70063f5f61004bd2b60d3663d93c5bb4",
+  "architecture": "B2",
+  "task": "L1-A__case30__unit_kw",
+  "workflow": "L1-A",
+  "structure": "linear",
+  "network": "case30",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 23.27,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "66311b50f56af426b278861633aa2efe37aa855110f51b09a5168084a48d2a20",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the case file\n    case_path = inputs[\"case\"][\"path\"]\n    with open(case_path, \"r\") as f:\n        ppc = json.load(f)\n    \n    # Convert numerical tables to float NumPy arrays\n    for key in [\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"]:\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    \n    # Get the functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    \n    # Step 1: Convert external to internal indexing\n    ppc_int = ext2int(ppc)\n    \n    # Step 2: Build the admittance matrices\n    baseMVA = ppc_int[\"baseMVA\"]\n    bus = ppc_int[\"bus\"]\n    branch = ppc_int[\"branch\"]\n    \n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n    \n    # Return the output\n    return {\n        \"admittance_matrices\": {\n            \"Ybus\": Ybus,\n            \"Yf\": Yf,\n            \"Yt\": Yt\n        }\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "abbcbbdb73b1ebe8dd7521942ada5e5ca66ed371cb7fc79ed9c4ce6f87cb883c"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_admittance": false,
+      "independent_bus_admittance": false,
+      "independent_branch_admittance": true
+    },
+    "errors": 2,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 26.74,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 4734,
+      "output_tokens": 321,
+      "tool_calls": 0
+    }
+  }
+}

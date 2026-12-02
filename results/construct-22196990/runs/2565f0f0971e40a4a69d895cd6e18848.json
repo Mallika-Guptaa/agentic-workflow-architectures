@@ -1,0 +1,112 @@
+{
+  "run_id": "2565f0f0971e40a4a69d895cd6e18848",
+  "architecture": "B4",
+  "task": "L2-A__case118__clean",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "c79048dea29e42e5a994bf491e84eda4",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "regression",
+      "t": 138.26,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "execution",
+      "t": 139.18,
+      "ok": false,
+      "feedback": [
+        "runtime error IndexError: index 68 is out of bounds for axis 0 with size 1",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 84, in workflow\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n                                                                                   ~~~^^^^^\n  File \".../numpy/matrixlib/defmatrix.py\", line 201, in __getitem__\n    out = N.ndarray.__getitem__(self, index)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nIndexError: index 68 is out of bounds for axis 0 with size 1\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 139.18,
+      "attempt": 4
+    },
+    {
+      "stage": "agent_failure",
+      "t": 182.76,
+      "reason": "agent round budget exhausted"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "2a86b2b732d1ce4251fa1285cca880bfdd7a1bbb3e32e701a356cfd50b741eff",
+      "source": "\"\"\"Glue code for workflow L2-A: assemble and solve an explicit DC power flow.\"\"\"\n\nimport json\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from pypower idx_* constants)\nGS = 4\nVA = 8\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER case JSON file and convert numeric tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            arr = np.array(ppc[key], dtype=float)\n            if arr.size == 0:\n                arr = arr.reshape(0, 0)\n            ppc[key] = arr\n    return ppc\n\n\ndef _as_1d(x):\n    \"\"\"Flatten any array-like (incl. sparse/matrix) to a 1-D float array.\"\"\"\n    if hasattr(x, \"todense\"):\n        x = x.todense()\n    return np.asarray(x, dtype=float).reshape(-1)\n\n\ndef workflow(inputs):\n    # --- load input case (input.case -> index.ppc) ---\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- node: index (pypower.ext2int) ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (pypower.makeBdc) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (pypower.makeSbus) ---\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (pypower.bustypes) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- assemble solve inputs (internal zero-based bus order) ---\n    # B: dense (nb, nb) DC nodal susceptance matrix\n    B = np.asarray(Bbus.todense(), dtype=float)\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n    Pbus = (np.real(_as_1d(Sbus))\n            - _as_1d(Pbusinj)\n            - _as_1d(bus[:, GS]) / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).reshape(-1)\n\n    # Va0: bus[:, VA] converted from degrees to radians\n    Va0 = np.deg2rad(_as_1d(bus[:, VA]))\n\n    # index lists as 1-D int arrays\n    ref = np.asarray(ref, dtype=int).reshape(-1)\n    pv = np.asarray(pv, dtype=int).reshape(-1)\n    pq = np.asarray(pq, dtype=int).reshape(-1)\n\n    # --- node: solve (pypower.dcpf) ---\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).ravel()}\n"
+    },
+    {
+      "sha256": "79fb05fdd20c3887c22a981de1bcd2cbb1a3178dc503572a9f0fd2d2ecf25367",
+      "source": "\"\"\"Glue code for workflow L2-A: assemble and solve an explicit DC power flow.\"\"\"\n\nimport json\n\nimport numpy as np\nfrom numpy import matrix as np_matrix\n\nfrom functions import get_function\n\n# PYPOWER column indices (from pypower idx_* constants)\nGS = 4\nVA = 8\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER case JSON file and convert numeric tables to float arrays.\"\"\"\n    with open(path, \"r\") as f:\n        ppc = json.load(f)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            arr = np.array(ppc[key], dtype=float)\n            if arr.size == 0:\n                arr = arr.reshape(0, 0)\n            ppc[key] = arr\n    return ppc\n\n\ndef _as_1d(x):\n    \"\"\"Flatten any array-like (incl. sparse/matrix) to a 1-D float array.\"\"\"\n    if hasattr(x, \"todense\"):\n        x = x.todense()\n    return np.asarray(x, dtype=float).reshape(-1)\n\n\ndef workflow(inputs):\n    # --- load input case (input.case -> index.ppc) ---\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- node: index (pypower.ext2int) ---\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (pypower.makeBdc) ---\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (pypower.makeSbus) ---\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (pypower.bustypes) ---\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- assemble solve inputs (internal zero-based bus order) ---\n    # B: dense (nb, nb) DC nodal susceptance matrix\n    B = np.asarray(Bbus.todense(), dtype=float)\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA\n    Pbus = (np.real(_as_1d(Sbus))\n            - _as_1d(Pbusinj)\n            - _as_1d(bus[:, GS]) / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).reshape(-1)\n\n    # Va0: bus[:, VA] converted from degrees to radians.\n    # dcpf does `Va = copy(Va0)` and then `Va[pvpq] = ...` where\n    # pvpq = matrix(r_[pv, pq]) is a 1 x n matrix.  For that assignment to\n    # broadcast, Va must be a 1 x nb numpy matrix, so Va0 is passed as one.\n    Va0 = np_matrix(np.deg2rad(_as_1d(bus[:, VA])), dtype=float)\n\n    # index lists as 1-D int arrays\n    ref = np.asarray(ref, dtype=int).reshape(-1)\n    pv = np.asarray(pv, dtype=int).reshape(-1)\n    pq = np.asarray(pq, dtype=int).reshape(-1)\n\n    # --- node: solve (pypower.dcpf) ---\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).ravel()}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "d4d44a8434945140f5fc89e67d74a67f5452965754aa259cb7d4ee7c606939e8"
+  },
+  "resumed_from": "c79048dea29e42e5a994bf491e84eda4",
+  "agent_failure_reason": "agent round budget exhausted",
+  "final_feedback": [
+    "regression: 0 of 2 private alternate-input cases passed",
+    "runtime error IndexError: index 68 is out of bounds for axis 0 with size 1",
+    "Traceback (most recent call last):\n  File \"workflow.py\", line 84, in workflow\n    Va = dcpf(B, Pbus, Va0, ref, pv, pq)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n                                                                                   ~~~^^^^^\n  File \".../numpy/matrixlib/defmatrix.py\", line 201, in __getitem__\n    out = N.ndarray.__getitem__(self, index)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nIndexError: index 68 is out of bounds for axis 0 with size 1\n"
+  ],
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_dc_angles": false,
+      "independent_dc_solution": false,
+      "angle_vector_identity": false
+    },
+    "errors": 3,
+    "runtime_error": "IndexError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 183.56,
+    "repairs": 4,
+    "executions": 1,
+    "usage": {
+      "requests": 16,
+      "input_tokens": 187886,
+      "output_tokens": 2732,
+      "tool_calls": 63
+    }
+  }
+}

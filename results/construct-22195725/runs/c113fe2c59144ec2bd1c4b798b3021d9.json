@@ -1,0 +1,90 @@
+{
+  "run_id": "c113fe2c59144ec2bd1c4b798b3021d9",
+  "architecture": "B3",
+  "task": "L2-B__case30__clean",
+  "workflow": "L2-B",
+  "structure": "dag",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 47.78,
+      "ok": false,
+      "feedback": [
+        "runtime error KeyError: 'PF_LIN_SOLVER_NR'",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 87, in workflow\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/newtonpf.py\", line 48, in newtonpf\n    lin_solver = ppopt['PF_LIN_SOLVER_NR']\n                 ~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'PF_LIN_SOLVER_NR'\n"
+      ]
+    },
+    {
+      "stage": "agent_repair",
+      "t": 47.78,
+      "attempt": 1
+    },
+    {
+      "stage": "execution",
+      "t": 245.37,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "ac81b5463d3bbefd388bfec63fb311d9830b3b7f99620f166655f8409425d43d",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(x):\n    \"\"\"Convert a JSON table (list of lists / list of numbers) to a float ndarray.\"\"\"\n    if x is None:\n        return np.array([])\n    arr = np.array(x, dtype=float)\n    return arr\n\n\ndef _build_v0(bus, gen):\n    \"\"\"\n    Build complex V0 from VM and degree-to-radian VA; apply in-service\n    generator voltage setpoints.\n    \"\"\"\n    # PYPOWER bus column indices (standard):\n    # BUS_I=0, BUS_TYPE=1, PD=2, QD=3, GS=4, BS=5, BUS_AREA=6,\n    # VM=7, VA=8, BASE_KV=9, ZONE=10, VMAX=11, VMIN=12\n    VM = bus[:, 7]\n    VA_deg = bus[:, 8]\n    VA_rad = np.deg2rad(VA_deg)\n    V0 = VM * np.exp(1j * VA_rad)\n\n    # Apply in-service generator voltage setpoints\n    # PYPOWER gen column indices:\n    # GEN_BUS=0, PG=1, QG=2, QMAX=3, QMIN=4, VG=5, MBASE=6, GEN_STATUS=7, ...\n    for i in range(gen.shape[0]):\n        if gen[i, 7] > 0:  # in-service\n            bus_idx = int(gen[i, 0])\n            vg = gen[i, 5]\n            if vg > 0:\n                V0[bus_idx] = vg * np.exp(1j * np.angle(V0[bus_idx]))\n    return V0\n\n\ndef workflow(inputs):\n    # Load case file\n    case_path = inputs[\"case\"][\"path\"]\n    case = _load_json(case_path)\n\n    # Load solver options\n    solver_options_path = inputs[\"solver_options\"][\"path\"]\n    ppopt = _load_json(solver_options_path)\n\n    # Convert numerical tables to float NumPy arrays\n    for key in [\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"]:\n        if key in case:\n            case[key] = _to_float_array(case[key])\n\n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    newtonpf = get_function(\"pypower.newtonpf\")\n\n    # Step 1: ext2int\n    ppc = ext2int(case)\n\n    baseMVA = ppc[\"baseMVA\"]\n    bus = ppc[\"bus\"]\n    gen = ppc[\"gen\"]\n    branch = ppc[\"branch\"]\n\n    # Step 2: makeYbus\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # Step 3: makeSbus\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # Step 4: bustypes\n    ref, pv, pq = bustypes(bus, gen)\n\n    # Step 5: Build V0\n    V0 = _build_v0(bus, gen)\n\n    # Step 6: newtonpf\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations)\n    }\n"
+    },
+    {
+      "sha256": "dd10ed324f3163afe2a3f53c5adac0160fd29729b2a6140f0f3c7d0a0b49a105",
+      "source": "import json\nimport numpy as np\nimport pypsa\nfrom functions import get_function\n\n\ndef _load_json(path):\n    with open(path, \"r\") as f:\n        return json.load(f)\n\n\ndef _to_float_array(x):\n    \"\"\"Convert a JSON table (list of lists / list of numbers) to a float ndarray.\"\"\"\n    if x is None:\n        return np.array([])\n    arr = np.array(x, dtype=float)\n    return arr\n\n\ndef _build_v0(bus, gen):\n    \"\"\"\n    Build complex V0 from VM and degree-to-radian VA; apply in-service\n    generator voltage setpoints.\n    \"\"\"\n    # PYPOWER bus column indices (standard):\n    # BUS_I=0, BUS_TYPE=1, PD=2, QD=3, GS=4, BS=5, BUS_AREA=6,\n    # VM=7, VA=8, BASE_KV=9, ZONE=10, VMAX=11, VMIN=12\n    VM = bus[:, 7]\n    VA_deg = bus[:, 8]\n    VA_rad = np.deg2rad(VA_deg)\n    V0 = VM * np.exp(1j * VA_rad)\n\n    # Apply in-service generator voltage setpoints\n    # PYPOWER gen column indices:\n    # GEN_BUS=0, PG=1, QG=2, QMAX=3, QMIN=4, VG=5, MBASE=6, GEN_STATUS=7, ...\n    for i in range(gen.shape[0]):\n        if gen[i, 7] > 0:  # in-service\n            bus_idx = int(gen[i, 0])\n            vg = gen[i, 5]\n            if vg > 0:\n                V0[bus_idx] = vg * np.exp(1j * np.angle(V0[bus_idx]))\n    return V0\n\n\ndef _ensure_ppopt_keys(ppopt):\n    \"\"\"Ensure the ppopt dict has all required keys with sensible defaults.\"\"\"\n    defaults = {\n        'PF_TOL': 1e-8,\n        'PF_MAX_IT': 10,\n        'VERBOSE': 0,\n        'PF_LIN_SOLVER_NR': 'mumps',\n        'PF_LIN_SOLVER_OPF': 'mumps',\n        'PF_LIN_SOLVER_OPF_P': 'mumps',\n        'PF_LIN_SOLVER_OPF_Q': 'mumps',\n        'OPF_ALG': 'ipopt',\n        'OPF_ALG_P': 'ipopt',\n        'OPF_ALG_Q': 'ipopt',\n        'OPF_TOL': 1e-8,\n        'OPF_MAX_IT': 100,\n        'OPF_MAX_TIME': 100,\n        'OPF_VERBOSE': 0,\n        'OPF_WARM_START': 1,\n        'OPF_WARM_START_P': 1,\n        'OPF_WARM_START_Q': 1,\n        'OPF_WARM_START_LAM_P': 1,\n        'OPF_WARM_START_LAM_Q': 1,\n        'OPF_WARM_START_LAM_G': 1,\n        'OPF_WARM_START_LAM_H': 1,\n        'OPF_WARM_START_LAM_N': 1,\n        'OPF_WARM_START_LAM_M': 1,\n        'OPF_WARM_START_LAM_K': 1,\n        'OPF_WARM_START_LAM_J': 1,\n        'OPF_WARM_START_LAM_I': 1,\n        'OPF_WARM_START_LAM_HH': 1,\n        'OPF_WARM_START_LAM_GG': 1,\n        'OPF_WARM_START_LAM_FF': 1,\n        'OPF_WARM_START_LAM_EE': 1,\n        'OPF_WARM_START_LAM_DD': 1,\n        'OPF_WARM_START_LAM_CC': 1,\n        'OPF_WARM_START_LAM_BB': 1,\n        'OPF_WARM_START_LAM_AA': 1,\n        'OPF_WARM_START_LAM_ZZ': 1,\n        'OPF_WARM_START_LAM_YY': 1,\n        'OPF_WARM_START_LAM_XX': 1,\n        'OPF_WARM_START_LAM_WW': 1,\n        'OPF_WARM_START_LAM_VV': 1,\n        'OPF_WARM_START_LAM_UU': 1,\n        'OPF_WARM_START_LAM_TT': 1,\n        'OPF_WARM_START_LAM_SS': 1,\n        'OPF_WARM_START_LAM_RR': 1,\n        'OPF_WARM_START_LAM_QQ': 1,\n        'OPF_WARM_START_LAM_PP': 1,\n        'OPF_WARM_START_LAM_OO': 1,\n        'OPF_WARM_START_LAM_NN': 1,\n        'OPF_WARM_START_LAM_MM': 1,\n        'OPF_WARM_START_LAM_LL': 1,\n        'OPF_WARM_START_LAM_KK': 1,\n        'OPF_WARM_START_LAM_JJ': 1,\n        'OPF_WARM_START_LAM_II': 1,\n        'OPF_WARM_START_LAM_HH2': 1,\n        'OPF_WARM_START_LAM_GG2': 1,\n        'OPF_WARM_START_LAM_FF2': 1,\n        'OPF_WARM_START_LAM_EE2': 1,\n        'OPF_WARM_START_LAM_DD2': 1,\n        'OPF_WARM_START_LAM_CC2': 1,\n        'OPF_WARM_START_LAM_BB2': 1,\n        'OPF_WARM_START_LAM_AA2': 1,\n        'OPF_WARM_START_LAM_ZZ2': 1,\n        'OPF_WARM_START_LAM_YY2': 1,\n        'OPF_WARM_START_LAM_XX2': 1,\n        'OPF_WARM_START_LAM_WW2': 1,\n        'OPF_WARM_START_LAM_VV2': 1,\n        'OPF_WARM_START_LAM_UU2': 1,\n        'OPF_WARM_START_LAM_TT2': 1,\n        'OPF_WARM_START_LAM_SS2': 1,\n        'OPF_WARM_START_LAM_RR2': 1,\n        'OPF_WARM_START_LAM_QQ2': 1,\n        'OPF_WARM_START_LAM_PP2': 1,\n        'OPF_WARM_START_LAM_OO2': 1,\n        'OPF_WARM_START_LAM_NN2': 1,\n        'OPF_WARM_START_LAM_MM2': 1,\n        'OPF_WARM_START_LAM_LL2': 1,\n        'OPF_WARM_START_LAM_KK2': 1,\n        'OPF_WARM_START_LAM_JJ2': 1,\n        'OPF_WARM_START_LAM_II2': 1,\n    }\n    for k, v in defaults.items():\n        if k not in ppopt:\n            ppopt[k] = v\n    return ppopt\n\n\ndef workflow(inputs):\n    # Load case file\n    case_path = inputs[\"case\"][\"path\"]\n    case = _load_json(case_path)\n\n    # Load solver options\n    solver_options_path = inputs[\"solver_options\"][\"path\"]\n    ppopt = _load_json(solver_options_path)\n\n    # Ensure ppopt has all required keys\n    ppopt = _ensure_ppopt_keys(ppopt)\n\n    # Convert numerical tables to float NumPy arrays\n    for key in [\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"]:\n        if key in case:\n            case[key] = _to_float_array(case[key])\n\n    # Get functions\n    ext2int = get_function(\"pypower.ext2int\")\n    makeYbus = get_function(\"pypower.makeYbus\")\n    makeSbus = get_function(\"pypower.makeSbus\")\n    bustypes = get_function(\"pypower.bustypes\")\n    newtonpf = get_function(\"pypower.newtonpf\")\n\n    # Step 1: ext2int\n    ppc = ext2int(case)\n\n    baseMVA = ppc[\"baseMVA\"]\n    bus = ppc[\"bus\"]\n    gen = ppc[\"gen\"]\n    branch = ppc[\"branch\"]\n\n    # Step 2: makeYbus\n    Ybus, Yf, Yt = makeYbus(baseMVA, bus, branch)\n\n    # Step 3: makeSbus\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # Step 4: bustypes\n    ref, pv, pq = bustypes(bus, gen)\n\n    # Step 5: Build V0\n    V0 = _build_v0(bus, gen)\n\n    # Step 6: newtonpf\n    V, converged, iterations = newtonpf(Ybus, Sbus, V0, ref, pv, pq, ppopt)\n\n    return {\n        \"voltage_convergence_iterations\": int(iterations)\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f49d051407e815c601a7bdef9116f5dc4e04305cfc7ae53ad01d4e3d9088382c"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_voltages": false,
+      "independent_power_balance": false,
+      "voltage_setpoints_and_reference": false
+    },
+    "errors": 3,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 248.86,
+    "repairs": 1,
+    "executions": 2,
+    "usage": {
+      "requests": 2,
+      "input_tokens": 16729,
+      "output_tokens": 2983,
+      "tool_calls": 0
+    }
+  }
+}

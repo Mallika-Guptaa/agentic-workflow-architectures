@@ -1,0 +1,56 @@
+{
+  "run_id": "0f99e0b78a0c427b863d07d2bc683715",
+  "architecture": "B1",
+  "task": "L2-A__case118__unit_kw",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": null,
+  "events": [
+    {
+      "stage": "compose",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 3.45,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: operands could not be broadcast together with shapes (1,117) (117,13) ",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 33, in workflow\n    v[\"solve.return\"] = get_function(\"pypower.dcpf\")(B=_field(v[\"dc_matrices.return\"], \"Bbus\", [\"Bbus\", \"Bf\", \"Pbusinj\", \"Pfinj\"]), Pbus=v[\"injections.return\"], Va0=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), ref=_field(v[\"bus_types.return\"], \"ref\", [\"ref\", \"pv\", \"pq\"]), pv=_field(v[\"bus_types.return\"], \"pv\", [\"ref\", \"pv\", \"pq\"]), pq=_field(v[\"bus_types.return\"], \"pq\", [\"ref\", \"pv\", \"pq\"]))\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n                                                     ~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~\nValueError: operands could not be broadcast together with shapes (1,117) (117,13) \n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "f5aae184e49de304985632120d80add5c8c3c646cae6564ba8f719f7422d5fa3",
+      "source": "from functions import get_function\nimport json\nimport numpy as np\nimport pypsa\n\n\ndef _load(entry):\n    if isinstance(entry, dict) and entry.get(\"class\") == \"File\":\n        if entry.get(\"format\", \"\").endswith(\"NetCDF\"):\n            return pypsa.Network(entry[\"path\"])\n        with open(entry[\"path\"]) as f:\n            raw = json.load(f)\n        return {k: (np.array(v, dtype=float) if isinstance(v, list) else v) for k, v in raw.items()}\n    return entry\n\n\ndef _field(value, name, order):\n    if isinstance(value, dict):\n        return value[name]\n    if isinstance(value, tuple):\n        return value[order.index(name)]\n    return getattr(value, name)\n\n\ndef workflow(inputs):\n    v = {}\n    loaded = {}\n    v[\"index.return\"] = get_function(\"pypower.ext2int\")(loaded.setdefault(\"case\", _load(inputs[\"case\"])))\n    v[\"index.self\"] = loaded.setdefault(\"case\", _load(inputs[\"case\"]))\n    v[\"dc_matrices.return\"] = get_function(\"pypower.makeBdc\")(baseMVA=_field(v[\"index.return\"], \"baseMVA\", [\"ppc_out\"]), bus=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), branch=_field(v[\"index.return\"], \"branch\", [\"ppc_out\"]))\n    v[\"injections.return\"] = get_function(\"pypower.makeSbus\")(baseMVA=_field(v[\"index.return\"], \"baseMVA\", [\"ppc_out\"]), bus=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), gen=_field(v[\"index.return\"], \"gen\", [\"ppc_out\"]))\n    v[\"bus_types.return\"] = get_function(\"pypower.bustypes\")(bus=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), gen=_field(v[\"index.return\"], \"gen\", [\"ppc_out\"]))\n    v[\"solve.return\"] = get_function(\"pypower.dcpf\")(B=_field(v[\"dc_matrices.return\"], \"Bbus\", [\"Bbus\", \"Bf\", \"Pbusinj\", \"Pfinj\"]), Pbus=v[\"injections.return\"], Va0=_field(v[\"index.return\"], \"bus\", [\"ppc_out\"]), ref=_field(v[\"bus_types.return\"], \"ref\", [\"ref\", \"pv\", \"pq\"]), pv=_field(v[\"bus_types.return\"], \"pv\", [\"ref\", \"pv\", \"pq\"]), pq=_field(v[\"bus_types.return\"], \"pq\", [\"ref\", \"pv\", \"pq\"]))\n    return {\"angles\": v[\"solve.return\"]}\n"
+    }
+  ],
+  "provenance": {
+    "agent": null,
+    "max_repairs": 2,
+    "public_context_sha256": "43e056cf1f5afdcba4f796bf99b8546dfa3eed1c59c68fde506ce8920b6d5cf9"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_dc_angles": false,
+      "independent_dc_solution": false,
+      "angle_vector_identity": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 6.9,
+    "repairs": 0,
+    "executions": 1,
+    "usage": null
+  }
+}

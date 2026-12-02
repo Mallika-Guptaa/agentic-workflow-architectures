@@ -1,0 +1,55 @@
+{
+  "provenance": {
+    "kind": "reanalysis_meteorology_not_station_observations",
+    "source": "https://power.larc.nasa.gov/docs/methodology/communities/",
+    "year": 2019,
+    "source_sha256": "865a253d0a0e5802fb1ef64a21433bef329a3ba0cf2f28ee3b8546e8cfa88ad8",
+    "retrieved_or_frozen_utc": "2026-11-18T08:51:52.499189+00:00",
+    "extraction_version": "1",
+    "row_count": 7
+  },
+  "rows": [
+    {
+      "date": "20190101",
+      "value": 6.85,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190102",
+      "value": -0.56,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190103",
+      "value": 1.97,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190104",
+      "value": 1.4,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190105",
+      "value": 3.83,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190106",
+      "value": 1.4,
+      "units": "C",
+      "parameter": "T2M"
+    },
+    {
+      "date": "20190107",
+      "value": -3.56,
+      "units": "C",
+      "parameter": "T2M"
+    }
+  ]
+}

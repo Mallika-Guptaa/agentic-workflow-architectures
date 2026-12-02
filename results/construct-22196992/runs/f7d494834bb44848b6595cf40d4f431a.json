@@ -1,0 +1,209 @@
+{
+  "run_id": "f7d494834bb44848b6595cf40d4f431a",
+  "architecture": "B5",
+  "task": "L3-A__case30__clean",
+  "workflow": "L3-A",
+  "structure": "cyclic",
+  "network": "case30",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "resume",
+      "t": 0.0,
+      "from_run": "5e8ada8dbb234b9790496f001866115a",
+      "attempt": 3,
+      "repairs": 2
+    },
+    {
+      "stage": "agent_repair",
+      "t": 0.0,
+      "attempt": 3
+    },
+    {
+      "stage": "regression",
+      "t": 143.58,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 143.59,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 144.45,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    Va, Pbus, Sbus = _solve_once(\n                     ^^^^^^^^^^^^\n  File \"workflow.py\", line 57, in _solve_once\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 144.45,
+      "attempt": 4
+    },
+    {
+      "stage": "regression",
+      "t": 269.69,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 269.69,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 270.54,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    Va, Pbus, Sbus = _solve_once(\n                     ^^^^^^^^^^^^\n  File \"workflow.py\", line 57, in _solve_once\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 270.54,
+      "attempt": 5
+    },
+    {
+      "stage": "regression",
+      "t": 383.52,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 383.52,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 384.57,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    Va, Pbus, Sbus = _solve_once(\n                     ^^^^^^^^^^^^\n  File \"workflow.py\", line 57, in _solve_once\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    },
+    {
+      "stage": "agent_repair",
+      "t": 384.57,
+      "attempt": 6
+    },
+    {
+      "stage": "regression",
+      "t": 507.62,
+      "ok": false,
+      "cases": 2,
+      "passed": 0
+    },
+    {
+      "stage": "static_recheck",
+      "t": 507.62,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 508.48,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    Va, Pbus, Sbus = _solve_once(\n                     ^^^^^^^^^^^^\n  File \"workflow.py\", line 57, in _solve_once\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+      ],
+      "after": "failed_regression_or_recheck"
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "c629211c363fbe18169ea5737b7ae416a36f4c10bc39d9f945326e5e7019cf2b",
+      "source": "\"\"\"L3-A: Reduce demand until specified DC branch-flow limits are met.\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I, BUS_TYPE, PD, QD, GS, BS, BUS_AREA, VM, VA, BASE_KV, ZONE, VMAX, VMIN = range(13)\nF_BUS, T_BUS, BR_R, BR_X, BR_B, BR_TAP, SHIFT, RATING_A, RATING_B, RATING_C, BR_STATUS = range(11)\nGEN_BUS, PG, QG, QMAX, QMIN, VG, MBASE, GEN_STATUS, PMAX, PMIN = range(10)\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Convert a (possibly sparse) matrix/vector to a dense numpy array.\"\"\"\n    if hasattr(x, \"todense\"):\n        return np.array(x.todense())\n    return np.asarray(x)\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Pbus, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = (np.real(Sbus)\n            - np.asarray(Pbusinj).ravel()\n            - bus[:, GS] / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.asarray(bus[:, VA], dtype=float).ravel() * (math.pi / 180.0)\n\n    # dcpf expects column-vector index lists (numpy.matrix) and a 1-D Pbus/Va0\n    ref_m = np.matrix(ref, dtype=int).reshape(len(ref), 1)\n    pv_m = np.matrix(pv, dtype=int).reshape(len(pv), 1)\n    pq_m = np.matrix(pq, dtype=int).reshape(len(pq), 1)\n\n    Va = dcpf(Bbus, Pbus, Va0, ref_m, pv_m, pq_m)\n    Va = np.asarray(Va).ravel()\n    return Va, Pbus, Sbus\n\n\ndef workflow(inputs):\n    # ---- load case and convert to internal indexing ----\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = np.array(ppc[\"bus\"], dtype=float)\n    gen = np.array(ppc[\"gen\"], dtype=float)\n    branch = np.array(ppc[\"branch\"], dtype=float)\n\n    # ---- DC matrices (topology fixed) ----\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    Bbus = _to_dense(Bbus)\n    Bf = _to_dense(Bf)\n    Pbusinj = np.asarray(Pbusinj).ravel()\n    Pfinj = np.asarray(Pfinj).ravel()\n\n    # ---- bus types (topology and generator bus types stay fixed) ----\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref).ravel()\n    pv = np.asarray(pv).ravel()\n    pq = np.asarray(pq).ravel()\n\n    # ---- flow limits (MW) ----\n    flow_limits = inputs[\"flow_limits\"]\n    limit_arr = np.array([float(flow_limits[str(i)]) for i in range(len(flow_limits))])\n\n    # ---- load update policy ----\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy[\"reduction_factor\"])\n    minimum_scale = float(policy[\"minimum_scale\"])\n    max_iterations = int(policy[\"max_iterations\"])\n    # \"all existing loads\": every bus with PD > 0\n    load_mask = bus[:, PD] > 0.0\n    # original PD values (MW) for the selected loads\n    pd0 = bus[:, PD].copy()\n\n    # ---- cyclic reduction loop ----\n    scale = 1.0\n    Va = None\n    satisfied = False\n    iterations = 0\n\n    for it in range(max_iterations + 1):\n        iterations = it\n        # apply current demand scale (PD only; QD / q_set stay fixed)\n        bus[:, PD] = pd0 * scale\n\n        Va, Pbus, Sbus = _solve_once(\n            baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq)\n\n        # branch MW flows = (Bf @ Va + Pfinj) * baseMVA\n        flows = (Bf @ Va + Pfinj) * baseMVA\n\n        if np.all(np.abs(flows) <= limit_arr):\n            satisfied = True\n            break\n\n        # flow limit exceeded: can we reduce demand further?\n        if scale * reduction_factor < minimum_scale:\n            break  # bounded failure: demand floor reached\n        scale *= reduction_factor\n\n    # ---- outputs ----\n    if satisfied:\n        return {\n            \"angles\": Va,\n            \"success\": True,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n    else:\n        return {\n            \"angles\": Va,\n            \"success\": False,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n"
+    },
+    {
+      "sha256": "d9b3a6d916bbbb8230daf41f2a9ee36bf5516a261549c529c04c76149a417035",
+      "source": "\"\"\"L3-A: Reduce demand until specified DC branch-flow limits are met.\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I, BUS_TYPE, PD, QD, GS, BS, BUS_AREA, VM, VA, BASE_KV, ZONE, VMAX, VMIN = range(13)\nF_BUS, T_BUS, BR_R, BR_X, BR_B, BR_TAP, SHIFT, RATING_A, RATING_B, RATING_C, BR_STATUS = range(11)\nGEN_BUS, PG, QG, QMAX, QMIN, VG, MBASE, GEN_STATUS, PMAX, PMIN = range(10)\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Convert a (possibly sparse) matrix/vector to a dense numpy array.\"\"\"\n    if hasattr(x, \"todense\"):\n        return np.array(x.todense())\n    return np.asarray(x)\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Pbus, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = (np.real(Sbus)\n            - np.asarray(Pbusinj).ravel()\n            - bus[:, GS] / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.asarray(bus[:, VA], dtype=float).ravel() * (math.pi / 180.0)\n\n    # dcpf builds pvpq = matrix(r_[pv, pq]) and indexes Va[pvpq]; it works\n    # when the index lists are 1-D arrays (r_ concatenates them into a\n    # 1-D array, which matrix() turns into a row vector).\n    ref_a = np.asarray(ref, dtype=int).ravel()\n    pv_a = np.asarray(pv, dtype=int).ravel()\n    pq_a = np.asarray(pq, dtype=int).ravel()\n\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n    Va = np.asarray(Va).ravel()\n    return Va, Pbus, Sbus\n\n\ndef workflow(inputs):\n    # ---- load case and convert to internal indexing ----\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = np.array(ppc[\"bus\"], dtype=float)\n    gen = np.array(ppc[\"gen\"], dtype=float)\n    branch = np.array(ppc[\"branch\"], dtype=float)\n\n    # ---- DC matrices (topology fixed) ----\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    Bbus = _to_dense(Bbus)\n    Bf = _to_dense(Bf)\n    Pbusinj = np.asarray(Pbusinj).ravel()\n    Pfinj = np.asarray(Pfinj).ravel()\n\n    # ---- bus types (topology and generator bus types stay fixed) ----\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref).ravel()\n    pv = np.asarray(pv).ravel()\n    pq = np.asarray(pq).ravel()\n\n    # ---- flow limits (MW) ----\n    flow_limits = inputs[\"flow_limits\"]\n    limit_arr = np.array([float(flow_limits[str(i)]) for i in range(len(flow_limits))])\n\n    # ---- load update policy ----\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy[\"reduction_factor\"])\n    minimum_scale = float(policy[\"minimum_scale\"])\n    max_iterations = int(policy[\"max_iterations\"])\n    # \"all existing loads\": every bus with PD > 0\n    load_mask = bus[:, PD] > 0.0\n    # original PD values (MW) for the selected loads\n    pd0 = bus[:, PD].copy()\n\n    # ---- cyclic reduction loop ----\n    scale = 1.0\n    Va = None\n    satisfied = False\n    iterations = 0\n\n    for it in range(max_iterations + 1):\n        iterations = it\n        # apply current demand scale (PD only; QD / q_set stay fixed)\n        bus[:, PD] = pd0 * scale\n\n        Va, Pbus, Sbus = _solve_once(\n            baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq)\n\n        # branch MW flows = (Bf @ Va + Pfinj) * baseMVA\n        flows = (Bf @ Va + Pfinj) * baseMVA\n\n        if np.all(np.abs(flows) <= limit_arr):\n            satisfied = True\n            break\n\n        # flow limit exceeded: can we reduce demand further?\n        if scale * reduction_factor < minimum_scale:\n            break  # bounded failure: demand floor reached\n        scale *= reduction_factor\n\n    # ---- outputs ----\n    if satisfied:\n        return {\n            \"angles\": Va,\n            \"success\": True,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n    else:\n        return {\n            \"angles\": Va,\n            \"success\": False,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n"
+    },
+    {
+      "sha256": "d9b3a6d916bbbb8230daf41f2a9ee36bf5516a261549c529c04c76149a417035",
+      "source": "\"\"\"L3-A: Reduce demand until specified DC branch-flow limits are met.\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I, BUS_TYPE, PD, QD, GS, BS, BUS_AREA, VM, VA, BASE_KV, ZONE, VMAX, VMIN = range(13)\nF_BUS, T_BUS, BR_R, BR_X, BR_B, BR_TAP, SHIFT, RATING_A, RATING_B, RATING_C, BR_STATUS = range(11)\nGEN_BUS, PG, QG, QMAX, QMIN, VG, MBASE, GEN_STATUS, PMAX, PMIN = range(10)\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Convert a (possibly sparse) matrix/vector to a dense numpy array.\"\"\"\n    if hasattr(x, \"todense\"):\n        return np.array(x.todense())\n    return np.asarray(x)\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Pbus, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = (np.real(Sbus)\n            - np.asarray(Pbusinj).ravel()\n            - bus[:, GS] / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.asarray(bus[:, VA], dtype=float).ravel() * (math.pi / 180.0)\n\n    # dcpf builds pvpq = matrix(r_[pv, pq]) and indexes Va[pvpq]; it works\n    # when the index lists are 1-D arrays (r_ concatenates them into a\n    # 1-D array, which matrix() turns into a row vector).\n    ref_a = np.asarray(ref, dtype=int).ravel()\n    pv_a = np.asarray(pv, dtype=int).ravel()\n    pq_a = np.asarray(pq, dtype=int).ravel()\n\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n    Va = np.asarray(Va).ravel()\n    return Va, Pbus, Sbus\n\n\ndef workflow(inputs):\n    # ---- load case and convert to internal indexing ----\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = np.array(ppc[\"bus\"], dtype=float)\n    gen = np.array(ppc[\"gen\"], dtype=float)\n    branch = np.array(ppc[\"branch\"], dtype=float)\n\n    # ---- DC matrices (topology fixed) ----\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    Bbus = _to_dense(Bbus)\n    Bf = _to_dense(Bf)\n    Pbusinj = np.asarray(Pbusinj).ravel()\n    Pfinj = np.asarray(Pfinj).ravel()\n\n    # ---- bus types (topology and generator bus types stay fixed) ----\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref).ravel()\n    pv = np.asarray(pv).ravel()\n    pq = np.asarray(pq).ravel()\n\n    # ---- flow limits (MW) ----\n    flow_limits = inputs[\"flow_limits\"]\n    limit_arr = np.array([float(flow_limits[str(i)]) for i in range(len(flow_limits))])\n\n    # ---- load update policy ----\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy[\"reduction_factor\"])\n    minimum_scale = float(policy[\"minimum_scale\"])\n    max_iterations = int(policy[\"max_iterations\"])\n    # \"all existing loads\": every bus with PD > 0\n    load_mask = bus[:, PD] > 0.0\n    # original PD values (MW) for the selected loads\n    pd0 = bus[:, PD].copy()\n\n    # ---- cyclic reduction loop ----\n    scale = 1.0\n    Va = None\n    satisfied = False\n    iterations = 0\n\n    for it in range(max_iterations + 1):\n        iterations = it\n        # apply current demand scale (PD only; QD / q_set stay fixed)\n        bus[:, PD] = pd0 * scale\n\n        Va, Pbus, Sbus = _solve_once(\n            baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq)\n\n        # branch MW flows = (Bf @ Va + Pfinj) * baseMVA\n        flows = (Bf @ Va + Pfinj) * baseMVA\n\n        if np.all(np.abs(flows) <= limit_arr):\n            satisfied = True\n            break\n\n        # flow limit exceeded: can we reduce demand further?\n        if scale * reduction_factor < minimum_scale:\n            break  # bounded failure: demand floor reached\n        scale *= reduction_factor\n\n    # ---- outputs ----\n    if satisfied:\n        return {\n            \"angles\": Va,\n            \"success\": True,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n    else:\n        return {\n            \"angles\": Va,\n            \"success\": False,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n"
+    },
+    {
+      "sha256": "d9b3a6d916bbbb8230daf41f2a9ee36bf5516a261549c529c04c76149a417035",
+      "source": "\"\"\"L3-A: Reduce demand until specified DC branch-flow limits are met.\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I, BUS_TYPE, PD, QD, GS, BS, BUS_AREA, VM, VA, BASE_KV, ZONE, VMAX, VMIN = range(13)\nF_BUS, T_BUS, BR_R, BR_X, BR_B, BR_TAP, SHIFT, RATING_A, RATING_B, RATING_C, BR_STATUS = range(11)\nGEN_BUS, PG, QG, QMAX, QMIN, VG, MBASE, GEN_STATUS, PMAX, PMIN = range(10)\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Convert a (possibly sparse) matrix/vector to a dense numpy array.\"\"\"\n    if hasattr(x, \"todense\"):\n        return np.array(x.todense())\n    return np.asarray(x)\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Pbus, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = (np.real(Sbus)\n            - np.asarray(Pbusinj).ravel()\n            - bus[:, GS] / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.asarray(bus[:, VA], dtype=float).ravel() * (math.pi / 180.0)\n\n    # dcpf builds pvpq = matrix(r_[pv, pq]) and indexes Va[pvpq]; it works\n    # when the index lists are 1-D arrays (r_ concatenates them into a\n    # 1-D array, which matrix() turns into a row vector).\n    ref_a = np.asarray(ref, dtype=int).ravel()\n    pv_a = np.asarray(pv, dtype=int).ravel()\n    pq_a = np.asarray(pq, dtype=int).ravel()\n\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n    Va = np.asarray(Va).ravel()\n    return Va, Pbus, Sbus\n\n\ndef workflow(inputs):\n    # ---- load case and convert to internal indexing ----\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = np.array(ppc[\"bus\"], dtype=float)\n    gen = np.array(ppc[\"gen\"], dtype=float)\n    branch = np.array(ppc[\"branch\"], dtype=float)\n\n    # ---- DC matrices (topology fixed) ----\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    Bbus = _to_dense(Bbus)\n    Bf = _to_dense(Bf)\n    Pbusinj = np.asarray(Pbusinj).ravel()\n    Pfinj = np.asarray(Pfinj).ravel()\n\n    # ---- bus types (topology and generator bus types stay fixed) ----\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref).ravel()\n    pv = np.asarray(pv).ravel()\n    pq = np.asarray(pq).ravel()\n\n    # ---- flow limits (MW) ----\n    flow_limits = inputs[\"flow_limits\"]\n    limit_arr = np.array([float(flow_limits[str(i)]) for i in range(len(flow_limits))])\n\n    # ---- load update policy ----\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy[\"reduction_factor\"])\n    minimum_scale = float(policy[\"minimum_scale\"])\n    max_iterations = int(policy[\"max_iterations\"])\n    # \"all existing loads\": every bus with PD > 0\n    load_mask = bus[:, PD] > 0.0\n    # original PD values (MW) for the selected loads\n    pd0 = bus[:, PD].copy()\n\n    # ---- cyclic reduction loop ----\n    scale = 1.0\n    Va = None\n    satisfied = False\n    iterations = 0\n\n    for it in range(max_iterations + 1):\n        iterations = it\n        # apply current demand scale (PD only; QD / q_set stay fixed)\n        bus[:, PD] = pd0 * scale\n\n        Va, Pbus, Sbus = _solve_once(\n            baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq)\n\n        # branch MW flows = (Bf @ Va + Pfinj) * baseMVA\n        flows = (Bf @ Va + Pfinj) * baseMVA\n\n        if np.all(np.abs(flows) <= limit_arr):\n            satisfied = True\n            break\n\n        # flow limit exceeded: can we reduce demand further?\n        if scale * reduction_factor < minimum_scale:\n            break  # bounded failure: demand floor reached\n        scale *= reduction_factor\n\n    # ---- outputs ----\n    if satisfied:\n        return {\n            \"angles\": Va,\n            \"success\": True,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n    else:\n        return {\n            \"angles\": Va,\n            \"success\": False,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n"
+    },
+    {
+      "sha256": "d9b3a6d916bbbb8230daf41f2a9ee36bf5516a261549c529c04c76149a417035",
+      "source": "\"\"\"L3-A: Reduce demand until specified DC branch-flow limits are met.\"\"\"\nimport json\nimport math\nimport copy\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices\nBUS_I, BUS_TYPE, PD, QD, GS, BS, BUS_AREA, VM, VA, BASE_KV, ZONE, VMAX, VMIN = range(13)\nF_BUS, T_BUS, BR_R, BR_X, BR_B, BR_TAP, SHIFT, RATING_A, RATING_B, RATING_C, BR_STATUS = range(11)\nGEN_BUS, PG, QG, QMAX, QMIN, VG, MBASE, GEN_STATUS, PMAX, PMIN = range(10)\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PPC_external JSON case and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = np.array(ppc[key], dtype=float)\n    return ppc\n\n\ndef _to_dense(x):\n    \"\"\"Convert a (possibly sparse) matrix/vector to a dense numpy array.\"\"\"\n    if hasattr(x, \"todense\"):\n        return np.array(x.todense())\n    return np.asarray(x)\n\n\ndef _solve_once(baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq):\n    \"\"\"Run makeSbus + dcpf once; return (Va, Pbus, Sbus).\"\"\"\n    makeSbus = get_function(\"pypower.makeSbus\")\n    dcpf = get_function(\"pypower.dcpf\")\n\n    Sbus = makeSbus(baseMVA, bus, gen)\n    Sbus = np.asarray(Sbus).ravel()\n\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (all in pu)\n    Pbus = (np.real(Sbus)\n            - np.asarray(Pbusinj).ravel()\n            - bus[:, GS] / baseMVA)\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] degrees -> radians\n    Va0 = np.asarray(bus[:, VA], dtype=float).ravel() * (math.pi / 180.0)\n\n    # dcpf builds pvpq = matrix(r_[pv, pq]) and indexes Va[pvpq]; it works\n    # when the index lists are 1-D arrays (r_ concatenates them into a\n    # 1-D array, which matrix() turns into a row vector).\n    ref_a = np.asarray(ref, dtype=int).ravel()\n    pv_a = np.asarray(pv, dtype=int).ravel()\n    pq_a = np.asarray(pq, dtype=int).ravel()\n\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n    Va = np.asarray(Va).ravel()\n    return Va, Pbus, Sbus\n\n\ndef workflow(inputs):\n    # ---- load case and convert to internal indexing ----\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc = ext2int(ppc)\n\n    baseMVA = float(ppc[\"baseMVA\"])\n    bus = np.array(ppc[\"bus\"], dtype=float)\n    gen = np.array(ppc[\"gen\"], dtype=float)\n    branch = np.array(ppc[\"branch\"], dtype=float)\n\n    # ---- DC matrices (topology fixed) ----\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n    Bbus = _to_dense(Bbus)\n    Bf = _to_dense(Bf)\n    Pbusinj = np.asarray(Pbusinj).ravel()\n    Pfinj = np.asarray(Pfinj).ravel()\n\n    # ---- bus types (topology and generator bus types stay fixed) ----\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n    ref = np.asarray(ref).ravel()\n    pv = np.asarray(pv).ravel()\n    pq = np.asarray(pq).ravel()\n\n    # ---- flow limits (MW) ----\n    flow_limits = inputs[\"flow_limits\"]\n    limit_arr = np.array([float(flow_limits[str(i)]) for i in range(len(flow_limits))])\n\n    # ---- load update policy ----\n    policy = inputs[\"load_update_policy\"]\n    reduction_factor = float(policy[\"reduction_factor\"])\n    minimum_scale = float(policy[\"minimum_scale\"])\n    max_iterations = int(policy[\"max_iterations\"])\n    # \"all existing loads\": every bus with PD > 0\n    load_mask = bus[:, PD] > 0.0\n    # original PD values (MW) for the selected loads\n    pd0 = bus[:, PD].copy()\n\n    # ---- cyclic reduction loop ----\n    scale = 1.0\n    Va = None\n    satisfied = False\n    iterations = 0\n\n    for it in range(max_iterations + 1):\n        iterations = it\n        # apply current demand scale (PD only; QD / q_set stay fixed)\n        bus[:, PD] = pd0 * scale\n\n        Va, Pbus, Sbus = _solve_once(\n            baseMVA, bus, gen, Bbus, Bf, Pbusinj, Pfinj, ref, pv, pq)\n\n        # branch MW flows = (Bf @ Va + Pfinj) * baseMVA\n        flows = (Bf @ Va + Pfinj) * baseMVA\n\n        if np.all(np.abs(flows) <= limit_arr):\n            satisfied = True\n            break\n\n        # flow limit exceeded: can we reduce demand further?\n        if scale * reduction_factor < minimum_scale:\n            break  # bounded failure: demand floor reached\n        scale *= reduction_factor\n\n    # ---- outputs ----\n    if satisfied:\n        return {\n            \"angles\": Va,\n            \"success\": True,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n    else:\n        return {\n            \"angles\": Va,\n            \"success\": False,\n            \"iterations\": iterations,\n            \"demand_scale\": scale,\n        }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 6,
+    "public_context_sha256": "be265388e1e79ac45fd947d9d9839259a46c0725184c202d99e08ebc8d9bdabd"
+  },
+  "resumed_from": "5e8ada8dbb234b9790496f001866115a",
+  "final_feedback": [
+    "regression: 0 of 2 private alternate-input cases passed",
+    "runtime error ValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)",
+    "Traceback (most recent call last):\n  File \"workflow.py\", line 113, in workflow\n    Va, Pbus, Sbus = _solve_once(\n                     ^^^^^^^^^^^^\n  File \"workflow.py\", line 57, in _solve_once\n    Va = dcpf(Bbus, Pbus, Va0, ref_a, pv_a, pq_a)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \".../PYPOWER/pypower/dcpf.py\", line 34, in dcpf\n    Va[pvpq] = pplinsolve(B[pvpq.T, pvpq], transpose(Pbus[pvpq] - B[pvpq.T, ref] * Va0[ref]))\n    ~~^^^^^^\nValueError: shape mismatch: value array of shape (29,29) could not be broadcast to indexing result of shape (1,29)\n"
+  ],
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_final_angles": false,
+      "flow_limits_satisfied": false,
+      "minimal_uniform_shedding": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 509.33,
+    "repairs": 6,
+    "executions": 4,
+    "usage": {
+      "requests": 32,
+      "input_tokens": 374783,
+      "output_tokens": 7339,
+      "tool_calls": 76
+    }
+  }
+}

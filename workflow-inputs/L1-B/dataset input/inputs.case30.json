@@ -1,0 +1,17 @@
+{
+  "network": {
+    "class": "File",
+    "path": "dataset input/case30.nc",
+    "format": "https://example.org/power-function-catalog/v1#PyPSANetworkNetCDF"
+  },
+  "snapshots": [
+    "2019-01-01T00:00:00Z"
+  ],
+  "load_name": "L4",
+  "load_attributes": {
+    "component": "Load",
+    "bus": "8",
+    "p_set": 22.292070663760974,
+    "q_set": 22.292070663760974
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "cohort": "construct-power-v5-r6c",
+  "run_kind": "live_llm",
+  "task_kind": "construction",
+  "domain": "power",
+  "settings": {
+    "agent_rounds": 8,
+    "repairs": 6,
+    "tool_call_limit": 100,
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "decoding": "greedy",
+    "memory": "cold: new empty store per P trial",
+    "repeats": 1
+  },
+  "model": {
+    "provider": "local-transformers",
+    "model": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+    "device": "auto",
+    "dtype": "bfloat16",
+    "max_new_tokens": 4096,
+    "max_input_tokens": 32768,
+    "do_sample": false,
+    "enable_thinking": false
+  },
+  "tasks": [
+    "L3-B:case30:clean",
+    "L3-B:case30:unit_kw"
+  ],
+  "runs": [
+    {
+      "report": "runs/9adca800ee31410a859bacd46ffe7b8a.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 0
+    },
+    {
+      "report": "runs/ab2a46e89ec64d4db3b2e65d6ebb8f28.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B4",
+      "repeat": 0
+    },
+    {
+      "report": "runs/d2151059eeed46f9bad7a1abbf1297d4.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 0
+    },
+    {
+      "report": "runs/f6b955ec5ede4665a0b4b639f28dbc15.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/32994a78f277459780d3ca7895984c10.json",
+      "task": "L3-B__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 0
+    },
+    {
+      "report": "runs/33a66da395064c75880592e69114a520.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 1
+    },
+    {
+      "report": "runs/c6a87582c93f44c2bfa0ba35e8d9d69d.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/f07cb2832ac74d2395a3d81237baf411.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "P",
+      "repeat": 1
+    },
+    {
+      "report": "runs/7b8e076bc4574576bd63a9f0d37fe732.json",
+      "task": "L3-B__case30__unit_kw",
+      "architecture": "B5",
+      "repeat": 1
+    },
+    {
+      "report": "runs/73594ae8976f4a1abeecc0fd1e29bd64.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B3",
+      "repeat": 2
+    },
+    {
+      "report": "runs/e0be41e468524824bc0e6885577c72b2.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "B5",
+      "repeat": 2
+    },
+    {
+      "report": "runs/44ca321694b74a568914372a87c8a973.json",
+      "task": "L3-B__case30__clean",
+      "architecture": "P",
+      "repeat": 2
+    },
+    {
+      "report": "runs/76af1d0296df45f6ac3b1093721791a2.json",
+      "task": "L3-B__case30__unit_kw",
+      "architecture": "P",
+      "repeat": 2
+    }
+  ],
+  "complete": true,
+  "expected_runs": 13,
+  "continuation": {
+    "sources": [
+      "/nfs/hpc/share/guptamal/hpc-workflow-experiment/results/construct-22196680"
+    ],
+    "old_repairs": 2,
+    "new_repairs": 6,
+    "resumed": [
+      {
+        "from_run": "5dc190ee99144a3d8855e85b8b3b1d62",
+        "task": "L3-B__case30__clean",
+        "architecture": "B3",
+        "repeat": 0
+      },
+      {
+        "from_run": "eef6b8e03d274a94b8ad562a7f2d6242",
+        "task": "L3-B__case30__clean",
+        "architecture": "B4",
+        "repeat": 0
+      },
+      {
+        "from_run": "cefcb5cb511d4530badbf6362fb84bda",
+        "task": "L3-B__case30__clean",
+        "architecture": "B5",
+        "repeat": 0
+      },
+      {
+        "from_run": "b5561609edac4b12bd0bf5f3a8d89b07",
+        "task": "L3-B__case30__clean",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "573dc2f7e8524ecaa292aed588e2062b",
+        "task": "L3-B__case30__unit_kw",
+        "architecture": "P",
+        "repeat": 0
+      },
+      {
+        "from_run": "c8caadfa30d04315a414d83ca555476e",
+        "task": "L3-B__case30__clean",
+        "architecture": "B3",
+        "repeat": 1
+      },
+      {
+        "from_run": "bbc7bfa604054deaa1f9ef594f8b275b",
+        "task": "L3-B__case30__clean",
+        "architecture": "B5",
+        "repeat": 1
+      },
+      {
+        "from_run": "5006b54263f3488d894122952cc90e76",
+        "task": "L3-B__case30__clean",
+        "architecture": "P",
+        "repeat": 1
+      },
+      {
+        "from_run": "2fef5d43fd0045c791101a25435bf689",
+        "task": "L3-B__case30__unit_kw",
+        "architecture": "B5",
+        "repeat": 1
+      },
+      {
+        "from_run": "32ee6ac2aae945708a5afa6c4bd8ceb7",
+        "task": "L3-B__case30__clean",
+        "architecture": "B3",
+        "repeat": 2
+      },
+      {
+        "from_run": "678c0e738a424c8f9cfca1fcb0d1c5d6",
+        "task": "L3-B__case30__clean",
+        "architecture": "B5",
+        "repeat": 2
+      },
+      {
+        "from_run": "153aa39633dd41f9b4a30ab158002bf0",
+        "task": "L3-B__case30__clean",
+        "architecture": "P",
+        "repeat": 2
+      },
+      {
+        "from_run": "d0bb547efd9d48afa89a0263c732e3dc",
+        "task": "L3-B__case30__unit_kw",
+        "architecture": "P",
+        "repeat": 2
+      }
+    ]
+  },
+  "elapsed_seconds": 4508.3
+}

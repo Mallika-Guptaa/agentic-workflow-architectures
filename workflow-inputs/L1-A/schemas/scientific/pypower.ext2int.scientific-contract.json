@@ -1,0 +1,26 @@
+{
+  "units_and_base": {},
+  "identity_and_ordering": {},
+  "meaning_and_sign": {
+    "/inputs/ppc": {
+      "meaning": "PPC_external"
+    },
+    "/outputs/ppc_out": {
+      "meaning": "PPC_internal"
+    }
+  },
+  "dimensions": {},
+  "scientific_conditions": {
+    "ports": {},
+    "before": [],
+    "after": [
+      "in-service buses numbered 0..nb-1; original order metadata retained"
+    ]
+  },
+  "required_network_state": {
+    "requires": [
+      "Arrays/case belong to the same network version and electrical base."
+    ],
+    "changes": "Case bus numbering/order state; preserve original ext2int ordering metadata."
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "workflow_id": "L3-B",
+  "workflow_name": "Adjust PyPSA demand using repeated linear power-flow feedback",
+  "structure": "cyclic",
+  "functions": [
+    {
+      "id": "snapshots",
+      "function": "pypsa.Network.set_snapshots",
+      "file": "upstream/PyPSA/pypsa/network/index.py",
+      "definition": "NetworkIndexMixin.set_snapshots",
+      "line": 48
+    },
+    {
+      "id": "topology",
+      "function": "pypsa.Network.determine_network_topology",
+      "file": "upstream/PyPSA/pypsa/networks.py",
+      "definition": "Network.determine_network_topology",
+      "line": 1240
+    },
+    {
+      "id": "solve",
+      "function": "pypsa.Network.lpf",
+      "file": "upstream/PyPSA/pypsa/network/power_flow.py",
+      "definition": "NetworkPowerFlowMixin.lpf",
+      "line": 867
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.network",
+      "to": "snapshots.self"
+    },
+    {
+      "from": "input.snapshots",
+      "to": "snapshots.snapshots"
+    },
+    {
+      "from": "snapshots.self",
+      "to": "topology.self",
+      "connection_logic": "Pass network after snapshot update."
+    },
+    {
+      "from": "topology.return",
+      "to": "solve.n",
+      "when": "first iteration"
+    },
+    {
+      "from": [
+        "solve.n",
+        "input.flow_limits",
+        "input.load_update_policy"
+      ],
+      "to": "solve.n",
+      "connection_logic": "Inspect solved active flows; copy network and update only selected existing load p_set values. Rerun lpf before accepting any changed state.",
+      "when": "flow limit exceeded and demand/iteration bounds allow another iteration"
+    },
+    {
+      "from": "solve.n",
+      "to": "output.network",
+      "when": "flow limits satisfied; otherwise report bounded failure"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "local_tests": {
+    "hpc": {
+      "exit_code": 0,
+      "summary": "----------------------------------------------------------------------\nRan 5 tests in 0.890s\n\nOK"
+    },
+    "architecture": {
+      "exit_code": 0,
+      "summary": "----------------------------------------------------------------------\nRan 48 tests in 0.162s\n\nOK"
+    }
+  },
+  "offline_matrix": {
+    "trials": 18,
+    "run_kind": "offline_scripted",
+    "complete": true,
+    "plot_files_sha256": {
+      "summary.csv": "b90d8fc8c3081b606bd786664966211862a949b22cdd0a6dbaebb3938a24cd05",
+      "errors_by_difficulty.svg": "89b3d7c51692a3a22fef2f5698a2476e4e997b7106fc1cddec1b236e0fb3d1b2",
+      "plot_metadata.json": "5d229d65fdf9f3fb4f5e41ea525e316188ffed4f2d7a736352abe694539f3412",
+      "errors_by_difficulty.png": "d28143723fa06f1b116ceda3be657dbe15152c7fa8f1a702c88f538f51e608c0",
+      "errors_by_difficulty.pdf": "68dd811f719de690711f2e439987734f822b7d8771bdfef727a97c4d6af0b5fc"
+    }
+  },
+  "all_nine_bundle_integrity_checks": true,
+  "mocked_slurm_dependency_submission": true,
+  "live_server_submission": false,
+  "live_qwen_weight_inference": false,
+  "final_nine_workflows_executable": false,
+  "model_weights_in_zip": false,
+  "notes": "GPU availability, account permission, modules, drivers, internet access and tensor runtime require server acceptance testing. No cloud job has been started."
+}

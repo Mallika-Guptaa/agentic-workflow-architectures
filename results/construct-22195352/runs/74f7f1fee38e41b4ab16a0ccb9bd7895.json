@@ -1,0 +1,72 @@
+{
+  "run_id": "74f7f1fee38e41b4ab16a0ccb9bd7895",
+  "architecture": "B4",
+  "task": "L2-A__case118__clean",
+  "workflow": "L2-A",
+  "structure": "dag",
+  "network": "case118",
+  "variant": "clean",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 92.76,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "1726c5fe6c4c137c3c4b27e9718ebdc3dad27b0fc589198def28be0489802efe",
+      "source": "\"\"\"Glue code for workflow L2-A: assemble and solve an explicit DC power flow.\n\nComposes the selected PYPOWER functions:\n    ext2int -> makeBdc / makeSbus / bustypes -> dcpf\n\"\"\"\nimport json\nimport math\n\nimport numpy as np\n\nfrom functions import get_function\n\n# PYPOWER column indices (from pypower idx_bus / idx_brch / idx_gen)\nBUS_I = 0\nBUS_TYPE = 1\nPD = 2\nQD = 3\nGS = 4\nBS = 5\nBUS_AREA = 6\nVM = 7\nVA = 8\nBASE_KV = 9\nZONE = 10\nVMAX = 11\nVMIN = 12\n\nF_BUS = 0\nT_BUS = 1\nBR_R = 2\nBR_X = 3\nBR_B = 4\nRATE_A = 5\nRATE_B = 6\nRATE_C = 7\nTAP = 8\nSHIFT = 9\nANGMIN = 10\nANGMAX = 11\nBR_STATUS = 12\n\nGEN_BUS = 0\nPG = 1\nQG = 2\nQMAX = 3\nQMIN = 4\nVG = 5\nMBASE = 6\nGEN_STATUS = 7\nPMAX = 8\nPMIN = 9\n\n\ndef _to_float_array(value):\n    \"\"\"Convert a JSON table (list of lists) to a 2-D float ndarray.\"\"\"\n    arr = np.array(value, dtype=float)\n    if arr.ndim == 1:\n        arr = arr.reshape(1, -1)\n    return arr\n\n\ndef _load_ppc(path):\n    \"\"\"Load a PYPOWER case JSON file and convert its tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for key in (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\"):\n        if key in ppc and ppc[key] is not None:\n            ppc[key] = _to_float_array(ppc[key])\n    return ppc\n\n\ndef workflow(inputs):\n    # --- load the external case -------------------------------------------\n    case_path = inputs[\"case\"][\"path\"]\n    ppc = _load_ppc(case_path)\n\n    # --- node: index (ext2int) --------------------------------------------\n    ext2int = get_function(\"pypower.ext2int\")\n    ppc_int = ext2int(ppc)\n\n    baseMVA = float(ppc_int[\"baseMVA\"])\n    bus = ppc_int[\"bus\"]\n    gen = ppc_int[\"gen\"]\n    branch = ppc_int[\"branch\"]\n\n    # --- node: dc_matrices (makeBdc) --------------------------------------\n    makeBdc = get_function(\"pypower.makeBdc\")\n    Bbus, Bf, Pbusinj, Pfinj = makeBdc(baseMVA, bus, branch)\n\n    # --- node: injections (makeSbus) --------------------------------------\n    makeSbus = get_function(\"pypower.makeSbus\")\n    Sbus = makeSbus(baseMVA, bus, gen)\n\n    # --- node: bus_types (bustypes) ---------------------------------------\n    bustypes = get_function(\"pypower.bustypes\")\n    ref, pv, pq = bustypes(bus, gen)\n\n    # --- node: solve (dcpf) ------------------------------------------------\n    # Pbus = real(Sbus) - Pbusinj - bus[:, GS] / baseMVA  (internal order)\n    Pbus = np.real(np.asarray(Sbus).ravel()) - np.asarray(Pbusinj).ravel() \\\n        - bus[:, GS] / baseMVA\n    Pbus = np.asarray(Pbus, dtype=float).ravel()\n\n    # Va0: bus[:, VA] in degrees -> radians\n    Va0 = np.deg2rad(bus[:, VA].astype(float))\n\n    # index lists as 1-D int arrays (dcpf builds a matrix from them)\n    ref = np.asarray(ref, dtype=int).ravel()\n    pv = np.asarray(pv, dtype=int).ravel()\n    pq = np.asarray(pq, dtype=int).ravel()\n\n    dcpf = get_function(\"pypower.dcpf\")\n    Va = dcpf(Bbus, Pbus, Va0, ref, pv, pq)\n\n    return {\"angles\": np.asarray(Va, dtype=float).ravel()}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "d4d44a8434945140f5fc89e67d74a67f5452965754aa259cb7d4ee7c606939e8"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_dc_angles": true,
+      "independent_dc_solution": true,
+      "angle_vector_identity": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 93.62,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 83055,
+      "output_tokens": 1377,
+      "tool_calls": 13
+    }
+  }
+}

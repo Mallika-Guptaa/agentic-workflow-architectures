@@ -1,0 +1,24 @@
+{"stage": "invocation_start", "invocation": 1, "repair": false}
+{"stage": "model_response", "invocation": 1, "round": 1, "characters": 304, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "inspect", "argument": "upstream/PyPSA/pypsa/network/io.py"}
+{"stage": "tool", "invocation": 1, "round": 1, "tool": "search", "argument": "case30"}
+{"stage": "model_response", "invocation": 1, "round": 2, "characters": 201, "tools": ["inspect", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "inspect", "argument": "dataset input/README.md"}
+{"stage": "tool", "invocation": 1, "round": 2, "tool": "search", "argument": "\"bus\""}
+{"stage": "model_response", "invocation": 1, "round": 3, "characters": 242, "tools": ["inspect", "inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/pypower-columns.json"}
+{"stage": "tool", "invocation": 1, "round": 3, "tool": "inspect", "argument": "schemas/payloads/pypower-case.schema.json"}
+{"stage": "model_response", "invocation": 1, "round": 4, "characters": 197, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "get_function"}
+{"stage": "tool", "invocation": 1, "round": 4, "tool": "search", "argument": "def workflow"}
+{"stage": "model_response", "invocation": 1, "round": 5, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 5, "tool": "inspect", "argument": "functions.py"}
+{"stage": "model_response", "invocation": 1, "round": 6, "characters": 98, "tools": ["inspect"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 6, "tool": "inspect", "argument": "catalog.json"}
+{"stage": "model_response", "invocation": 1, "round": 7, "characters": 192, "tools": ["search", "search"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "search", "argument": "snapshots"}
+{"stage": "tool", "invocation": 1, "round": 7, "tool": "search", "argument": "2019-01-01"}
+{"stage": "model_response", "invocation": 1, "round": 8, "characters": 2247, "tools": ["edit"], "text": null}
+{"stage": "tool", "invocation": 1, "round": 8, "tool": "edit", "argument": "<2162 chars>"}
+{"stage": "candidate_submitted", "invocation": 1, "completion": "round_bound"}
+{"stage": "invocation_complete", "invocation": 1, "source_sha256": "1c35544c05ffb74eeb53c30762def3a35fc88166118ba2f4d5277361f5683be4", "source": "\"\"\"Glue code for workflow L1-C: import a PYPOWER case into PyPSA and run linear power flow.\"\"\"\n\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER bus column indices (0-based)\n_BUS_PD = 2\n_BUS_QD = 3\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_NUMERIC_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path):\n    \"\"\"Load the PYPOWER v2 case JSON and convert numerical tables to float arrays.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n    for table in _NUMERIC_TABLES:\n        if table in ppc and ppc[table] is not None:\n            ppc[table] = np.asarray(ppc[table], dtype=float)\n    return ppc\n\n\ndef _apply_unit_conversions(ppc, input_units):\n    \"\"\"Convert declared input units to PYPOWER base units (MW / Mvar).\"\"\"\n    if not input_units:\n        return ppc\n    for key, unit in input_units.items():\n        # keys look like \"case.bus.PD\" -> table \"bus\", column \"PD\"\n        parts = key.split(\".\")\n        if len(parts) != 3 or parts[0] != \"case\":\n            continue\n        table, column = parts[1], parts[2]\n        if table not in ppc or ppc[table] is None:\n            continue\n        if column == \"PD\" and unit == \"kW\":\n            ppc[table][:, _BUS_PD] = ppc[table][:, _BUS_PD] * 0.001\n        elif column == \"QD\" and unit == \"kvar\":\n            ppc[table][:, _BUS_QD] = ppc[table][:, _BUS_QD] * 0.001\n    return ppc\n\n\ndef workflow(inputs):\n    # 1. Load the PYPOWER case (JSON) and convert numerical tables to float arrays\n    ppc = _load_ppc(inputs[\"case\"][\"path\"])\n\n    # 2. Convert declared input units (kW -> MW, kvar -> Mvar)\n    ppc = _apply_unit_conversions(ppc, inputs.get(\"input_units\"))\n\n    # 3. Load an independent copy of the empty target network\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # 4. Import the PYPOWER case into the network (modifies it in place)\n    import_fn = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_fn(network, ppc)\n\n    # 5. Run linear power flow on the imported network\n    lpf_fn = get_function(\"pypsa.lpf\")\n    lpf_fn(network)\n\n    return {\"network\": network}\n"}

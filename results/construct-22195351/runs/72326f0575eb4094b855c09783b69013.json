@@ -1,0 +1,87 @@
+{
+  "run_id": "72326f0575eb4094b855c09783b69013",
+  "architecture": "B5",
+  "task": "L1-C__case118__unit_kw",
+  "workflow": "L1-C",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "static",
+      "t": 0.0,
+      "ok": false,
+      "issues": [
+        "UNIT MISMATCH: input case.bus.PD is declared in kW but PYPOWER bus[:, PD] must be in MW; convert the column with factor 0.001 after loading",
+        "UNIT MISMATCH: input case.bus.QD is declared in kvar but PYPOWER bus[:, QD] must be in Mvar; convert the column with factor 0.001 after loading"
+      ]
+    },
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "static_check",
+      "t": 77.39,
+      "ok": true,
+      "issues": []
+    },
+    {
+      "stage": "execution",
+      "t": 81.57,
+      "ok": true,
+      "feedback": []
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "1750d9fab2cb804ca5c93ef993ffcad3b0195ed4b54bfdc42b8bba3adef7ed58",
+      "source": "\"\"\"L1-C glue: import a PYPOWER case into a PyPSA network and run linear power flow.\"\"\"\nimport json\n\nimport numpy as np\nimport pypsa\n\nfrom functions import get_function\n\n# PYPOWER idx_bus column positions\n_BUS_PD = 2\n_BUS_QD = 3\n\n# Numerical tables that must be float NumPy arrays before calling PYPOWER\n_TABLES = (\"bus\", \"gen\", \"branch\", \"gencost\", \"areas\")\n\n\ndef _load_ppc(path, input_units):\n    \"\"\"Load the PYPOWER v2 case JSON and normalise it for the importer.\"\"\"\n    with open(path, \"r\") as fh:\n        ppc = json.load(fh)\n\n    # Convert every present numerical table to a float NumPy array.\n    for table in _TABLES:\n        if table in ppc and ppc[table] is not None:\n            ppc[table] = np.asarray(ppc[table], dtype=float)\n\n    # Unit conversion: the data provider delivers bus.PD in kW and bus.QD in\n    # kvar, but PYPOWER expects MW / Mvar.\n    bus = ppc.get(\"bus\")\n    if bus is not None:\n        bus = np.array(bus, dtype=float, copy=True)\n        for column, unit in ((_BUS_PD, \"case.bus.PD\"), (_BUS_QD, \"case.bus.QD\")):\n            if input_units.get(unit) in (\"kW\", \"kvar\"):\n                bus[:, column] = bus[:, column] * 0.001\n        ppc[\"bus\"] = bus\n\n    return ppc\n\n\ndef workflow(inputs):\n    # Load the empty target network (independent copy; do not mutate the file).\n    network = pypsa.Network(inputs[\"empty_network\"][\"path\"])\n\n    # Load and normalise the PYPOWER case.\n    ppc = _load_ppc(inputs[\"case\"][\"path\"], inputs.get(\"input_units\", {}))\n\n    # Node \"import\": pypsa.Network.import_from_pypower_ppc(self, ppc)\n    import_from_pypower_ppc = get_function(\"pypsa.import_from_pypower_ppc\")\n    import_from_pypower_ppc(network, ppc)\n\n    # Node \"linear_flow\": pypsa.Network.lpf(n) on the imported network.\n    lpf = get_function(\"pypsa.lpf\")\n    lpf(network)\n\n    return {\"network\": network}\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": true,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "2c1b26f2b524e8efb093611d7755c28dc9775c7a1a7929f1b52ac9a6588fceea"
+  },
+  "evaluation": {
+    "executed": true,
+    "checks": {
+      "reference_power_flow": true,
+      "independent_dc_angles": true,
+      "imported_demand_magnitude": true
+    },
+    "errors": 0,
+    "runtime_error": null,
+    "safety": null
+  },
+  "execution_success": true,
+  "success": true,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 85.68,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 8,
+      "input_tokens": 75079,
+      "output_tokens": 915,
+      "tool_calls": 13
+    }
+  }
+}

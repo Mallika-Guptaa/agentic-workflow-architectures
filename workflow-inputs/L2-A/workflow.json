@@ -1,0 +1,115 @@
+{
+  "workflow_id": "L2-A",
+  "workflow_name": "Assemble and solve an explicit DC power-flow calculation",
+  "structure": "dag",
+  "functions": [
+    {
+      "id": "index",
+      "function": "pypower.ext2int.ext2int",
+      "file": "upstream/PYPOWER/pypower/ext2int.py",
+      "definition": "ext2int",
+      "line": 30
+    },
+    {
+      "id": "dc_matrices",
+      "function": "pypower.makeBdc.makeBdc",
+      "file": "upstream/PYPOWER/pypower/makeBdc.py",
+      "definition": "makeBdc",
+      "line": 17
+    },
+    {
+      "id": "injections",
+      "function": "pypower.makeSbus.makeSbus",
+      "file": "upstream/PYPOWER/pypower/makeSbus.py",
+      "definition": "makeSbus",
+      "line": 15
+    },
+    {
+      "id": "bus_types",
+      "function": "pypower.bustypes.bustypes",
+      "file": "upstream/PYPOWER/pypower/bustypes.py",
+      "definition": "bustypes",
+      "line": 16
+    },
+    {
+      "id": "solve",
+      "function": "pypower.dcpf.dcpf",
+      "file": "upstream/PYPOWER/pypower/dcpf.py",
+      "definition": "dcpf",
+      "line": 13
+    }
+  ],
+  "connections": [
+    {
+      "from": "input.case",
+      "to": "index.ppc"
+    },
+    {
+      "from": "index.return.baseMVA",
+      "to": "dc_matrices.baseMVA"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "dc_matrices.bus"
+    },
+    {
+      "from": "index.return.branch",
+      "to": "dc_matrices.branch"
+    },
+    {
+      "from": "index.return.baseMVA",
+      "to": "injections.baseMVA"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "injections.bus"
+    },
+    {
+      "from": "index.return.gen",
+      "to": "injections.gen"
+    },
+    {
+      "from": "index.return.bus",
+      "to": "bus_types.bus"
+    },
+    {
+      "from": "index.return.gen",
+      "to": "bus_types.gen"
+    },
+    {
+      "from": "dc_matrices.return.Bbus",
+      "to": "solve.B"
+    },
+    {
+      "from": [
+        "injections.return",
+        "dc_matrices.return.Pbusinj",
+        "index.return.bus",
+        "index.return.baseMVA"
+      ],
+      "to": "solve.Pbus",
+      "connection_logic": "real(Sbus) - Pbusinj - bus[:, GS] / baseMVA; preserve internal bus order."
+    },
+    {
+      "from": "index.return.bus",
+      "to": "solve.Va0",
+      "connection_logic": "Convert bus[:, VA] from degrees to radians."
+    },
+    {
+      "from": "bus_types.return.ref",
+      "to": "solve.ref"
+    },
+    {
+      "from": "bus_types.return.pv",
+      "to": "solve.pv"
+    },
+    {
+      "from": "bus_types.return.pq",
+      "to": "solve.pq"
+    },
+    {
+      "from": "solve.return",
+      "to": "output.angles"
+    }
+  ]
+}

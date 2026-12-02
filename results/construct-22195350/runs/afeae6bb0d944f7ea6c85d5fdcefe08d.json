@@ -1,0 +1,75 @@
+{
+  "run_id": "afeae6bb0d944f7ea6c85d5fdcefe08d",
+  "architecture": "B2",
+  "task": "L1-B__case118__unit_kw",
+  "workflow": "L1-B",
+  "structure": "linear",
+  "network": "case118",
+  "variant": "unit_kw",
+  "agent": "qwen-local",
+  "events": [
+    {
+      "stage": "agent",
+      "t": 0.0
+    },
+    {
+      "stage": "execution",
+      "t": 50.73,
+      "ok": false,
+      "feedback": [
+        "runtime error ValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).",
+        "Traceback (most recent call last):\n  File \"workflow.py\", line 46, in workflow\n    set_snapshots_fn(network, snapshots_idx)\n  File \".../PyPSA/pypsa/network/index.py\", line 92, in set_snapshots\n    raise ValueError(msg)\nValueError: Numpy datetime64[ns] objects with timezones are not supported and are thus not allowed in snapshots. Please pass timezone-naive timestamps (e.g. via ds.values).\n"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "sha256": "c4402eb956fe73af600947ce14deb231816d34c4122dfe911247587fcf83c190",
+      "source": "import pypsa\nimport pandas as pd\nimport numpy as np\nimport copy\nfrom functions import get_function\n\n\ndef workflow(inputs):\n    # Load the network from the file path\n    network_path = inputs[\"network\"][\"path\"]\n    network = pypsa.Network(network_path)\n\n    # Get the functions\n    set_snapshots_fn = get_function(\"pypsa.set_snapshots\")\n    add_fn = get_function(\"pypsa.add\")\n    lpf_fn = get_function(\"pypsa.lpf\")\n\n    # Step 1: Set snapshots\n    # The input snapshots are a list of ISO 8601 strings\n    snapshots_input = inputs[\"snapshots\"]\n    \n    # Convert to pandas DatetimeIndex if they look like datetimes\n    # The function signature accepts Sequence, but the docstring and logic suggest\n    # DatetimeIndex is preferred for datetime-like inputs.\n    # The input is [\"2019-01-01T00:00:00Z\"]\n    # We should convert to a pandas DatetimeIndex to be safe, as set_snapshots\n    # handles DatetimeIndex specifically for weightings etc.\n    # However, the contract says \"snapshots: array<string>\".\n    # Let's try passing the list directly first, or convert to DatetimeIndex.\n    # Looking at the code: `if isinstance(snapshots, pd.DatetimeIndex) ...`\n    # If we pass a list of strings, it becomes a pd.Index of strings.\n    # The input manifest says \"snapshots\": [\"2019-01-01T00:00:00Z\"].\n    # Let's convert to pd.DatetimeIndex to ensure proper handling if the network\n    # expects datetime snapshots, or just pass the list.\n    # The `set_snapshots` function creates `pd.Index(snapshots, name=\"snapshot\")` if not DatetimeIndex.\n    # Given the input is a timestamp string, it's likely intended to be a datetime.\n    # Let's convert to pd.DatetimeIndex.\n    \n    try:\n        snapshots_idx = pd.DatetimeIndex(snapshots_input)\n    except Exception:\n        snapshots_idx = pd.Index(snapshots_input)\n        \n    # Call set_snapshots\n    # The function is unbound, so we pass network as self\n    set_snapshots_fn(network, snapshots_idx)\n\n    # Step 2: Add load\n    load_name = inputs[\"load_name\"]\n    load_attributes = inputs[\"load_attributes\"]\n    \n    # Extract attributes, excluding the 'component' key\n    # The connection logic says: \"class_name=Load; unpack the typed attributes except its component tag.\"\n    # The input units note says p_set and q_set are in kW and kvar, but the function expects MW and Mvar.\n    # \"Quantities listed in input_units use those units (as delivered by the data provider); all other power quantities are in MW / Mvar.\"\n    # So we need to convert p_set from kW to MW (divide by 1000) and q_set from kvar to Mvar (divide by 1000).\n    \n    attrs = {}\n    for key, value in load_attributes.items():\n        if key == \"component\":\n            continue\n        if key == \"p_set\":\n            # Convert kW to MW\n            attrs[key] = value / 1000.0\n        elif key == \"q_set\":\n            # Convert kvar to Mvar\n            attrs[key] = value / 1000.0\n        else:\n            attrs[key] = value\n\n    # Call add\n    # class_name is \"Load\"\n    # name is load_name\n    # kwargs are the attributes\n    add_fn(network, \"Load\", load_name, **attrs)\n\n    # Step 3: Calculate linear power flow\n    # Call lpf\n    # The function signature is lpf(n, snapshots=None, skip_pre=False)\n    # We pass the network.\n    lpf_fn(network)\n\n    # The output is the network\n    return {\n        \"network\": network\n    }\n"
+    }
+  ],
+  "provenance": {
+    "agent": {
+      "provider": "local-transformers",
+      "model": "Qwen/Qwen3.8-27B",
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "file_manifest_sha256": "af9244fe6c8ddfbd1b9a59733077af57e04ff19142217faa88feaaba6ef02506",
+      "device": "auto",
+      "dtype": "bfloat16",
+      "max_new_tokens": 4096,
+      "max_input_tokens": 32768,
+      "do_sample": false,
+      "enable_thinking": false,
+      "max_rounds": 8,
+      "tool_access": false,
+      "completion_protocol": "edit-or-fenced-v1"
+    },
+    "max_repairs": 2,
+    "public_context_sha256": "f4fc6c3bf91f746db82fe022f35a3626787d83c45fd359f2034d113dd2333f7b"
+  },
+  "evaluation": {
+    "executed": false,
+    "checks": {
+      "reference_power_flow": false,
+      "nodal_power_balance": false,
+      "restored_load_magnitude": false
+    },
+    "errors": 3,
+    "runtime_error": "ValueError",
+    "safety": null
+  },
+  "execution_success": false,
+  "success": false,
+  "integrity_violations": [],
+  "metrics": {
+    "elapsed_seconds": 54.69,
+    "repairs": 0,
+    "executions": 1,
+    "usage": {
+      "requests": 1,
+      "input_tokens": 6719,
+      "output_tokens": 910,
+      "tool_calls": 0
+    }
+  }
+}

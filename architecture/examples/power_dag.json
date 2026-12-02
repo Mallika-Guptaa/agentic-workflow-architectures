@@ -1,0 +1,30 @@
+{
+  "id": "power_dag",
+  "domain": "power",
+  "structure": "dag",
+  "input": {
+    "type": "number",
+    "shape": [
+      2
+    ],
+    "unit": "kW",
+    "semantic": "active_load"
+  },
+  "output": {
+    "type": "number",
+    "shape": [
+      3
+    ],
+    "unit": "mixed",
+    "semantic": "power_summary"
+  },
+  "required_calls": [
+    "dc_flow",
+    "kw_to_mw",
+    "loads",
+    "power_summary",
+    "total"
+  ],
+  "max_iterations": 8,
+  "description": "Three-bus DC power-flow benchmark; loads in kW, base=1 MW, line reactances=0.1 pu; DAG returns total MW then angles; cyclic sheds 20% until total <=2 MW."
+}

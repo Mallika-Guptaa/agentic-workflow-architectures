@@ -1,0 +1,83 @@
+{
+  "workflow_id": "L3-C",
+  "workflow_name": "Adjust demand until AC and linear-model disagreement meets a tolerance",
+  "structure": "cyclic",
+  "functions": [
+    {
+      "id": "pypower_ac",
+      "function": "pypower.runpf.runpf",
+      "file": "upstream/PYPOWER/pypower/runpf.py",
+      "definition": "runpf",
+      "line": 40
+    },
+    {
+      "id": "import",
+      "function": "pypsa.Network.import_from_pypower_ppc",
+      "file": "upstream/PyPSA/pypsa/network/io.py",
+      "definition": "NetworkIOMixin.import_from_pypower_ppc",
+      "line": 2371
+    },
+    {
+      "id": "pypsa_dc",
+      "function": "pypsa.Network.lpf",
+      "file": "upstream/PyPSA/pypsa/network/power_flow.py",
+      "definition": "NetworkPowerFlowMixin.lpf",
+      "line": 867
+    }
+  ],
+  "connections": [
+    {
+      "from": [
+        "input.case",
+        "input.trial_policy"
+      ],
+      "to": "pypower_ac.casedata",
+      "connection_logic": "Copy the original external case and apply the current trial PD/QD scale consistently."
+    },
+    {
+      "from": "input.ac_options",
+      "to": "pypower_ac.ppopt",
+      "connection_logic": "PF_DC=false; VERBOSE=0; OUT_ALL=0."
+    },
+    {
+      "from": "input.case",
+      "to": "import.ppc",
+      "connection_logic": "Independent copy of the identical current trial case used by runpf."
+    },
+    {
+      "from": "input.empty_network",
+      "to": "import.self",
+      "connection_logic": "Use a fresh empty network for every trial."
+    },
+    {
+      "from": "import.self",
+      "to": "pypsa_dc.n",
+      "connection_logic": "Pass network after import."
+    },
+    {
+      "from": [
+        "pypower_ac.return.results",
+        "pypsa_dc.n",
+        "input.comparison_tolerances",
+        "input.trial_policy"
+      ],
+      "to": "pypower_ac.casedata",
+      "connection_logic": "Align identities/units/reference angles; if disagreement exceeds tolerance, reduce trial demand scale and construct a fresh trial from the original external case.",
+      "when": "tolerance exceeded and demand/iteration bounds allow another trial"
+    },
+    {
+      "from": "pypower_ac.casedata",
+      "to": "import.ppc",
+      "connection_logic": "On every repeated trial, send an independent copy of the same updated trial case to the importer.",
+      "when": "repeat trial"
+    },
+    {
+      "from": [
+        "pypower_ac.return.results",
+        "pypsa_dc.n"
+      ],
+      "to": "output.comparison",
+      "when": "tolerance met; otherwise report bounded failure"
+    }
+  ]
+}

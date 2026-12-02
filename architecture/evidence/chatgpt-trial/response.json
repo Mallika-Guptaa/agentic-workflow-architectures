@@ -1,0 +1,1 @@
+{"source":"t = temperatures(data=data)\nk = to_kelvin(values=t)\nresult = mean_temperature(values=k)\n","connectors":[]}
